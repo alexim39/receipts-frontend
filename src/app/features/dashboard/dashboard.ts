@@ -1,0 +1,453 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import { MatDialog } from '@angular/material/dialog';
+import { AuthService } from '../../core/auth.service';
+import { InvoiceService, InvoiceListQuery } from '../../core/invoice.service';
+import { ToastService } from '../../core/toast.service';
+import { DraftService } from '../../core/draft.service';
+import { extractApiError } from '../../core/http.utils';
+import { formatDateReadable, formatDateTime, monthLabel } from '../../core/date.utils';
+import { formatMoney } from '../../core/money.utils';
+import { Invoice, InvoiceListItem, Stats } from '../../core/models';
+import { StatusBadgeComponent } from '../../shared/status-badge/status-badge';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
+import { ShareModalComponent } from '../../shared/share-modal/share-modal';
+import { RecordPaymentData, RecordPaymentResult, RecordPaymentSheetComponent } from '../../shared/record-payment-sheet/record-payment-sheet';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
+import { InvoiceAction, InvoiceActionsSheetComponent } from './invoice-actions-sheet';
+import { InvoicePreviewDialogComponent, InvoicePreviewResult } from './invoice-preview-dialog';
+
+type StatusFilter = 'ALL' | 'PAID' | 'UNPAID' | 'PARTIAL';
+
+@Component({
+  selector: 'app-dashboard',
+  standalone: true,
+  imports: [FormsModule, RouterLink, StatusBadgeComponent, EmptyStateComponent],
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DashboardPage implements OnInit {
+  readonly auth = inject(AuthService);
+  private invoiceService = inject(InvoiceService);
+  private bottomSheet = inject(MatBottomSheet);
+  private dialog = inject(MatDialog);
+  private router = inject(Router);
+  private toast = inject(ToastService);
+  private drafts = inject(DraftService);
+  private destroyRef = inject(DestroyRef);
+
+  readonly filters: { key: StatusFilter; label: string }[] = [
+    { key: 'ALL', label: 'All' },
+    { key: 'PAID', label: 'Paid ✓' },
+    { key: 'PARTIAL', label: 'Partly paid' },
+    { key: 'UNPAID', label: 'Not paid yet' },
+  ];
+
+  readonly stats = signal<Stats | null>(null);
+  readonly items = signal<InvoiceListItem[]>([]);
+  readonly loading = signal(true);
+  readonly listLoading = signal(false);
+  readonly statsError = signal('');
+  readonly listError = signal('');
+  readonly filter = signal<StatusFilter>('ALL');
+  readonly search = signal('');
+  readonly sort = signal<'newest' | 'due'>('newest');
+  readonly page = signal(1);
+  readonly total = signal(0);
+  readonly totalPages = signal(1);
+  readonly checklistHidden = signal(this.readChecklistHidden());
+
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly user = this.auth.user;
+  readonly business = this.auth.business;
+  readonly isPro = this.auth.isPro;
+  readonly currencyCode = computed(() => this.stats()?.currencyCode || this.business()?.currencyCode || 'NGN');
+  readonly monthName = computed(() => monthLabel(this.stats()?.month) || 'This month');
+  readonly firstName = computed(() => (this.user()?.fullName || 'there').split(/\s+/)[0]);
+  readonly quotaPercent = computed(() => {
+    const q = this.stats()?.quota;
+    if (!q || !q.limit) return 0;
+    return Math.min(100, Math.round((q.used / q.limit) * 100));
+  });
+
+  readonly planRenewsLabel = computed(() => {
+    const value = this.user()?.planRenewsAt;
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+    } catch {
+      return d.toDateString();
+    }
+  });
+
+  readonly checklist = computed(() => {
+    const b = this.business();
+    const s = this.stats();
+    const u = this.user();
+    return [
+      {
+        key: 'profile',
+        label: 'Finish your business profile (name, address, bank details)',
+        done: !!(u?.onboardingCompleted && b && b.businessName && b.address),
+        link: '/settings/mirror',
+        action: 'Open setup',
+      },
+      {
+        key: 'logo',
+        label: 'Add your logo (and your stamp if you are on Pro)',
+        done: !!(b && b.logoUrl),
+        link: '/settings/mirror',
+        action: 'Add logo',
+      },
+      {
+        key: 'first',
+        label: 'Create your first invoice',
+        done: !!(s && s.totalIssued > 0),
+        link: '/invoices/new',
+        action: 'New invoice',
+      },
+    ];
+  });
+
+  readonly showChecklist = computed(() => !this.checklistHidden() && this.checklist().some((c) => !c.done));
+
+  private readChecklistHidden(): boolean {
+    try {
+      return localStorage.getItem('ro_checklist_hidden') === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  ngOnInit(): void {
+    if (!this.auth.business()) this.auth.loadBusiness().subscribe({ error: () => {} });
+    this.loadAll();
+    this.destroyRef.onDestroy(() => {
+      if (this.searchTimer) clearTimeout(this.searchTimer);
+    });
+  }
+
+  loadAll(): void {
+    this.loadStats();
+    this.loadList();
+  }
+
+  loadStats(): void {
+    this.statsError.set('');
+    this.invoiceService.stats().subscribe({
+      next: (stats) => this.stats.set(stats),
+      error: (err) => {
+        this.statsError.set(extractApiError(err).message);
+        this.loading.set(false);
+      },
+    });
+  }
+
+  loadList(): void {
+    this.listLoading.set(true);
+    this.listError.set('');
+    const query: InvoiceListQuery = { page: this.page(), limit: 20, sort: this.sort() };
+    if (this.filter() !== 'ALL') query.status = this.filter();
+    if (this.search().trim()) query.q = this.search().trim();
+    this.invoiceService.list(query).subscribe({
+      next: (res) => {
+        this.listLoading.set(false);
+        this.loading.set(false);
+        this.items.set(res.items);
+        this.total.set(res.total);
+        this.totalPages.set(res.totalPages);
+      },
+      error: (err) => {
+        this.listLoading.set(false);
+        this.loading.set(false);
+        this.listError.set(extractApiError(err).message);
+      },
+    });
+  }
+
+  retry(): void {
+    this.loading.set(true);
+    this.loadAll();
+  }
+
+  setFilter(filter: StatusFilter): void {
+    if (this.filter() === filter) return;
+    this.filter.set(filter);
+    this.page.set(1);
+    this.loadList();
+  }
+
+  onSearchChange(value: string): void {
+    this.search.set(value);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.page.set(1);
+      this.loadList();
+    }, 350);
+  }
+
+  onSortChange(value: 'newest' | 'due'): void {
+    this.sort.set(value);
+    this.page.set(1);
+    this.loadList();
+  }
+
+  clearFilters(): void {
+    this.search.set('');
+    this.filter.set('ALL');
+    this.sort.set('newest');
+    this.page.set(1);
+    this.loadList();
+  }
+
+  goPage(next: number): void {
+    if (next < 1 || next > this.totalPages()) return;
+    this.page.set(next);
+    this.loadList();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  dismissChecklist(): void {
+    this.checklistHidden.set(true);
+    try {
+      localStorage.setItem('ro_checklist_hidden', '1');
+    } catch {
+      /* ignore */
+    }
+  }
+
+  countFor(filter: StatusFilter): number {
+    const s = this.stats();
+    if (!s) return 0;
+    if (filter === 'ALL') return s.counts.all;
+    if (filter === 'PAID') return s.counts.paid;
+    if (filter === 'PARTIAL') return s.counts.partial;
+    return s.counts.unpaid;
+  }
+
+  money(minor: number): string {
+    return formatMoney(minor, this.currencyCode());
+  }
+
+  readableDate(value: string | null | undefined): string {
+    return formatDateReadable(value);
+  }
+
+  goNew(): void {
+    this.router.navigate(['/invoices/new']);
+  }
+
+  createSample(): void {
+    const items = (this.business()?.savedItems?.length ? this.business()!.savedItems.slice(0, 3) : null)?.map((item, i) => ({
+      description: item.description,
+      quantity: i === 0 ? 2 : 1,
+      unitPriceMinor: item.defaultUnitPriceMinor,
+    })) || [
+      { description: 'Cement (50kg bag)', quantity: 2, unitPriceMinor: 950000 },
+      { description: 'PVC Pipe 1 inch', quantity: 1, unitPriceMinor: 320000 },
+    ];
+    this.drafts.setPrefill({
+      documentType: 'INVOICE',
+      customer: { name: 'Adeola Furniture Stores', phone: '08023456789', email: '', address: '22 Mosque Street, Aba' },
+      items,
+      discountMinor: 0,
+      vatRate: 0,
+      notes: 'Delivery to site on Friday morning.',
+    });
+    this.router.navigate(['/invoices/new']);
+  }
+
+  /* ------------------------- Row actions ------------------------- */
+  openActions(item: InvoiceListItem): void {
+    const ref = this.bottomSheet.open(InvoiceActionsSheetComponent, {
+      data: { item },
+      panelClass: 'ro-sheet-panel',
+    });
+    ref.afterDismissed().subscribe((action) => {
+      if (action) this.handleAction(action as InvoiceAction, item);
+    });
+  }
+
+  handleAction(action: InvoiceAction, item: InvoiceListItem): void {
+    switch (action) {
+      case 'record':
+        this.recordPayment(item);
+        break;
+      case 'share':
+        this.openShare(item, 'share');
+        break;
+      case 'reminder':
+        this.openShare(item, 'reminder');
+        break;
+      case 'preview':
+        this.openPreview(item);
+        break;
+      case 'duplicate':
+        this.duplicate(item);
+        break;
+      case 'public':
+        if (item.publicSlug) window.open(`/v/${item.publicSlug}`, '_blank', 'noopener');
+        break;
+      case 'revoke':
+        this.revokeLink(item);
+        break;
+      case 'regenerate':
+        this.regenerateLink(item);
+        break;
+      case 'delete':
+        this.deleteInvoice(item);
+        break;
+    }
+  }
+
+  private withInvoice(item: InvoiceListItem, cb: (invoice: Invoice) => void): void {
+    this.invoiceService.get(item.id).subscribe({
+      next: ({ invoice }) => cb(invoice),
+      error: (err) => this.toast.error(extractApiError(err).message),
+    });
+  }
+
+  openShare(item: InvoiceListItem, mode: 'share' | 'reminder'): void {
+    this.withInvoice(item, (invoice) => {
+      const ref = this.dialog.open(ShareModalComponent, {
+        data: { invoice, mode },
+        width: '480px',
+        maxWidth: '94vw',
+        autoFocus: false,
+      });
+      ref.afterClosed().subscribe(() => this.loadAll());
+    });
+  }
+
+  openPreview(item: InvoiceListItem): void {
+    this.withInvoice(item, (invoice) => {
+      const ref = this.dialog.open(InvoicePreviewDialogComponent, {
+        data: { invoice },
+        width: '800px',
+        maxWidth: '96vw',
+        autoFocus: false,
+      });
+      ref.afterClosed().subscribe((result: InvoicePreviewResult | undefined) => {
+        if (result?.changed) this.loadAll();
+      });
+    });
+  }
+
+  recordPayment(item: InvoiceListItem): void {
+    const data: RecordPaymentData = {
+      invoiceId: item.id,
+      invoiceNumber: item.receiptNumber || item.invoiceNumber,
+      customerName: item.customerName || 'Customer',
+      balanceDueMinor: item.balanceDueMinor,
+      grandTotalMinor: item.grandTotalMinor,
+      amountPaidMinor: item.amountPaidMinor,
+      currencyCode: item.currencyCode,
+      paymentClaimed: item.paymentClaimed,
+    };
+    const ref = this.bottomSheet.open(RecordPaymentSheetComponent, { data, panelClass: 'ro-sheet-panel' });
+    ref.afterDismissed().subscribe((result) => {
+      const outcome = result as RecordPaymentResult | undefined;
+      if (!outcome) return;
+      this.loadAll();
+      if (outcome.full && outcome.invoice) {
+        // Fully paid → offer to share the receipt straight away
+        const shareRef = this.dialog.open(ShareModalComponent, {
+          data: { invoice: outcome.invoice, mode: 'share' },
+          width: '480px',
+          maxWidth: '94vw',
+          autoFocus: false,
+        });
+        shareRef.afterClosed().subscribe(() => this.loadAll());
+      }
+    });
+  }
+
+  duplicate(item: InvoiceListItem): void {
+    this.withInvoice(item, (invoice) => {
+      this.drafts.setPrefill({
+        documentType: 'INVOICE',
+        customer: { ...invoice.customer },
+        items: invoice.items.map((i) => ({ description: i.description, quantity: i.quantity, unitPriceMinor: i.unitPriceMinor })),
+        discountMinor: invoice.discountMinor,
+        vatRate: invoice.vatRate,
+        notes: invoice.notes,
+        dueDate: null,
+      });
+      this.toast.info('Copied the details — review and save the new invoice');
+      this.router.navigate(['/invoices/new']);
+    });
+  }
+
+  revokeLink(item: InvoiceListItem): void {
+    const data: ConfirmDialogData = {
+      title: 'Stop sharing this link?',
+      message: `Your customer will see “This link is no longer available” when they open ${item.publicSlug}. You can regenerate a new link at any time.`,
+      confirmText: 'Stop sharing',
+      destructive: true,
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { data, width: '380px', maxWidth: '92vw' })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.invoiceService.revokeLink(item.id).subscribe({
+          next: () => {
+            this.toast.success('Link stopped — it no longer opens');
+            this.loadAll();
+          },
+          error: (err) => this.toast.error(extractApiError(err).message),
+        });
+      });
+  }
+
+  regenerateLink(item: InvoiceListItem): void {
+    this.invoiceService.regenerateLink(item.id).subscribe({
+      next: () => {
+        this.toast.success('New link created ✓');
+        this.loadAll();
+      },
+      error: (err) => this.toast.error(extractApiError(err).message),
+    });
+  }
+
+  deleteInvoice(item: InvoiceListItem): void {
+    const number = item.receiptNumber || item.invoiceNumber;
+    const data: ConfirmDialogData = {
+      title: `Delete ${number}?`,
+      message: 'It will be hidden from your dashboard and its customer link stops working. You can undo this straight away.',
+      confirmText: 'Delete',
+      destructive: true,
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { data, width: '380px', maxWidth: '92vw' })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.invoiceService.remove(item.id).subscribe({
+          next: () => {
+            this.loadAll();
+            this.toast.undo(`${number} deleted`, () => {
+              this.invoiceService.restore(item.id).subscribe({
+                next: () => {
+                  this.toast.success(`${number} restored ✓`);
+                  this.loadAll();
+                },
+                error: (err) => this.toast.error(extractApiError(err).message),
+              });
+            });
+          },
+          error: (err) => this.toast.error(extractApiError(err).message),
+        });
+      });
+  }
+
+  lastReminder(item: InvoiceListItem): string {
+    return formatDateTime(item.lastReminderSentAt);
+  }
+}

@@ -1,0 +1,97 @@
+@if (loading()) {
+  <div class="public-page center-screen">
+    <div class="spinner spinner-lg" aria-hidden="true"></div>
+    <p class="muted">Opening your document…</p>
+  </div>
+} @else if (goneState()) {
+  <div class="public-page">
+    <div class="pub-gone card">
+      <div class="gone-emoji" aria-hidden="true">{{ goneState() === 'gone' ? '🔗' : goneState() === 'not_found' ? '🔍' : '⚠️' }}</div>
+      <h1 class="h2">
+        {{ goneState() === 'gone' ? 'This link is no longer available' : goneState() === 'not_found' ? "We couldn't find this invoice" : 'Something went wrong' }}
+      </h1>
+      <p class="muted">
+        {{ goneState() === 'gone' ? 'The business may have stopped sharing this link or replaced it with a new one. Please contact the business for a fresh link.' : goneMessage() || 'Check the link and try again.' }}
+      </p>
+      @if (goneState() === 'error') {
+        <button type="button" class="btn btn-primary" (click)="load()">Retry</button>
+      }
+      <a class="btn btn-outline" routerLink="/">What is Receipts.online?</a>
+    </div>
+    <p class="pub-footer muted small">Powered by Receipts.online</p>
+  </div>
+} @else if (payload(); as p) {
+  @let inv = p.invoice;
+  @let biz = p.business;
+
+  <div class="pub-top no-print">
+    <img class="pub-logo" src="logo.png" alt="Receipts.online" />
+    <span class="badge badge-muted">Private link</span>
+  </div>
+
+  <div class="pub-wrap">
+    @if (inv.status === 'PAID') {
+      <div class="banner banner-success no-print" role="status">✅ This receipt is fully paid. Thank you!</div>
+    } @else if (inv.status === 'PARTIAL') {
+      <div class="banner banner-warn no-print" role="status">
+        Balance due: <strong>{{ money(inv.balanceDueMinor) }}</strong> <span class="small">({{ money(inv.amountPaidMinor) }} already paid)</span>
+      </div>
+    } @else {
+      <div class="banner banner-info no-print" role="status">Amount due: <strong>{{ money(inv.grandTotalMinor) }}</strong></div>
+    }
+
+    <div id="print-area" class="pub-paper" #paper>
+      <app-invoice-renderer [doc]="inv" [business]="biz" />
+    </div>
+
+    @if (!isPaid() && hasBank()) {
+      <section class="card pub-bank no-print">
+        <h2 class="h3">Pay by bank transfer</h2>
+        <div class="bank-grid">
+          @if (bank().bankName) {
+            <div><span class="muted small">Bank</span><strong>{{ bank().bankName }}</strong></div>
+          }
+          @if (bank().accountName) {
+            <div><span class="muted small">Account name</span><strong>{{ bank().accountName }}</strong></div>
+          }
+          @if (bank().accountNumber) {
+            <div><span class="muted small">Account number</span><strong class="acct">{{ bank().accountNumber }}</strong></div>
+          }
+        </div>
+        @if (bank().accountNumber) {
+          <button type="button" class="btn btn-primary btn-block mt-8" (click)="copyAccount()">
+            <span aria-hidden="true">📋</span> {{ copied() ? 'Account number copied ✓' : 'Copy account number' }}
+          </button>
+        }
+        <p class="hint">After paying, tap “I've sent payment” below so {{ biz.businessName || 'the business' }} can confirm it.</p>
+      </section>
+    }
+
+    @if (waBrowser) {
+      <p class="banner banner-info small no-print">
+        📱 You're viewing inside WhatsApp. If a download or print doesn't start, tap ⋮ → <strong>Open in browser</strong>.
+      </p>
+    }
+    @if (downloadError()) {
+      <p class="banner banner-danger no-print" role="alert">{{ downloadError() }}</p>
+    }
+
+    <div class="pub-actions no-print">
+      <button type="button" class="btn btn-primary" [disabled]="downloading()" (click)="downloadPdf()">
+        <span aria-hidden="true">⬇️</span> {{ downloading() ? 'Preparing PDF…' : 'Download PDF' }}
+      </button>
+      <button type="button" class="btn btn-outline" (click)="print()"><span aria-hidden="true">🖨️</span> Print</button>
+      @if (whatsappBusinessLink()) {
+        <a class="btn btn-whatsapp" [href]="whatsappBusinessLink()" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> Message business</a>
+      }
+      @if (!isPaid()) {
+        <button type="button" class="btn btn-outline" [disabled]="claiming() || paymentClaimed()" (click)="claimPayment()">
+          <span aria-hidden="true">✅</span>
+          {{ paymentClaimed() ? 'Payment reported — awaiting confirmation' : claiming() ? 'Sending…' : "I've sent payment" }}
+        </button>
+      }
+    </div>
+
+    <p class="pub-footer muted small no-print">Powered by Receipts.online · This link is private — please don't forward it.</p>
+  </div>
+}

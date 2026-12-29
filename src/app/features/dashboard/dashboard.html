@@ -1,0 +1,222 @@
+<div class="page">
+  <div class="row-between wrap mb-8">
+    <div>
+      <h1 class="h2">Hello, {{ firstName() }} 👋</h1>
+      <p class="muted">{{ monthName() }} overview · {{ isPro() ? 'Pro plan' : 'Free plan' }}</p>
+    </div>
+    <div class="row">
+      <a class="btn btn-outline btn-sm only-desktop" routerLink="/settings/mirror">🎨 Receipt style</a>
+      <a class="btn btn-primary only-desktop" routerLink="/invoices/new">＋ New Invoice</a>
+    </div>
+  </div>
+
+  @if (showChecklist()) {
+    <section class="card checklist-card mb-16" aria-label="Getting started checklist">
+      <div class="row-between wrap">
+        <div>
+          <h2 class="h3" style="margin: 0">🚀 Finish setting up</h2>
+          <p class="muted small" style="margin: 2px 0 0">Three quick steps to look professional and get paid faster.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="dismissChecklist()">Hide</button>
+      </div>
+      <div class="checklist mt-8">
+        @for (c of checklist(); track c.key) {
+          <a class="check-item" [class.done]="c.done" [routerLink]="c.link">
+            <span class="check-dot" aria-hidden="true">{{ c.done ? '✓' : '○' }}</span>
+            <span class="grow">{{ c.label }}</span>
+            @if (!c.done) {
+              <span class="check-action">{{ c.action }} →</span>
+            }
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  @if (statsError()) {
+    <p class="banner banner-danger mb-8" role="alert">
+      <span class="grow">{{ statsError() }}</span>
+      <button type="button" class="btn btn-outline btn-sm" (click)="retry()">Retry</button>
+    </p>
+  }
+
+  <!-- Summary cards -->
+  @if (loading() && !stats()) {
+    <div class="stats-grid">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="card stat-card"><div class="skeleton" style="height: 14px; width: 60%"></div><div class="skeleton mt-8" style="height: 26px; width: 75%"></div></div>
+      }
+    </div>
+  } @else if (stats(); as s) {
+    <div class="stats-grid">
+      <div class="card stat-card">
+        <span class="stat-icon" aria-hidden="true">💵</span>
+        <div class="grow">
+          <div class="stat-label">Money collected this month</div>
+          <div class="stat-value brand-text">{{ money(s.totalCollectedMinor) }}</div>
+        </div>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-icon" aria-hidden="true">⏳</span>
+        <div class="grow">
+          <div class="stat-label">Money customers still owe you</div>
+          <div class="stat-value amber-text">{{ money(s.pendingBalanceMinor) }}</div>
+        </div>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-icon" aria-hidden="true">🧾</span>
+        <div class="grow">
+          <div class="stat-label">Total billed this month</div>
+          <div class="stat-value">{{ money(s.totalBilledMinor) }}</div>
+        </div>
+      </div>
+      <div class="card stat-card">
+        <span class="stat-icon" aria-hidden="true">📊</span>
+        <div class="grow">
+          <div class="stat-label">Invoices issued this month</div>
+          <div class="stat-value">{{ s.totalIssued }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card quota-card mt-12">
+      @if (s.quota.plan === 'free') {
+        <div class="row-between wrap">
+          <div>
+            <strong>{{ s.quota.used }} of {{ s.quota.limit }} free invoices used this month</strong>
+            <div class="muted small">Resets on {{ readableDate(s.quota.resetsOn) }} · your existing invoices always stay available.</div>
+          </div>
+          <a class="btn btn-outline btn-sm" routerLink="/upgrade">Upgrade to Pro</a>
+        </div>
+        <div class="quota-bar mt-8" role="progressbar" [attr.aria-valuenow]="s.quota.used" [attr.aria-valuemin]="0" [attr.aria-valuemax]="s.quota.limit">
+          <div class="quota-fill" [class.full]="quotaPercent() >= 100" [style.width.%]="quotaPercent()"></div>
+        </div>
+      } @else {
+        <div class="row-between wrap">
+          <div>
+            <span class="badge badge-pro">PRO</span>
+            <strong> Unlimited invoices &amp; receipts</strong>
+            @if (planRenewsLabel()) {
+              <span class="muted small">· renews {{ planRenewsLabel() }}</span>
+            }
+          </div>
+          <span class="muted small">Custom stamp &amp; payment reminders enabled ✓</span>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Invoice list -->
+  <div class="list-head mt-24">
+    <div class="row-between wrap">
+      <h2 class="h3" style="margin: 0">Invoices &amp; receipts</h2>
+      <div class="row wrap list-tools">
+        <input
+          class="plain-input search-input"
+          type="search"
+          placeholder="🔍 Search customer or number"
+          aria-label="Search invoices"
+          [ngModel]="search()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+        <select class="plain-input sort-select" aria-label="Sort invoices" [ngModel]="sort()" (ngModelChange)="onSortChange($event)">
+          <option value="newest">Newest first</option>
+          <option value="due">By due date</option>
+        </select>
+      </div>
+    </div>
+    <div class="chips-row mt-8">
+      @for (f of filters; track f.key) {
+        <button type="button" class="chip" [class.active]="filter() === f.key" [attr.aria-pressed]="filter() === f.key" (click)="setFilter(f.key)">
+          {{ f.label }} ({{ countFor(f.key) }})
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (listError()) {
+    <div class="card center-screen">
+      <p class="banner banner-danger">{{ listError() }}</p>
+      <button type="button" class="btn btn-primary" (click)="loadList()">Retry</button>
+    </div>
+  } @else if (loading()) {
+    <div class="stack mt-12">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="card"><div class="skeleton" style="height: 16px; width: 45%"></div><div class="skeleton mt-8" style="height: 12px; width: 30%"></div></div>
+      }
+    </div>
+  } @else if (items().length === 0) {
+    <div class="card mt-12">
+      @if (search().trim() || filter() !== 'ALL') {
+        <app-empty-state
+          icon="🔍"
+          title="No invoices match"
+          message="Try a different name or number, or clear the filters to see everything."
+          actionLabel="Clear filters"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <app-empty-state
+          icon="🧾"
+          title="You haven't created any invoice yet"
+          message="Create your first invoice and share it on WhatsApp in seconds — your customers don't need an account."
+          actionLabel="＋ Create your first invoice"
+          (action)="goNew()"
+        >
+          <button type="button" class="btn btn-ghost btn-sm" (click)="createSample()">Try with sample data</button>
+        </app-empty-state>
+      }
+    </div>
+  } @else {
+    <div class="inv-list mt-12" [class.dim]="listLoading()">
+      @for (item of items(); track item.id) {
+        <div class="card inv-row">
+          <div class="inv-main">
+            <div class="inv-title">{{ item.customerName || 'Customer' }}</div>
+            <div class="inv-sub muted small">
+              {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
+              {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
+              · {{ readableDate(item.issueDate) }}
+              @if (item.dueDate && item.status !== 'PAID') {
+                · Due {{ readableDate(item.dueDate) }}
+              }
+              @if (item.lastReminderSentAt) {
+                · Reminded {{ lastReminder(item) }}
+              }
+            </div>
+            <div class="mt-4">
+              <app-status-badge [status]="item.status" [claimed]="item.paymentClaimed" [dueState]="item.dueState" />
+              @if (item.shareRevoked) {
+                <span class="badge badge-muted">Link stopped</span>
+              }
+            </div>
+          </div>
+          <div class="inv-amount">
+            <div class="amt">{{ money(item.grandTotalMinor) }}</div>
+            @if (item.status === 'PARTIAL') {
+              <div class="muted small">Balance: {{ money(item.balanceDueMinor) }}</div>
+            }
+          </div>
+          <div class="inv-actions">
+            <button type="button" class="btn btn-outline btn-sm" (click)="openShare(item, 'share')">
+              <span aria-hidden="true">💬</span> Share
+            </button>
+            @if (item.status !== 'PAID') {
+              <button type="button" class="btn btn-primary btn-sm" (click)="recordPayment(item)">Record payment</button>
+            }
+            <button type="button" class="icon-btn" aria-label="More actions" (click)="openActions(item)">⋯</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <div class="pager mt-16">
+        <button type="button" class="btn btn-outline btn-sm" [disabled]="page() <= 1" (click)="goPage(page() - 1)">← Prev</button>
+        <span class="muted small">Page {{ page() }} of {{ totalPages() }}</span>
+        <button type="button" class="btn btn-outline btn-sm" [disabled]="page() >= totalPages()" (click)="goPage(page() + 1)">Next →</button>
+      </div>
+    }
+    <p class="muted small text-center mt-12">Showing {{ items().length }} of {{ total() }} · swipe-free and thumb-friendly 😊</p>
+  }
+</div>

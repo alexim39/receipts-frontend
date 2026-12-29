@@ -1,0 +1,163 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { TemplateConfig } from '../../core/models';
+import { defaultTemplateConfig, FOOTER_DEFAULT } from '../../core/constants';
+import { formatMoney } from '../../core/money.utils';
+import { computeTotalsClient } from '../../core/money.utils';
+import { formatDateReadable } from '../../core/date.utils';
+import { amountToWords } from '../../core/words';
+
+export interface RenderableCustomer {
+  name: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+}
+
+export interface RenderableItem {
+  description: string;
+  quantity: number;
+  unitPriceMinor: number;
+  totalMinor?: number;
+}
+
+export interface RenderableDoc {
+  documentType: 'INVOICE' | 'RECEIPT';
+  invoiceNumber?: string;
+  receiptNumber?: string | null;
+  status: 'UNPAID' | 'PARTIAL' | 'PAID';
+  issueDate?: string;
+  dueDate?: string | null;
+  customer: RenderableCustomer;
+  items: RenderableItem[];
+  discountMinor?: number;
+  vatRate?: number;
+  amountPaidMinor?: number;
+  balanceDueMinor?: number;
+  notes?: string;
+  currencyCode: string;
+}
+
+export interface RenderableBusiness {
+  businessName: string;
+  tagline?: string;
+  address?: string;
+  phones?: string[];
+  email?: string;
+  rcNumber?: string;
+  logoUrl?: string | null;
+  stampOrSignatureUrl?: string | null;
+  templateConfig?: Partial<TemplateConfig>;
+}
+
+/**
+ * Shared visual replica of a receipt/invoice. Used in the editor preview, mirror-setup
+ * preview, dashboard preview dialog, public customer view, print and PDF capture.
+ * Driven entirely by explicit colours (no Material theme tokens) so html2canvas-pro
+ * and print stylesheets reproduce it faithfully.
+ */
+@Component({
+  selector: 'app-invoice-renderer',
+  standalone: true,
+  templateUrl: './invoice-renderer.html',
+  styleUrl: './invoice-renderer.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class InvoiceRendererComponent {
+  readonly doc = input.required<RenderableDoc>();
+  readonly business = input.required<RenderableBusiness>();
+  readonly printable = input(true);
+
+  readonly template = computed<TemplateConfig>(() => {
+    const t = this.business().templateConfig || {};
+    const fallback = defaultTemplateConfig();
+    return {
+      layoutStyle: t.layoutStyle || fallback.layoutStyle,
+      primaryColor: t.primaryColor || fallback.primaryColor,
+      headerAlignment: t.headerAlignment || fallback.headerAlignment,
+      showBorderGrid: t.showBorderGrid ?? fallback.showBorderGrid,
+      showWatermark: t.showWatermark ?? fallback.showWatermark,
+      bankDetails: {
+        bankName: t.bankDetails?.bankName || '',
+        accountName: t.bankDetails?.accountName || '',
+        accountNumber: t.bankDetails?.accountNumber || '',
+      },
+      footerNote: t.footerNote ?? FOOTER_DEFAULT,
+    };
+  });
+
+  readonly totals = computed(() => {
+    const d = this.doc();
+    return computeTotalsClient(
+      (d.items || []).map((item) => ({
+        description: String(item.description || ''),
+        quantity: Number(item.quantity) || 0,
+        unitPriceMinor: Number(item.unitPriceMinor) || 0,
+      })),
+      Number(d.discountMinor) || 0,
+      Number(d.vatRate) || 0
+    );
+  });
+
+  readonly displayItems = computed(() => {
+    const d = this.doc();
+    const computedItems = this.totals().items;
+    return computedItems.map((item, index) => {
+      const original = d.items?.[index];
+      const total = original && typeof original.totalMinor === 'number' && original.totalMinor === item.totalMinor ? original.totalMinor : item.totalMinor;
+      const description = item.description || (original?.description as string) || '';
+      return { ...item, description, totalMinor: total };
+    });
+  });
+
+  readonly amountInWords = computed(() => amountToWords(this.totals().grandTotalMinor, this.doc().currencyCode || 'NGN'));
+
+  readonly monogram = computed(() => {
+    const name = (this.business().businessName || '').trim();
+    if (!name) return 'R';
+    const parts = name.split(/\s+/).filter((p) => /[A-Za-z0-9]/.test(p));
+    if (!parts.length) return 'R';
+    const letters = parts.slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+    return letters || 'R';
+  });
+
+  readonly docLabel = computed(() => (this.doc().documentType === 'RECEIPT' ? 'OFFICIAL RECEIPT' : 'INVOICE'));
+
+  readonly displayNumber = computed(() => {
+    const d = this.doc();
+    if (d.documentType === 'RECEIPT') return d.receiptNumber || d.invoiceNumber || '';
+    return d.invoiceNumber || d.receiptNumber || '';
+  });
+
+  readonly referenceNumber = computed(() => {
+    const d = this.doc();
+    if (d.receiptNumber && d.invoiceNumber && d.receiptNumber !== d.invoiceNumber) return d.invoiceNumber;
+    return '';
+  });
+
+  readonly isPaid = computed(() => this.doc().status === 'PAID');
+
+  readonly showBank = computed(() => {
+    const bank = this.template().bankDetails;
+    return this.doc().status !== 'PAID' && !!(bank.accountNumber || bank.bankName) && !!(bank.accountNumber || bank.accountName);
+  });
+
+  readonly paperClasses = computed(() => {
+    const t = this.template();
+    return [
+      'invoice-paper',
+      `layout-${t.layoutStyle}`,
+      t.showBorderGrid ? 'grid-on' : 'grid-off',
+      t.showWatermark ? 'watermark-on' : 'watermark-off',
+      t.headerAlignment === 'left' ? 'align-left' : 'align-center',
+      this.isPaid() ? 'is-paid' : '',
+      this.printable() ? 'printable' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
+
+  readonly softColor = computed(() => `${this.template().primaryColor || '#008751'}14`);
+
+  readonly money = formatMoney;
+  readonly readableDate = formatDateReadable;
+}

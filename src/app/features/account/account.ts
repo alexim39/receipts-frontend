@@ -1,0 +1,460 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { AuthService } from '../../core/auth.service';
+import { ToastService } from '../../core/toast.service';
+import { extractApiError } from '../../core/http.utils';
+import { normalizePhone } from '../../core/phone.utils';
+import { supportWhatsAppLink } from '../../core/share.utils';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
+
+@Component({
+  selector: 'app-account',
+  standalone: true,
+  imports: [FormsModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="page page-narrow">
+      <a class="muted back" routerLink="/dashboard">← Dashboard</a>
+      <h1 class="h2">Account settings</h1>
+      <p class="muted">Manage your profile, security, plan and data.</p>
+
+      <!-- ============ Profile ============ -->
+      <section class="card stack mb-12">
+        <h2 class="h3" style="margin: 0">Your profile</h2>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="acc-name">Full name</label>
+            <input id="acc-name" class="plain-input" [class.invalid]="!!profileFields()['fullName']" type="text" autocomplete="name" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" />
+            @if (profileFields()['fullName']) {
+              <p class="error-text">{{ profileFields()['fullName'] }}</p>
+            }
+          </div>
+          <div>
+            <label class="field-label" for="acc-email">Email <span class="muted">(optional)</span></label>
+            <input id="acc-email" class="plain-input" [class.invalid]="!!profileFields()['email']" type="email" inputmode="email" autocomplete="email" placeholder="e.g. sales@myshop.ng" [ngModel]="email()" (ngModelChange)="email.set($event)" />
+            @if (profileFields()['email']) {
+              <p class="error-text">{{ profileFields()['email'] }}</p>
+            } @else {
+              <p class="hint">Used for email receipts and account recovery.</p>
+            }
+          </div>
+        </div>
+        <div>
+          <span class="field-label">Phone number (login)</span>
+          <div class="row wrap">
+            <strong>{{ user()?.phone }}</strong>
+            <span class="badge badge-paid">Verified ✓</span>
+          </div>
+        </div>
+        <label class="check-row">
+          <input type="checkbox" [ngModel]="user()?.largeTextMode || false" [disabled]="largeTextSaving()" (ngModelChange)="toggleLargeText($event)" />
+          <span>Large text <span class="muted">— makes everything a little easier to read</span></span>
+        </label>
+        <div>
+          <button type="button" class="btn btn-primary" [disabled]="profileSaving()" (click)="saveProfile()">
+            {{ profileSaving() ? 'Saving…' : 'Save profile' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ Plan & template ============ -->
+      <section class="card mb-12">
+        <div class="row-between wrap">
+          <div>
+            <h2 class="h3" style="margin: 0">Plan</h2>
+            @if (isPro()) {
+              <p class="muted" style="margin: 4px 0 0">
+                <span class="badge badge-pro">PRO</span> Unlimited invoices &amp; receipts, custom stamp, reminders.
+                @if (renewsLabel()) {
+                  <br />Renews {{ renewsLabel() }}
+                }
+              </p>
+            } @else {
+              <p class="muted" style="margin: 4px 0 0">Free plan — up to 10 invoices or receipts each month.</p>
+            }
+          </div>
+          <div class="row wrap">
+            <a class="btn btn-outline btn-sm" routerLink="/settings/mirror">🎨 Receipt style</a>
+            @if (!isPro()) {
+              <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade to Pro</a>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Security ============ -->
+      <section class="card stack mb-12">
+        <h2 class="h3" style="margin: 0">Change password</h2>
+        @if (pwError()) {
+          <p class="banner banner-danger" role="alert">{{ pwError() }}</p>
+        }
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="acc-cur-pw">Current password</label>
+            <input id="acc-cur-pw" class="plain-input" [class.invalid]="!!pwFields()['currentPassword']" type="password" autocomplete="current-password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" />
+            @if (pwFields()['currentPassword']) {
+              <p class="error-text">{{ pwFields()['currentPassword'] }}</p>
+            }
+          </div>
+          <div></div>
+          <div>
+            <label class="field-label" for="acc-new-pw">New password</label>
+            <input id="acc-new-pw" class="plain-input" [class.invalid]="!!pwFields()['newPassword']" type="password" autocomplete="new-password" placeholder="At least 8 characters" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" />
+            @if (pwFields()['newPassword']) {
+              <p class="error-text">{{ pwFields()['newPassword'] }}</p>
+            }
+          </div>
+          <div>
+            <label class="field-label" for="acc-confirm-pw">Confirm new password</label>
+            <input id="acc-confirm-pw" class="plain-input" type="password" autocomplete="new-password" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" />
+          </div>
+        </div>
+        <div>
+          <button type="button" class="btn btn-outline" [disabled]="pwSaving()" (click)="changePassword()">
+            {{ pwSaving() ? 'Updating…' : 'Update password' }}
+          </button>
+          <p class="hint">Changing your password signs out other devices but keeps you logged in here.</p>
+        </div>
+
+        <hr class="soft-hr" />
+
+        <h2 class="h3" style="margin: 0">Change phone number</h2>
+        @if (phoneError()) {
+          <p class="banner banner-danger" role="alert">{{ phoneError() }}</p>
+        }
+        @if (phoneStep() === 'idle') {
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="acc-new-phone">New phone number</label>
+              <input id="acc-new-phone" class="plain-input" type="tel" inputmode="tel" placeholder="e.g. 08031234567" [ngModel]="newPhone()" (ngModelChange)="newPhone.set($event)" />
+              <p class="hint">We’ll send a 6-digit code to the new number to confirm it.</p>
+            </div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-outline" [disabled]="phoneBusy()" (click)="requestPhoneChange()">
+              {{ phoneBusy() ? 'Sending code…' : 'Send code to new number' }}
+            </button>
+          </div>
+        } @else {
+          <p class="banner banner-info">We sent a 6-digit code to <strong>{{ phoneHint() || newPhone() }}</strong>.</p>
+          @if (phoneDevOtp()) {
+            <div class="banner banner-warn row wrap">
+              <span class="grow"><strong>Development mode:</strong> your code is <strong>{{ phoneDevOtp() }}</strong></span>
+              <button type="button" class="btn btn-outline btn-sm" (click)="phoneCode.set(phoneDevOtp())">Use code</button>
+            </div>
+          }
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="acc-phone-code">6-digit code</label>
+              <input id="acc-phone-code" class="plain-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" [ngModel]="phoneCode()" (ngModelChange)="phoneCode.set($event)" />
+            </div>
+          </div>
+          <div class="row wrap">
+            <button type="button" class="btn btn-primary" [disabled]="phoneBusy()" (click)="verifyPhoneChange()">
+              {{ phoneBusy() ? 'Verifying…' : 'Verify & update number' }}
+            </button>
+            <button type="button" class="btn btn-ghost" (click)="cancelPhoneChange()">Cancel</button>
+          </div>
+        }
+      </section>
+
+      <!-- ============ Data & privacy ============ -->
+      <section class="card stack mb-12">
+        <h2 class="h3" style="margin: 0">Your data &amp; privacy</h2>
+        <p class="muted" style="margin: 0">
+          Download a copy of your account, business profile and all invoices at any time. Read our
+          <a routerLink="/privacy">Privacy Policy</a> and <a routerLink="/terms">Terms of Service</a>.
+        </p>
+        <div>
+          <button type="button" class="btn btn-outline" [disabled]="exporting()" (click)="downloadData()">
+            ⬇️ {{ exporting() ? 'Preparing your file…' : 'Download my data' }}
+          </button>
+        </div>
+
+        <hr class="soft-hr" />
+
+        <h2 class="h3 danger-text" style="margin: 0">Delete my account</h2>
+        <p class="muted" style="margin: 0">
+          This permanently removes your account, business profile, invoices, uploads and saved customers. It cannot be undone.
+        </p>
+        @if (deleteError()) {
+          <p class="banner banner-danger" role="alert">{{ deleteError() }}</p>
+        }
+        <div class="row wrap">
+          <input
+            class="plain-input grow"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter your password to confirm"
+            aria-label="Password to confirm account deletion"
+            [ngModel]="deletePassword()"
+            (ngModelChange)="deletePassword.set($event)"
+          />
+          <button type="button" class="btn btn-danger" [disabled]="deleting() || !deletePassword()" (click)="deleteAccount()">
+            {{ deleting() ? 'Deleting…' : 'Delete my account' }}
+          </button>
+        </div>
+      </section>
+
+      @if (supportLink()) {
+        <a class="btn btn-outline btn-block mb-12" [href]="supportLink()" target="_blank" rel="noopener">💬 Need help? Chat with support on WhatsApp</a>
+      }
+      <button type="button" class="btn btn-outline btn-block" (click)="auth.logout()">Log out</button>
+    </div>
+  `,
+  styles: [
+    `
+      .back {
+        display: inline-block;
+        text-decoration: none;
+        font-weight: 600;
+        margin-bottom: 2px;
+      }
+      .soft-hr {
+        border: none;
+        border-top: 1px solid #e2e8f0;
+        margin: 4px 0;
+      }
+    `,
+  ],
+})
+export class AccountPage implements OnInit {
+  readonly auth = inject(AuthService);
+  private toast = inject(ToastService);
+  private dialog = inject(MatDialog);
+  private router = inject(Router);
+
+  readonly user = this.auth.user;
+  readonly isPro = this.auth.isPro;
+  readonly supportLink = computed(() =>
+    supportWhatsAppLink(this.auth.supportWhatsapp(), 'Hello Receipts.online support, I need help with my account.')
+  );
+
+  // Profile
+  readonly fullName = signal('');
+  readonly email = signal('');
+  readonly profileSaving = signal(false);
+  readonly profileFields = signal<Record<string, string>>({});
+  readonly largeTextSaving = signal(false);
+
+  // Password
+  readonly currentPassword = signal('');
+  readonly newPassword = signal('');
+  readonly confirmPassword = signal('');
+  readonly pwSaving = signal(false);
+  readonly pwError = signal('');
+  readonly pwFields = signal<Record<string, string>>({});
+
+  // Phone change
+  readonly phoneStep = signal<'idle' | 'code'>('idle');
+  readonly newPhone = signal('');
+  readonly phoneCode = signal('');
+  readonly phoneDevOtp = signal('');
+  readonly phoneHint = signal('');
+  readonly phoneBusy = signal(false);
+  readonly phoneError = signal('');
+
+  // Data
+  readonly exporting = signal(false);
+  readonly deletePassword = signal('');
+  readonly deleting = signal(false);
+  readonly deleteError = signal('');
+
+  readonly renewsLabel = computed(() => {
+    const value = this.user()?.planRenewsAt;
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+    } catch {
+      return d.toDateString();
+    }
+  });
+
+  ngOnInit(): void {
+    const u = this.user();
+    this.fullName.set(u?.fullName || '');
+    this.email.set(u?.email || '');
+  }
+
+  saveProfile(): void {
+    if (this.profileSaving()) return;
+    this.profileFields.set({});
+    this.profileSaving.set(true);
+    this.auth.updateProfile({ fullName: this.fullName().trim(), email: this.email().trim() }).subscribe({
+      next: () => {
+        this.profileSaving.set(false);
+        this.toast.success('Profile updated ✓');
+      },
+      error: (err) => {
+        this.profileSaving.set(false);
+        const info = extractApiError(err);
+        this.profileFields.set(info.fields || {});
+        this.toast.error(info.message);
+      },
+    });
+  }
+
+  toggleLargeText(value: boolean): void {
+    if (this.largeTextSaving()) return;
+    this.largeTextSaving.set(true);
+    this.auth.updateProfile({ largeTextMode: value }).subscribe({
+      next: () => {
+        this.largeTextSaving.set(false);
+        this.toast.success(value ? 'Large text turned on' : 'Large text turned off');
+      },
+      error: (err) => {
+        this.largeTextSaving.set(false);
+        this.toast.error(extractApiError(err).message);
+      },
+    });
+  }
+
+  changePassword(): void {
+    if (this.pwSaving()) return;
+    this.pwError.set('');
+    this.pwFields.set({});
+    if (!this.currentPassword()) {
+      this.pwError.set('Enter your current password.');
+      return;
+    }
+    if (this.newPassword().length < 8) {
+      this.pwError.set('New password must be at least 8 characters.');
+      return;
+    }
+    if (this.newPassword() !== this.confirmPassword()) {
+      this.pwError.set('The two new passwords do not match.');
+      return;
+    }
+    this.pwSaving.set(true);
+    this.auth.changePassword(this.currentPassword(), this.newPassword()).subscribe({
+      next: () => {
+        this.pwSaving.set(false);
+        this.currentPassword.set('');
+        this.newPassword.set('');
+        this.confirmPassword.set('');
+        this.toast.success('Password updated ✓ Other devices were signed out.');
+      },
+      error: (err) => {
+        this.pwSaving.set(false);
+        const info = extractApiError(err);
+        this.pwError.set(info.message);
+        this.pwFields.set(info.fields || {});
+      },
+    });
+  }
+
+  requestPhoneChange(): void {
+    if (this.phoneBusy()) return;
+    this.phoneError.set('');
+    const raw = this.newPhone().trim();
+    if (!normalizePhone(raw)) {
+      this.phoneError.set('Enter a valid phone number like 08031234567.');
+      return;
+    }
+    this.phoneBusy.set(true);
+    this.auth.changePhoneRequest(raw).subscribe({
+      next: (res) => {
+        this.phoneBusy.set(false);
+        this.phoneStep.set('code');
+        this.phoneCode.set('');
+        this.phoneDevOtp.set(res.devOtp || '');
+        this.phoneHint.set(res.phoneHint || '');
+      },
+      error: (err) => {
+        this.phoneBusy.set(false);
+        this.phoneError.set(extractApiError(err).message);
+      },
+    });
+  }
+
+  verifyPhoneChange(): void {
+    if (this.phoneBusy()) return;
+    if (!/^\d{6}$/.test(this.phoneCode().trim())) {
+      this.phoneError.set('Enter the 6-digit code.');
+      return;
+    }
+    this.phoneError.set('');
+    this.phoneBusy.set(true);
+    this.auth.changePhoneVerify(this.phoneCode().trim()).subscribe({
+      next: () => {
+        this.phoneBusy.set(false);
+        this.phoneStep.set('idle');
+        this.newPhone.set('');
+        this.phoneCode.set('');
+        this.phoneDevOtp.set('');
+        this.toast.success('Phone number updated ✓');
+      },
+      error: (err) => {
+        this.phoneBusy.set(false);
+        this.phoneError.set(extractApiError(err).message);
+      },
+    });
+  }
+
+  cancelPhoneChange(): void {
+    this.phoneStep.set('idle');
+    this.phoneCode.set('');
+    this.phoneError.set('');
+    this.phoneDevOtp.set('');
+  }
+
+  downloadData(): void {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    this.auth.exportData().subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'receipts-online-export.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        this.toast.success('Your data file has been downloaded ✓');
+      },
+      error: (err) => {
+        this.exporting.set(false);
+        this.toast.error(extractApiError(err).message);
+      },
+    });
+  }
+
+  deleteAccount(): void {
+    if (this.deleting()) return;
+    this.deleteError.set('');
+    const password = this.deletePassword();
+    if (!password) return;
+    const data: ConfirmDialogData = {
+      title: 'Delete your account?',
+      message:
+        'This permanently deletes your account, business profile, invoices, uploads and saved customers. Your customer links will stop working. This cannot be undone.',
+      confirmText: 'Delete everything',
+      destructive: true,
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { data, width: '400px', maxWidth: '92vw' })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.deleting.set(true);
+        this.auth.deleteAccount(password).subscribe({
+          next: () => {
+            this.deleting.set(false);
+            this.auth.clearLocal();
+            this.toast.success('Your account and data were deleted');
+            this.router.navigate(['/']);
+          },
+          error: (err) => {
+            this.deleting.set(false);
+            this.deleteError.set(extractApiError(err).message);
+          },
+        });
+      });
+  }
+}

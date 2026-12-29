@@ -1,0 +1,122 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { API_BASE } from './config';
+import {
+  DocumentType,
+  Invoice,
+  InvoiceListResponse,
+  PaymentMethod,
+  PublicInvoicePayload,
+  Stats,
+} from './models';
+
+export interface InvoiceSaveBody {
+  draftKey?: string;
+  clientRequestId?: string;
+  documentType: DocumentType;
+  customer: { name: string; phone?: string; email?: string; address?: string };
+  issueDate?: string;
+  dueDate?: string | null;
+  items: { description: string; quantity: number; unitPriceMinor: number }[];
+  discountMinor?: number;
+  vatRate?: number;
+  notes?: string;
+  saveCustomer?: boolean;
+  saveItems?: boolean;
+}
+
+export interface InvoiceListQuery {
+  page?: number;
+  limit?: number;
+  status?: string;
+  q?: string;
+  sort?: 'newest' | 'due';
+  trash?: '0' | '1';
+}
+
+@Injectable({ providedIn: 'root' })
+export class InvoiceService {
+  private http = inject(HttpClient);
+
+  list(query: InvoiceListQuery = {}): Observable<InvoiceListResponse> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '') params = params.set(key, String(value));
+    }
+    return this.http.get<InvoiceListResponse>(`${API_BASE}/invoices`, { params });
+  }
+
+  stats(month?: string): Observable<Stats> {
+    let params = new HttpParams();
+    if (month) params = params.set('month', month);
+    return this.http.get<Stats>(`${API_BASE}/invoices/stats`, { params });
+  }
+
+  saveDraft(draftKey: string, data: any): Observable<{ draftKey: string; updatedAt: string }> {
+    return this.http.post<{ draftKey: string; updatedAt: string }>(`${API_BASE}/invoices/drafts`, { draftKey, data });
+  }
+
+  getDraft(draftKey: string): Observable<{ draftKey: string; data: any; updatedAt: string }> {
+    return this.http.get<{ draftKey: string; data: any; updatedAt: string }>(`${API_BASE}/invoices/drafts/${encodeURIComponent(draftKey)}`);
+  }
+
+  deleteDraft(draftKey: string): Observable<{ deleted: boolean }> {
+    return this.http.delete<{ deleted: boolean }>(`${API_BASE}/invoices/drafts/${encodeURIComponent(draftKey)}`);
+  }
+
+  create(body: InvoiceSaveBody): Observable<{ invoice: Invoice }> {
+    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices`, body);
+  }
+
+  update(id: string, body: InvoiceSaveBody): Observable<{ invoice: Invoice }> {
+    return this.http.put<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}`, body);
+  }
+
+  get(id: string): Observable<{ invoice: Invoice }> {
+    return this.http.get<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}`);
+  }
+
+  remove(id: string): Observable<{ deleted: boolean; id: string }> {
+    return this.http.delete<{ deleted: boolean; id: string }>(`${API_BASE}/invoices/${id}`);
+  }
+
+  restore(id: string): Observable<{ invoice: Invoice }> {
+    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}/restore`, {});
+  }
+
+  recordPayment(
+    id: string,
+    body: { full?: boolean; amountMinor?: number; method: PaymentMethod; reference?: string; clientRequestId?: string }
+  ): Observable<{ invoice: Invoice }> {
+    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}/payments`, body);
+  }
+
+  reversePayment(id: string, paymentId: string): Observable<{ invoice: Invoice }> {
+    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}/payments/${paymentId}/reverse`, {});
+  }
+
+  markReminded(id: string): Observable<{ invoice: Invoice }> {
+    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}/mark-reminded`, {});
+  }
+
+  revokeLink(id: string): Observable<{ invoice: Invoice }> {
+    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}/revoke-link`, {});
+  }
+
+  regenerateLink(id: string): Observable<{ invoice: Invoice }> {
+    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}/regenerate-link`, {});
+  }
+
+  sendEmail(id: string, to?: string): Observable<{ delivery: 'smtp' | 'console' }> {
+    return this.http.post<{ delivery: 'smtp' | 'console' }>(`${API_BASE}/invoices/${id}/email`, to ? { to } : {});
+  }
+
+  getPublic(slug: string): Observable<PublicInvoicePayload> {
+    return this.http.get<PublicInvoicePayload>(`${API_BASE}/public/invoices/${encodeURIComponent(slug)}`);
+  }
+
+  claimPayment(slug: string): Observable<{ claimed: boolean }> {
+    return this.http.post<{ claimed: boolean }>(`${API_BASE}/public/invoices/${encodeURIComponent(slug)}/claim-payment`, {});
+  }
+}

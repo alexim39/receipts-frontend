@@ -1,0 +1,70 @@
+# Receipts.online — Frontend
+
+Angular 21 (standalone components, zoneless, signals) + Angular Material (M3 emerald theme) single-page app for **Receipts.online** — turn a paper receipt booklet into a branded digital link you can share on WhatsApp, email or by copying the link (SMS sharing is a Pro feature).
+
+> Receipts.online is powered by **Async Solutions**.
+> Backend repo: `receipts-backend`. Full product specification: `receipt-markdown.md` in the main workspace.
+
+## Quick start
+
+```bash
+npm install
+npm start          # http://localhost:4200 — proxies /api, /uploads, /assets, /og-default.png to http://localhost:5000
+npm run build      # production build → dist/frontend/browser (served by the backend at http://localhost:5000)
+```
+
+The backend must be running (`receipts-backend`: `npm run dev`, port 5000). Demo login after seeding the backend: **08031234567** / **Password123!**.
+
+## Scripts
+
+| Script | Purpose |
+|---|---|
+| `npm start` | Dev server with API proxy (`proxy.conf.json`) |
+| `npm run build` | Production build (initial bundle ~493 kB raw / ~127 kB transfer) |
+| `npm run watch` | Development build in watch mode |
+
+> Build note: `angular.json` production optimization sets `styles.inlineCritical = false`. Angular’s critical-CSS optimization otherwise rewrites the stylesheet link with an inline `onload` handler, which the backend’s strict Helmet CSP (`script-src-attr 'none'`) blocks — leaving the app unstyled. Keep this off (or relax CSP) if you change the build config.
+
+## Routes
+
+| Route | Screen |
+|---|---|
+| `/` | Landing page — hero, live branded invoice demo, pricing from API, FAQ, footer with “Receipts.online is powered by Async Solutions” |
+| `/auth` | Login / Register / OTP / Forgot / Reset (mode by query param) |
+| `/privacy`, `/terms`, `/help` | Legal pages, FAQ + WhatsApp support |
+| `/v/:slug` | Public customer view (no login, `noindex`, PDF/print, copy bank account, WhatsApp chat, “I’ve sent payment”, 410/404 states) |
+| `/settings/mirror` | Mirror Setup wizard — business details, logo & stamp (client-side compression ≤500KB, Pro-only stamp), 3 layout thumbnails, colours, bank details, saved items, live preview |
+| `/dashboard` | Stats, onboarding checklist, quota bar, search/filter/sort, invoice cards/table, share, record payment sheet, delete + Undo, link lifecycle |
+| `/invoices/new`, `/invoices/:id/edit` | Invoice editor — Bill/Receipt toggle, saved items/customers, line items, discount/VAT, amount in words, local + server draft autosave, live preview, “Preview what customer sees”, sticky Save / Save & Share |
+| `/upgrade` | Free vs Pro plans, Paystack checkout, verify, dev-only activation on localhost |
+| `/settings/account` | Profile, Large text toggle, change password, change phone via OTP, download data, delete account, logout |
+| `**` | Friendly 404 |
+
+## Structure
+
+```text
+frontend/
+├── public/                 # logo.jpg / logo.png, favicon.png, apple-touch-icon.png, icons/icon-{192,512,maskable-512}.png, manifest.webmanifest, robots.txt
+├── ngsw-config.json        # PWA service worker asset groups
+├── proxy.conf.json         # Dev proxy: /api, /uploads, /assets, /og-default.png → :5000
+├── angular.json
+└── src/app/
+    ├── core/               # auth, invoice, business, plan, draft, print, pdf, toast services; money/words/phone/date/share utils; guards; interceptor; constants; models
+    ├── shared/             # invoice-renderer (classic-booklet, modern-corporate, thermal-pos), share-modal (WhatsApp-first; SMS = Pro), record-payment-sheet, status-badge, confirm-dialog, empty-state, bottom-nav, help-widget
+    └── features/           # landing, auth, mirror-setup, dashboard, invoice-editor, public-view, upgrade, account, help, legal, not-found
+```
+
+## Key behaviours
+
+- **Auth:** phone-first registration + OTP (dev OTP shown on screen when SMS isn’t configured), login by phone/email + password, OTP login, forgot/reset password. Guards await session bootstrap; the interceptor attaches the Bearer token and refreshes expired sessions once (queued retry). Tokens live in `localStorage` under `ro_tokens`.
+- **Drafts:** local autosave (`ro_draft_<key>`) + debounced server drafts; reopening offers “Restore draft / Start fresh”; finalizing clears the draft and is idempotent via `draftKey`/`clientRequestId`.
+- **Sharing:** editable prefilled WhatsApp message, native Web Share when available, Email via backend, Copy link/message; **SMS is Pro-only** (free users see a PRO badge + upgrade message). Free pricing copy: “Share by WhatsApp, email or link”; Pro features start with “All free tier features” and include “Share by SMS too”.
+- **Branding:** logo (`logo.png` trimmed wordmark) in the top bar, landing footer, auth card and public view; logo-derived favicon/apple-touch-icon/PWA icons; landing footer states **“Receipts.online is powered by Async Solutions”**.
+- **Money:** integer minor units everywhere; client totals are preview-only (server recomputes). Amount in words supports NGN/USD/GBP/EUR/GHS/KES incl. kobo/cents.
+- **Print/PDF:** off-screen print host (`PrintService`) + `html2canvas-pro` + `jspdf` (A4 multi-page or single tall 80mm thermal page); print stylesheet hides everything except `#print-area`.
+- **PWA/offline:** installable manifest, Angular service worker with “New version available — Refresh” prompt, offline banner, large-text accessibility mode, mobile bottom nav, 48px tap targets.
+
+## Known notes
+
+- PDF/print output should be spot-checked on real Android/WhatsApp WebView and iOS Safari.
+- Tailwind CSS is intentionally not used (Angular Material M3 + SCSS), and no external font/icon CDNs are required.

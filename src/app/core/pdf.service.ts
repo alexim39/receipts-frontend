@@ -1,0 +1,89 @@
+import { Injectable } from '@angular/core';
+
+export interface PdfOptions {
+  layoutStyle: string;
+  fileName: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PdfService {
+  /** Build a meaningful, filesystem-safe filename like INV-0001-Adeola-Furniture-Stores.pdf */
+  fileName(invoiceNumber: string, customerName: string): string {
+    const num = String(invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9-]/g, '') || 'invoice';
+    const safe =
+      String(customerName || 'Customer')
+        .trim()
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40) || 'Customer';
+    return `${num}-${safe}.pdf`;
+  }
+
+  private async waitForAssets(element: HTMLElement): Promise<void> {
+    try {
+      const fonts = (document as any).fonts;
+      if (fonts && fonts.ready) await fonts.ready;
+    } catch {
+      /* ignore */
+    }
+    const images = Array.from(element.querySelectorAll('img'));
+    await Promise.all(
+      images.map(
+        (img) =>
+          new Promise<void>((resolve) => {
+            if (img.complete) return resolve();
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          })
+      )
+    );
+  }
+
+  /**
+   * Capture the rendered invoice element and download a real PDF.
+   * - classic-booklet / modern-corporate: A4, multi-page sliced vertically
+   * - thermal-pos: single tall 80mm-wide receipt page
+   */
+  async download(element: HTMLElement, opts: PdfOptions): Promise<void> {
+    await this.waitForAssets(element);
+    const html2canvas = (await import('html2canvas-pro')).default;
+    const { jsPDF } = await import('jspdf');
+
+    const canvas = await html2canvas(element, {
+      scale: 2,
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      logging: false,
+    } as any);
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+    if (opts.layoutStyle === 'thermal-pos') {
+      const pageWidth = 80;
+      const margin = 4;
+      const contentWidth = pageWidth - margin * 2;
+      const pageHeight = Math.max(60, (canvas.height * contentWidth) / canvas.width + margin * 2);
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [pageWidth, pageHeight] });
+      pdf.addImage(imgData, 'JPEG', margin, margin, contentWidth, pageHeight - margin * 2);
+      pdf.save(opts.fileName);
+      return;
+    }
+
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const pageWidth = 210;
+    const pageHeight = 297;
+    const margin = 8;
+    const contentWidth = pageWidth - margin * 2;
+    const usableHeight = pageHeight - margin * 2;
+    const imgHeight = (canvas.height * contentWidth) / canvas.width;
+
+    let pageIndex = 0;
+    while (pageIndex * usableHeight < imgHeight) {
+      if (pageIndex > 0) pdf.addPage();
+      const y = margin - pageIndex * usableHeight;
+      pdf.addImage(imgData, 'JPEG', margin, y, contentWidth, imgHeight);
+      pageIndex += 1;
+      if (pageIndex > 30) break; // safety guard for runaway content
+    }
+    pdf.save(opts.fileName);
+  }
+}

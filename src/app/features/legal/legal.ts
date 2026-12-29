@@ -1,0 +1,128 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+@Component({
+  selector: 'app-legal',
+  standalone: true,
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="page page-narrow">
+      <a class="muted back" routerLink="/">← Back to home</a>
+      @if (kind === 'privacy') {
+        <article class="card stack">
+          <h1 class="h2">Privacy Policy</h1>
+          <p class="muted">Last updated: December 2026 · This summary is aligned with the Nigeria Data Protection Act (NDPA) 2023.</p>
+
+          <h2 class="h3">1. Who we are</h2>
+          <p>
+            Receipts.online helps businesses create digital invoices and receipts and share them with their customers.
+            Business owners are the controllers of the customer information they enter; Receipts.online processes it to
+            provide the service.
+          </p>
+
+          <h2 class="h3">2. What we collect</h2>
+          <ul class="stack-sm">
+            <li><strong>Business owner account:</strong> full name, phone number, optional email, and password (stored only as a secure hash).</li>
+            <li><strong>Business profile:</strong> business name, address, phone numbers, email, RC number, bank account details, logo/stamp images, saved items and saved customers.</li>
+            <li><strong>Invoice data:</strong> customer name, phone, email, address (when entered by the business), items, amounts, payments and notes.</li>
+            <li><strong>Technical data:</strong> minimal request logs (IP address, device/browser) needed to keep the service secure.</li>
+          </ul>
+
+          <h2 class="h3">3. What customers see on a public invoice link</h2>
+          <p>
+            Anyone with the share link can view the invoice. The public page shows the business details, invoice items and
+            totals, and the customer’s <strong>name and address only</strong>. Customer phone numbers and email addresses
+            are never shown on public links. Public invoice pages ask search engines not to index them (<code>noindex, nofollow</code>)
+            and <code>robots.txt</code> disallows <code>/v/</code>.
+          </p>
+
+          <h2 class="h3">4. Sharing and storage</h2>
+          <p>
+            Data is stored on encrypted MongoDB Atlas databases. Images are processed to remove metadata (such as GPS
+            location) before storage. We do not sell personal data. Payment processing for Pro upgrades is handled by
+            Paystack (or our support team); we never store card details.
+          </p>
+
+          <h2 class="h3">5. Retention</h2>
+          <ul class="stack-sm">
+            <li>Invoices you delete are recoverable for 30 days, then automatically purged.</li>
+            <li>Deleting your account removes your account, business profile, invoices, counters, sessions and uploaded images.</li>
+            <li>Security logs are kept only as long as needed for fraud prevention and troubleshooting.</li>
+          </ul>
+
+          <h2 class="h3">6. Your rights</h2>
+          <p>
+            You can download a copy of your data (Account → Download my data) and delete your account at any time
+            (Account → Delete my account). If you believe a business has shared your invoice wrongly, use the
+            “Stop sharing” option in your dashboard or contact us — links can be revoked and regenerated instantly.
+          </p>
+
+          <h2 class="h3">7. Contact</h2>
+          <p>
+            For privacy questions or complaints, reach us on WhatsApp through the support link on the Help page or at
+            <a routerLink="/help">receipts.online/help</a>.
+          </p>
+        </article>
+      } @else {
+        <article class="card stack">
+          <h1 class="h2">Terms of Service</h1>
+          <p class="muted">Last updated: December 2026</p>
+
+          <h2 class="h3">1. The service</h2>
+          <p>
+            Receipts.online lets you create digital invoices and receipts, mirror your paper receipt design, and share
+            them through links, WhatsApp, SMS or email. The free plan allows up to 10 finalized invoices or receipts per
+            calendar month (Africa/Lagos). Pro removes that limit and adds your custom stamp or signature image, payment
+            reminders and priority support.
+          </p>
+
+          <h2 class="h3">2. Your responsibilities</h2>
+          <ul class="stack-sm">
+            <li>Use accurate business and pricing information and keep your login details private.</li>
+            <li>Only add customer information you are allowed to share, and revoke links if you shared one by mistake.</li>
+            <li>Do not use the service for unlawful, misleading or abusive content.</li>
+          </ul>
+
+          <h2 class="h3">3. Pro billing &amp; renewal</h2>
+          <p>
+            Pro is billed in Naira per month with no hidden charges. Unless cancelled, Pro renews manually or
+            automatically depending on the payment method used. If a Pro period ends without renewal, the account returns
+            to the Free plan — all invoices, receipts and links stay available and nothing is deleted.
+          </p>
+
+          <h2 class="h3">4. Availability &amp; data</h2>
+          <p>
+            We work hard to keep Receipts.online available and your data safe, but the service is provided “as is”. You can
+            export your data at any time from Account settings.
+          </p>
+
+          <h2 class="h3">5. Contact</h2>
+          <p>Reach us through the WhatsApp support link on the <a routerLink="/help">Help page</a>.</p>
+        </article>
+      }
+    </div>
+  `,
+  styles: [
+    `
+      .back {
+        display: inline-block;
+        margin-bottom: 10px;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      p, li {
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      ul {
+        padding-left: 18px;
+        margin: 0;
+      }
+    `,
+  ],
+})
+export class LegalPage {
+  private route = inject(ActivatedRoute);
+  readonly kind: 'privacy' | 'terms' = this.route.snapshot.data['kind'] === 'terms' ? 'terms' : 'privacy';
+}

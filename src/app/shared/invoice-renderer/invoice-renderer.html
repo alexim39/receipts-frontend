@@ -1,0 +1,204 @@
+@let d = doc();
+@let t = template();
+@let biz = business();
+@let c = totals();
+@let items = displayItems();
+
+<div [class]="paperClasses()" [style.--brand]="t.primaryColor" [style.--brand-soft]="softColor()">
+  @if (t.showWatermark && t.layoutStyle !== 'thermal-pos') {
+    <div class="watermark" aria-hidden="true">{{ d.status === 'PAID' ? 'PAID' : (biz.businessName || 'ORIGINAL') }}</div>
+  }
+
+  <header class="inv-header">
+    <div class="brand-mark">
+      @if (biz.logoUrl) {
+        <img [src]="biz.logoUrl" alt="Business logo" class="logo" />
+      } @else {
+        <div class="monogram" aria-hidden="true">{{ monogram() }}</div>
+      }
+    </div>
+    <div class="biz-info">
+      <h1 class="biz-name">{{ biz.businessName || 'Your Business Name' }}</h1>
+      @if (biz.tagline) {
+        <p class="biz-tagline">{{ biz.tagline }}</p>
+      }
+      @if (biz.address) {
+        <p class="biz-line">{{ biz.address }}</p>
+      }
+      @if ((biz.phones && biz.phones.length) || biz.email) {
+        <p class="biz-line">
+          @if (biz.phones && biz.phones.length) {
+            <span>{{ biz.phones.join(' · ') }}</span>
+          }
+          @if (biz.email) {
+            <span>@if (biz.phones && biz.phones.length) { · } {{ biz.email }}</span>
+          }
+        </p>
+      }
+      @if (biz.rcNumber) {
+        <p class="biz-line">RC: {{ biz.rcNumber }}</p>
+      }
+    </div>
+  </header>
+
+  <div class="doc-banner">
+    <div class="doc-title">{{ docLabel() }}</div>
+    <div class="doc-meta">
+      @if (displayNumber()) {
+        <div><span class="muted">No:</span> <strong>{{ displayNumber() }}</strong></div>
+      }
+      @if (referenceNumber()) {
+        <div><span class="muted">Ref:</span> {{ referenceNumber() }}</div>
+      }
+      @if (d.issueDate) {
+        <div><span class="muted">Date:</span> {{ readableDate(d.issueDate) }}</div>
+      }
+      @if (d.dueDate) {
+        <div><span class="muted">Due:</span> {{ readableDate(d.dueDate) }}</div>
+      }
+    </div>
+  </div>
+
+  <section class="customer-row">
+    <div class="cust-block">
+      <div class="label">Billed To</div>
+      <div class="cust-name">{{ d.customer.name || 'Customer' }}</div>
+      @if (d.customer.address) {
+        <div class="cust-line">{{ d.customer.address }}</div>
+      }
+      @if (d.customer.phone) {
+        <div class="cust-line">{{ d.customer.phone }}</div>
+      }
+      @if (d.customer.email) {
+        <div class="cust-line">{{ d.customer.email }}</div>
+      }
+    </div>
+    <div class="status-block">
+      @if (isPaid()) {
+        <span class="paid-stamp">PAID ✓</span>
+      } @else if (d.status === 'PARTIAL') {
+        <span class="status-pill partial">PARTLY PAID</span>
+      } @else {
+        <span class="status-pill unpaid">UNPAID</span>
+      }
+    </div>
+  </section>
+
+  <table class="items-table">
+    <thead>
+      <tr>
+        <th class="col-no">#</th>
+        <th class="col-desc">Description</th>
+        <th class="col-qty">Qty</th>
+        <th class="col-price">Unit Price</th>
+        <th class="col-amt">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of items; track $index; let i = $index) {
+        <tr>
+          <td class="col-no">{{ i + 1 }}</td>
+          <td class="col-desc">{{ item.description }}</td>
+          <td class="col-qty">{{ item.quantity }}</td>
+          <td class="col-price">{{ money(item.unitPriceMinor, d.currencyCode) }}</td>
+          <td class="col-amt">{{ money(item.totalMinor, d.currencyCode) }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="empty-row">No items yet — add your first item to see it here.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <section class="summary">
+    <div class="words">
+      <span class="label">Amount in words</span>
+      <p>{{ amountInWords() }}</p>
+    </div>
+    <div class="totals">
+      <div class="row">
+        <span>Subtotal</span><span>{{ money(c.subTotalMinor, d.currencyCode) }}</span>
+      </div>
+      @if (c.discountMinor > 0) {
+        <div class="row">
+          <span>Discount</span><span>− {{ money(c.discountMinor, d.currencyCode) }}</span>
+        </div>
+      }
+      @if (c.vatRate > 0) {
+        <div class="row">
+          <span>VAT ({{ c.vatRate }}%)</span><span>{{ money(c.vatAmountMinor, d.currencyCode) }}</span>
+        </div>
+      }
+      <div class="row grand">
+        <span>Grand Total</span><span>{{ money(c.grandTotalMinor, d.currencyCode) }}</span>
+      </div>
+      @if ((d.amountPaidMinor || 0) > 0) {
+        <div class="row">
+          <span>Amount Paid</span><span>{{ money(d.amountPaidMinor, d.currencyCode) }}</span>
+        </div>
+      }
+      @if (d.status === 'PARTIAL') {
+        <div class="row balance">
+          <span>Balance Due</span>
+          <span>{{ money(d.balanceDueMinor ?? (c.grandTotalMinor - (d.amountPaidMinor || 0)), d.currencyCode) }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (showBank()) {
+    <section class="bank-box">
+      <div class="label">Pay to this account</div>
+      <div class="bank-grid">
+        @if (t.bankDetails.bankName) {
+          <div><span class="muted">Bank</span><strong>{{ t.bankDetails.bankName }}</strong></div>
+        }
+        @if (t.bankDetails.accountName) {
+          <div><span class="muted">Account Name</span><strong>{{ t.bankDetails.accountName }}</strong></div>
+        }
+        @if (t.bankDetails.accountNumber) {
+          <div><span class="muted">Account Number</span><strong class="acct">{{ t.bankDetails.accountNumber }}</strong></div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (d.notes) {
+    <p class="notes"><span class="label">Notes:</span> {{ d.notes }}</p>
+  }
+
+  <footer class="inv-footer">
+    <div class="sign-area">
+      @if (t.layoutStyle === 'classic-booklet') {
+        <div class="sign-box">
+          @if (biz.stampOrSignatureUrl && !isPaid()) {
+            <img [src]="biz.stampOrSignatureUrl" alt="Signature" class="stamp-img" />
+          }
+          <span>Customer's Sign</span>
+        </div>
+        <div class="sign-box">
+          @if (biz.stampOrSignatureUrl) {
+            <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" />
+          } @else if (isPaid()) {
+            <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
+          }
+          <span>Manager's Sign</span>
+        </div>
+      } @else {
+        @if (biz.stampOrSignatureUrl) {
+          <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" />
+        } @else if (isPaid()) {
+          <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
+        }
+        @if (t.bankDetails.accountName || biz.businessName) {
+          <div class="sign-line">For: {{ t.bankDetails.accountName || biz.businessName }}</div>
+        }
+      }
+    </div>
+    @if (t.footerNote) {
+      <p class="footer-note">{{ t.footerNote }}</p>
+    }
+    <p class="powered">Generated with Receipts.online</p>
+  </footer>
+</div>

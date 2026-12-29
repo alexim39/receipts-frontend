@@ -1,0 +1,52 @@
+const WAT_OFFSET_MS = 60 * 60 * 1000;
+
+function pad(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/** Today's date in Africa/Lagos as YYYY-MM-DD. */
+export function todayWAT(): string {
+  const d = new Date(Date.now() + WAT_OFFSET_MS);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+export function addDays(dateStr: string, days: number): string {
+  const dt = new Date(`${dateStr}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+/** Format YYYY-MM-DD for display, e.g. "29 Dec 2026" (timezone-safe). */
+export function formatDateReadable(dateStr: string | null | undefined): string {
+  if (!dateStr) return '';
+  const dt = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return dateStr;
+  try {
+    return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(dt);
+  } catch {
+    return dateStr;
+  }
+}
+
+/** Format a Date/ISO string for display, e.g. "29 Dec 2026, 14:05". */
+export function formatDateTime(value: string | Date | null | undefined): string {
+  if (!value) return '';
+  const dt = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(dt.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(dt);
+  } catch {
+    return dt.toISOString();
+  }
+}
+
+export function monthLabel(month: string | null | undefined): string {
+  if (!month) return '';
+  const dt = new Date(`${month}-01T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return month;
+  try {
+    return new Intl.DateTimeFormat('en-NG', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(dt);
+  } catch {
+    return month;
+  }
+}

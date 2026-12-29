@@ -1,0 +1,373 @@
+<div class="page editor-page">
+  <div class="row-between wrap mb-12">
+    <div>
+      <a class="muted back" routerLink="/dashboard">← Dashboard</a>
+      <h1 class="h2" style="margin-bottom: 0">{{ docTitle() }}</h1>
+    </div>
+    <div class="only-mobile">
+      <div class="seg">
+        <button type="button" [class.active]="mobileTab() === 'form'" (click)="mobileTab.set('form')">✏️ Edit</button>
+        <button type="button" [class.active]="mobileTab() === 'preview'" (click)="mobileTab.set('preview')">👁️ Preview</button>
+      </div>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="card stack">
+      <div class="skeleton" style="height: 28px; width: 40%"></div>
+      <div class="skeleton" style="height: 46px"></div>
+      <div class="skeleton" style="height: 46px"></div>
+      <div class="skeleton" style="height: 120px"></div>
+    </div>
+  } @else if (loadError()) {
+    <div class="card center-screen">
+      <p class="banner banner-danger">{{ loadError() }}</p>
+      <div class="row">
+        <button type="button" class="btn btn-primary" (click)="loadForEdit(editId!)">Retry</button>
+        <a class="btn btn-outline" routerLink="/dashboard">Back to dashboard</a>
+      </div>
+    </div>
+  } @else {
+    @if (pendingDraft()) {
+      <div class="banner banner-warn mb-12 restore-banner no-print" role="status">
+        <span class="grow">📝 You have an unfinished draft saved on this device. Continue where you left off?</span>
+        <div class="row wrap">
+          <button type="button" class="btn btn-primary btn-sm" (click)="restoreDraft()">Restore draft</button>
+          <button type="button" class="btn btn-outline btn-sm" (click)="discardDraft()">Start fresh</button>
+        </div>
+      </div>
+    }
+
+    @if (error()) {
+      <p class="banner banner-danger mb-12 no-print" role="alert">{{ error() }}</p>
+    }
+
+    <div class="grid-2 editor-grid">
+      <!-- ================= FORM ================= -->
+      <div class="editor-form" [class.mobile-hidden]="mobileTab() === 'preview'">
+        <section class="card mb-12">
+          <span class="field-label">What are you creating?</span>
+          @if (isEdit()) {
+            <p class="muted" style="margin: 4px 0 0">
+              {{ documentType() === 'RECEIPT' ? '✅ Receipt — proof of payment' : '🧾 Bill (Invoice) — request for payment' }}
+            </p>
+          } @else {
+            <div class="type-cards mt-4">
+              <button type="button" class="type-card" [class.active]="documentType() === 'INVOICE'" [attr.aria-pressed]="documentType() === 'INVOICE'" (click)="documentType.set('INVOICE')">
+                <span class="type-emoji" aria-hidden="true">🧾</span>
+                <span><strong>Bill (Invoice)</strong><br /><span class="muted small">Request for payment</span></span>
+              </button>
+              <button type="button" class="type-card" [class.active]="documentType() === 'RECEIPT'" [attr.aria-pressed]="documentType() === 'RECEIPT'" (click)="documentType.set('RECEIPT')">
+                <span class="type-emoji" aria-hidden="true">✅</span>
+                <span><strong>Receipt</strong><br /><span class="muted small">Proof of payment (already paid)</span></span>
+              </button>
+            </div>
+          }
+        </section>
+
+        <!-- Customer -->
+        <section class="card mb-12 stack">
+          <h2 class="h3" style="margin: 0">Customer</h2>
+          @if (savedCustomersList().length) {
+            <div>
+              <span class="hint">Saved customers — tap to fill:</span>
+              <div class="chips-row mt-4">
+                @for (c of savedCustomersList(); track c.name) {
+                  <button type="button" class="chip" (click)="applySavedCustomer(c)">👤 {{ c.name }}</button>
+                }
+              </div>
+            </div>
+          }
+          <div>
+            <label class="field-label" for="ed-cust-name">Customer name *</label>
+            <input
+              id="ed-cust-name"
+              class="plain-input"
+              [class.invalid]="!!fieldError('customer.name')"
+              type="text"
+              list="saved-customers"
+              autocomplete="off"
+              placeholder="e.g. Adeola Furniture Stores"
+              [ngModel]="customerName()"
+              (ngModelChange)="onCustomerNameChange($event)"
+            />
+            <datalist id="saved-customers">
+              @for (c of savedCustomersList(); track c.name) {
+                <option [value]="c.name"></option>
+              }
+            </datalist>
+            @if (fieldError('customer.name')) {
+              <p class="error-text">{{ fieldError('customer.name') }}</p>
+            }
+          </div>
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="ed-cust-phone">WhatsApp phone <span class="muted">(optional)</span></label>
+              <input
+                id="ed-cust-phone"
+                class="plain-input"
+                [class.invalid]="!!fieldError('customer.phone')"
+                type="tel"
+                inputmode="tel"
+                placeholder="e.g. 08023456789"
+                [ngModel]="customerPhone()"
+                (ngModelChange)="customerPhone.set($event)"
+              />
+              @if (fieldError('customer.phone')) {
+                <p class="error-text">{{ fieldError('customer.phone') }}</p>
+              } @else {
+                <p class="hint">Formatted automatically for WhatsApp (+234…).</p>
+              }
+            </div>
+            <div>
+              <label class="field-label" for="ed-cust-email">Email <span class="muted">(optional)</span></label>
+              <input
+                id="ed-cust-email"
+                class="plain-input"
+                [class.invalid]="!!fieldError('customer.email')"
+                type="email"
+                inputmode="email"
+                placeholder="e.g. customer@email.com"
+                [ngModel]="customerEmail()"
+                (ngModelChange)="customerEmail.set($event)"
+              />
+              @if (fieldError('customer.email')) {
+                <p class="error-text">{{ fieldError('customer.email') }}</p>
+              }
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="ed-cust-address">Address <span class="muted">(optional)</span></label>
+            <input
+              id="ed-cust-address"
+              class="plain-input"
+              type="text"
+              placeholder="e.g. 22 Mosque Street, Aba"
+              [ngModel]="customerAddress()"
+              (ngModelChange)="customerAddress.set($event)"
+            />
+          </div>
+          @if (!isEdit()) {
+            <label class="check-row">
+              <input type="checkbox" [ngModel]="saveCustomer()" (ngModelChange)="saveCustomer.set($event)" />
+              <span>Save this customer for next time</span>
+            </label>
+          }
+        </section>
+
+        <!-- Items -->
+        <section class="card mb-12">
+          <div class="row-between wrap">
+            <h2 class="h3" style="margin: 0">Items</h2>
+            <button type="button" class="btn btn-outline btn-sm" (click)="addItem()">＋ Add Item</button>
+          </div>
+
+          @if (savedItemsList().length) {
+            <div class="mt-8">
+              <span class="hint">Frequently sold items — tap to add:</span>
+              <div class="chips-row mt-4">
+                @for (si of savedItemsList(); track si.description) {
+                  <button type="button" class="chip" (click)="addSavedItem(si)">＋ {{ si.description }} · {{ money(si.defaultUnitPriceMinor) }}</button>
+                }
+              </div>
+            </div>
+          }
+          @if (fieldError('items')) {
+            <p class="error-text mt-8">{{ fieldError('items') }}</p>
+          }
+
+          <div class="item-list mt-8">
+            @for (item of items(); track item.key; let i = $index) {
+              <div class="item-row">
+                <div class="item-top">
+                  <span class="item-num" aria-hidden="true">{{ i + 1 }}</span>
+                  <input
+                    class="plain-input grow"
+                    [class.invalid]="!!fieldError('items.' + i + '.description')"
+                    type="text"
+                    [attr.aria-label]="'Description for item ' + (i + 1)"
+                    placeholder="Item description, e.g. Cement (50kg bag)"
+                    [ngModel]="item.description"
+                    (ngModelChange)="updateItem(i, { description: $event })"
+                  />
+                  <button type="button" class="icon-btn" [attr.aria-label]="'Remove item ' + (i + 1)" (click)="removeItem(i)">✕</button>
+                </div>
+                <div class="item-fields">
+                  <div class="qty-box">
+                    <button type="button" class="qty-btn" aria-label="Reduce quantity" (click)="changeQty(i, -1)">−</button>
+                    <input
+                      class="qty-input"
+                      [class.invalid]="!!fieldError('items.' + i + '.quantity')"
+                      type="text"
+                      inputmode="decimal"
+                      [attr.aria-label]="'Quantity for item ' + (i + 1)"
+                      [ngModel]="item.quantity"
+                      (ngModelChange)="setQty(i, $event)"
+                    />
+                    <button type="button" class="qty-btn" aria-label="Increase quantity" (click)="changeQty(i, 1)">＋</button>
+                  </div>
+                  <div class="price-box">
+                    <span class="cur" aria-hidden="true">{{ symbol() }}</span>
+                    <input
+                      class="plain-input price-input"
+                      [class.invalid]="!!fieldError('items.' + i + '.priceInput')"
+                      type="text"
+                      inputmode="decimal"
+                      placeholder="Unit price"
+                      [attr.aria-label]="'Unit price for item ' + (i + 1)"
+                      [ngModel]="item.priceInput"
+                      (ngModelChange)="updateItem(i, { priceInput: $event })"
+                    />
+                  </div>
+                  <div class="line-total" aria-live="polite">
+                    @if (lineTotalMinor(item) !== null) {
+                      {{ money(lineTotalMinor(item)!) }}
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </div>
+                </div>
+                @if (fieldError('items.' + i + '.description')) {
+                  <p class="error-text">{{ fieldError('items.' + i + '.description') }}</p>
+                }
+                @if (fieldError('items.' + i + '.priceInput')) {
+                  <p class="error-text">{{ fieldError('items.' + i + '.priceInput') }}</p>
+                }
+                @if (fieldError('items.' + i + '.quantity')) {
+                  <p class="error-text">{{ fieldError('items.' + i + '.quantity') }}</p>
+                }
+              </div>
+            }
+          </div>
+
+          @if (!isEdit()) {
+            <label class="check-row mt-8">
+              <input type="checkbox" [ngModel]="saveItems()" (ngModelChange)="saveItems.set($event)" />
+              <span>Save these items for next time</span>
+            </label>
+          }
+        </section>
+
+        <!-- Totals & dates -->
+        <section class="card mb-12 stack">
+          <h2 class="h3" style="margin: 0">Totals &amp; dates</h2>
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="ed-discount">Discount <span class="muted">(optional, {{ symbol() }})</span></label>
+              <input
+                id="ed-discount"
+                class="plain-input"
+                [class.invalid]="!!fieldError('discount')"
+                type="text"
+                inputmode="decimal"
+                placeholder="e.g. 500"
+                [ngModel]="discountInput()"
+                (ngModelChange)="discountInput.set($event)"
+              />
+              @if (fieldError('discount')) {
+                <p class="error-text">{{ fieldError('discount') }}</p>
+              }
+            </div>
+            <div>
+              <label class="field-label" for="ed-issue">Issue date</label>
+              <input
+                id="ed-issue"
+                class="plain-input"
+                [class.invalid]="!!fieldError('issueDate')"
+                type="date"
+                [ngModel]="issueDate()"
+                (ngModelChange)="issueDate.set($event)"
+              />
+              @if (fieldError('issueDate')) {
+                <p class="error-text">{{ fieldError('issueDate') }}</p>
+              }
+            </div>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" [ngModel]="vatEnabled()" (ngModelChange)="vatEnabled.set($event)" />
+            <span>Add 7.5% VAT (government tax) <span class="muted">— leave off if unsure</span></span>
+          </label>
+
+          <div>
+            <label class="field-label" for="ed-due">Due date <span class="muted">(optional — used for payment reminders)</span></label>
+            <input
+              id="ed-due"
+              class="plain-input"
+              [class.invalid]="!!fieldError('dueDate')"
+              type="date"
+              [ngModel]="dueDate()"
+              (ngModelChange)="dueDate.set($event)"
+            />
+            <div class="chips-row mt-8">
+              <button type="button" class="chip" [class.active]="isDueChip(0)" (click)="setDueChip(0)">Today</button>
+              <button type="button" class="chip" [class.active]="isDueChip(7)" (click)="setDueChip(7)">7 days</button>
+              <button type="button" class="chip" [class.active]="isDueChip(14)" (click)="setDueChip(14)">14 days</button>
+              <button type="button" class="chip" [class.active]="isDueChip(30)" (click)="setDueChip(30)">30 days</button>
+              <button type="button" class="chip" [class.active]="isDueChip(null)" (click)="setDueChip(null)">No due date</button>
+            </div>
+            @if (fieldError('dueDate')) {
+              <p class="error-text">{{ fieldError('dueDate') }}</p>
+            }
+          </div>
+
+          <div>
+            <label class="field-label" for="ed-notes">Notes <span class="muted">(optional)</span></label>
+            <textarea
+              id="ed-notes"
+              class="plain-input"
+              rows="2"
+              placeholder="e.g. Delivery to site on Friday morning."
+              [ngModel]="notes()"
+              (ngModelChange)="notes.set($event)"
+            ></textarea>
+          </div>
+
+          <div class="mini-totals">
+            <div class="row-between"><span>Subtotal</span><span>{{ money(totals().subTotalMinor) }}</span></div>
+            @if (totals().discountMinor > 0) {
+              <div class="row-between"><span>Discount</span><span>− {{ money(totals().discountMinor) }}</span></div>
+            }
+            @if (totals().vatRate > 0) {
+              <div class="row-between"><span>VAT ({{ totals().vatRate }}%)</span><span>{{ money(totals().vatAmountMinor) }}</span></div>
+            }
+            <div class="row-between grand"><span>Grand Total</span><span>{{ money(totals().grandTotalMinor) }}</span></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= PREVIEW ================= -->
+      <aside class="editor-preview" [class.mobile-hidden]="mobileTab() === 'form'">
+        <div class="row-between wrap mb-8">
+          <strong>Live preview</strong>
+          <button type="button" class="btn btn-outline btn-sm" (click)="openCustomerPreview()">👁️ Preview what customer sees</button>
+        </div>
+        <div class="preview-frame">
+          <app-invoice-renderer [doc]="previewDoc()" [business]="previewBusiness()" [printable]="false" />
+        </div>
+        <p class="hint text-center mt-8">Updates as you type. Amount in words is added automatically.</p>
+      </aside>
+    </div>
+
+    <!-- Sticky save bar -->
+    <div class="save-bar card no-print">
+      <div class="save-info">
+        <div class="save-total">
+          <span class="muted small">Grand total</span>
+          <strong>{{ money(totals().grandTotalMinor) }}</strong>
+        </div>
+        @if (draftStatusText()) {
+          <span class="draft-status" [class.draft-error]="hasDraftError()">{{ draftStatusText() }}</span>
+        }
+      </div>
+      <div class="save-actions">
+        <button type="button" class="btn btn-outline" [disabled]="saving()" (click)="save(false)">
+          {{ saving() ? 'Saving…' : isEdit() ? 'Save changes' : 'Save Invoice' }}
+        </button>
+        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save(true)">
+          {{ saving() ? 'Saving…' : 'Save & Share' }}
+        </button>
+      </div>
+    </div>
+  }
+</div>

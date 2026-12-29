@@ -1,0 +1,434 @@
+<div class="page">
+  <div class="row-between wrap mb-16">
+    <div>
+      <h1 class="h2">Receipt style &amp; business profile</h1>
+      <p class="muted">Make your digital receipt look like your paper booklet. You can skip and come back anytime from Account.</p>
+    </div>
+    <a class="btn btn-outline btn-sm" routerLink="/dashboard">← Dashboard</a>
+  </div>
+
+  @if (loading()) {
+    <div class="card stack">
+      <div class="skeleton" style="height: 28px; width: 45%"></div>
+      <div class="skeleton" style="height: 46px"></div>
+      <div class="skeleton" style="height: 46px"></div>
+      <div class="skeleton" style="height: 46px; width: 70%"></div>
+    </div>
+  } @else if (loadError()) {
+    <div class="card center-screen">
+      <p class="banner banner-danger">{{ loadError() }}</p>
+      <button type="button" class="btn btn-primary" (click)="load()">Retry</button>
+    </div>
+  } @else {
+    <ol class="stepper" aria-label="Setup steps">
+      <li>
+        <button type="button" class="step-btn" [class.active]="step() === 1" [class.done]="step() > 1" (click)="goToStep(1)">
+          <span class="step-dot">{{ step() > 1 ? '✓' : '1' }}</span> Business details
+        </button>
+      </li>
+      <li>
+        <button type="button" class="step-btn" [class.active]="step() === 2" [class.done]="step() > 2" (click)="goToStep(2)">
+          <span class="step-dot">{{ step() > 2 ? '✓' : '2' }}</span> Logo &amp; stamp
+        </button>
+      </li>
+      <li>
+        <button type="button" class="step-btn" [class.active]="step() === 3" (click)="goToStep(3)">
+          <span class="step-dot">3</span> Template &amp; bank
+        </button>
+      </li>
+    </ol>
+
+    <div class="only-mobile mb-16">
+      <div class="seg">
+        <button type="button" [class.active]="mobileTab() === 'form'" (click)="mobileTab.set('form')">✏️ Edit</button>
+        <button type="button" [class.active]="mobileTab() === 'preview'" (click)="mobileTab.set('preview')">👁️ Live preview</button>
+      </div>
+    </div>
+
+    <div class="grid-2 grid-2-wide setup-grid">
+      <!-- ================= FORM COLUMN ================= -->
+      <div class="form-col" [class.mobile-hidden]="mobileTab() === 'preview'">
+        @if (error()) {
+          <p class="banner banner-danger mb-8" role="alert">{{ error() }}</p>
+        }
+
+        @switch (step()) {
+          @case (1) {
+            <div class="card stack">
+              <div>
+                <h2 class="h3">Start with a preset (optional)</h2>
+                <p class="hint">Pick your type of business to pre-fill a tagline, receipt style and a few example items.</p>
+                <div class="chips-row mt-8">
+                  @for (p of presets; track p.id) {
+                    <button type="button" class="chip" (click)="applyPreset(p)">{{ p.emoji }} {{ p.name }}</button>
+                  }
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm mt-8" (click)="loadSample()">✨ Load sample business</button>
+              </div>
+
+              <hr class="soft-hr" />
+
+              <div>
+                <label class="field-label" for="ms-name">Business name *</label>
+                <input
+                  id="ms-name"
+                  class="plain-input"
+                  [class.invalid]="!!fields()['businessName']"
+                  type="text"
+                  placeholder="e.g. Chinedu & Sons Building Materials"
+                  [ngModel]="businessName()"
+                  (ngModelChange)="businessName.set($event)"
+                />
+                @if (fields()['businessName']) {
+                  <p class="error-text">{{ fields()['businessName'] }}</p>
+                }
+              </div>
+
+              <div>
+                <label class="field-label" for="ms-tagline">Tagline <span class="muted">(optional)</span></label>
+                <input
+                  id="ms-tagline"
+                  class="plain-input"
+                  type="text"
+                  placeholder="e.g. Dealers in all kinds of Plumbing & Electrical Fittings"
+                  [ngModel]="tagline()"
+                  (ngModelChange)="tagline.set($event)"
+                />
+                <p class="hint">The short line under your business name, just like on your booklet.</p>
+              </div>
+
+              <div>
+                <label class="field-label" for="ms-address">Business address *</label>
+                <textarea
+                  id="ms-address"
+                  class="plain-input"
+                  rows="2"
+                  placeholder="e.g. 14 Market Road, Ariaria, Aba, Abia State"
+                  [ngModel]="address()"
+                  (ngModelChange)="address.set($event)"
+                ></textarea>
+                @if (fields()['address']) {
+                  <p class="error-text">{{ fields()['address'] }}</p>
+                }
+              </div>
+
+              <div>
+                <span class="field-label">Phone numbers (WhatsApp)</span>
+                @for (phone of phones(); track $index; let i = $index) {
+                  <div class="row mb-8">
+                    <input
+                      class="plain-input grow"
+                      [class.invalid]="!!fields()['phones.' + i]"
+                      type="tel"
+                      inputmode="tel"
+                      [placeholder]="i === 0 ? 'e.g. 08031234567 (main WhatsApp number)' : 'Another phone number'"
+                      [ngModel]="phone"
+                      (ngModelChange)="updatePhone(i, $event)"
+                    />
+                    @if (phones().length > 1) {
+                      <button type="button" class="icon-btn" aria-label="Remove phone number" (click)="removePhone(i)">✕</button>
+                    }
+                  </div>
+                  @if (fields()['phones.' + i]) {
+                    <p class="error-text">{{ fields()['phones.' + i] }}</p>
+                  }
+                }
+                <button type="button" class="btn btn-outline btn-sm" (click)="addPhone()">＋ Add phone</button>
+                <p class="hint">The first number is used for the “Chat on WhatsApp” button on your receipts.</p>
+              </div>
+
+              <div class="form-grid">
+                <div>
+                  <label class="field-label" for="ms-email">Business email <span class="muted">(optional)</span></label>
+                  <input
+                    id="ms-email"
+                    class="plain-input"
+                    type="email"
+                    inputmode="email"
+                    placeholder="e.g. sales@myshop.ng"
+                    [ngModel]="email()"
+                    (ngModelChange)="email.set($event)"
+                  />
+                </div>
+                <div>
+                  <label class="field-label" for="ms-rc">CAC RC Number <span class="muted">(optional)</span></label>
+                  <input
+                    id="ms-rc"
+                    class="plain-input"
+                    type="text"
+                    placeholder="e.g. RC-1234567"
+                    [ngModel]="rcNumber()"
+                    (ngModelChange)="rcNumber.set($event)"
+                  />
+                  <p class="hint">CAC registration number — skip if your business isn’t registered.</p>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="ms-currency">Currency</label>
+                <select id="ms-currency" class="plain-input" [ngModel]="currencyCode()" (ngModelChange)="currencyCode.set($event)">
+                  @for (c of currencies; track c.code) {
+                    <option [value]="c.code">{{ c.symbol }} — {{ c.name }} ({{ c.code }})</option>
+                  }
+                </select>
+                <p class="hint">Used on new invoices. Invoices you’ve already created keep their original currency.</p>
+              </div>
+
+              <div class="row-between wrap mt-8">
+                <button type="button" class="btn btn-ghost" (click)="skip()">Skip for now</button>
+                <button type="button" class="btn btn-primary" (click)="next()">Next: Logo &amp; stamp →</button>
+              </div>
+            </div>
+          }
+
+          @case (2) {
+            <div class="card stack">
+              <div>
+                <h2 class="h3">Your logo</h2>
+                <p class="hint">Appears at the top of your receipt. Photos from your phone are compressed automatically.</p>
+                <div class="media-box mt-8">
+                  <div class="media-preview">
+                    @if (logoUrl()) {
+                      <img [src]="logoUrl()" alt="Business logo preview" />
+                    } @else {
+                      <div class="media-placeholder">🏪</div>
+                    }
+                  </div>
+                  <div class="media-actions">
+                    <input #logoCamera type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden (change)="onFileSelected($event, 'logo')" />
+                    <input #logoGallery type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileSelected($event, 'logo')" />
+                    <button type="button" class="btn btn-primary btn-sm" [disabled]="uploading() !== null" (click)="logoCamera.click()">
+                      {{ uploading() === 'logo' ? 'Uploading…' : '📷 Take photo' }}
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm" [disabled]="uploading() !== null" (click)="logoGallery.click()">🖼️ Choose image</button>
+                    @if (logoUrl()) {
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="removeImage('logo')">Remove</button>
+                    }
+                  </div>
+                </div>
+                <p class="hint">Skip this and we’ll show a neat monogram with your initials.</p>
+              </div>
+
+              <hr class="soft-hr" />
+
+              <div>
+                <h2 class="h3">Stamp or signature</h2>
+                @if (isPro()) {
+                  <p class="hint">Shown near the signature area on receipts. Photos are compressed automatically.</p>
+                  <div class="media-box mt-8">
+                    <div class="media-preview">
+                      @if (stampUrl()) {
+                        <img [src]="stampUrl()" alt="Stamp or signature preview" />
+                      } @else {
+                        <div class="media-placeholder">✍️</div>
+                      }
+                    </div>
+                    <div class="media-actions">
+                      <input #stampCamera type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden (change)="onFileSelected($event, 'stamp')" />
+                      <input #stampGallery type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileSelected($event, 'stamp')" />
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="uploading() !== null" (click)="stampCamera.click()">
+                        {{ uploading() === 'stamp' ? 'Uploading…' : '📷 Take photo' }}
+                      </button>
+                      <button type="button" class="btn btn-outline btn-sm" [disabled]="uploading() !== null" (click)="stampGallery.click()">🖼️ Choose image</button>
+                      @if (stampUrl()) {
+                        <button type="button" class="btn btn-ghost btn-sm" (click)="removeImage('stamp')">Remove</button>
+                      }
+                    </div>
+                  </div>
+                  <p class="hint">Skip this and we’ll stamp paid receipts with your business name automatically.</p>
+                } @else {
+                  <div class="banner banner-warn">
+                    <div class="grow">
+                      <strong>Custom stamp or signature is a Pro feature.</strong>
+                      <div class="small">On the free plan, paid receipts show an automatic “PAID — {{ businessName() || 'Your Business' }}” stamp.</div>
+                    </div>
+                    <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade</a>
+                  </div>
+                }
+              </div>
+
+              <div class="row-between wrap mt-8">
+                <button type="button" class="btn btn-outline" (click)="back()">← Back</button>
+                <div class="row">
+                  <button type="button" class="btn btn-ghost" (click)="skip()">Skip for now</button>
+                  <button type="button" class="btn btn-primary" (click)="next()">Next: Template →</button>
+                </div>
+              </div>
+            </div>
+          }
+
+          @case (3) {
+            <div class="card stack">
+              <div>
+                <h2 class="h3">Pick your receipt style</h2>
+                <p class="hint">Tap a design — the preview updates instantly.</p>
+                <div class="layout-grid mt-8">
+                  @for (l of layouts; track l.id) {
+                    <button
+                      type="button"
+                      class="layout-card"
+                      [class.active]="layoutStyle() === l.id"
+                      [attr.aria-pressed]="layoutStyle() === l.id"
+                      (click)="layoutStyle.set(l.id)"
+                    >
+                      <span class="thumb" [class]="'thumb thumb-' + l.id" aria-hidden="true">
+                        <i class="t-head"></i>
+                        <i class="t-line"></i>
+                        <i class="t-line short"></i>
+                        <i class="t-grid"></i>
+                        <i class="t-line short"></i>
+                      </span>
+                      <span class="layout-name">{{ l.name }}</span>
+                      <span class="hint">{{ l.description }}</span>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <hr class="soft-hr" />
+
+              <div>
+                <span class="field-label">Brand colour</span>
+                <div class="row wrap mt-4">
+                  @for (c of colors; track c) {
+                    <button
+                      type="button"
+                      class="swatch"
+                      [class.active]="primaryColor() === c"
+                      [style.background]="c"
+                      [attr.aria-label]="'Colour ' + c"
+                      [attr.aria-pressed]="primaryColor() === c"
+                      (click)="primaryColor.set(c)"
+                    ></button>
+                  }
+                  <label class="color-wrap">
+                    <input type="color" [ngModel]="primaryColor()" (ngModelChange)="primaryColor.set($event)" aria-label="Pick a custom colour" />
+                    <span class="hint">Custom</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div>
+                  <span class="field-label">Header alignment</span>
+                  <div class="seg">
+                    <button type="button" [class.active]="headerAlignment() === 'center'" (click)="headerAlignment.set('center')">Centered</button>
+                    <button type="button" [class.active]="headerAlignment() === 'left'" (click)="headerAlignment.set('left')">Left</button>
+                  </div>
+                </div>
+                <div class="stack-sm">
+                  <label class="check-row">
+                    <input type="checkbox" [ngModel]="showBorderGrid()" (ngModelChange)="showBorderGrid.set($event)" />
+                    <span>Ruled table lines <span class="muted">(like a booklet)</span></span>
+                  </label>
+                  <label class="check-row">
+                    <input type="checkbox" [ngModel]="showWatermark()" (ngModelChange)="showWatermark.set($event)" />
+                    <span>Faint watermark in the background</span>
+                  </label>
+                </div>
+              </div>
+
+              <hr class="soft-hr" />
+
+              <div>
+                <h2 class="h3">Bank account for payments</h2>
+                <p class="hint">Shown on unpaid invoices so customers can transfer to you.</p>
+                <div class="form-grid mt-8">
+                  <div>
+                    <label class="field-label" for="ms-bank">Bank name</label>
+                    <input id="ms-bank" class="plain-input" type="text" placeholder="e.g. Zenith Bank" [ngModel]="bankName()" (ngModelChange)="bankName.set($event)" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="ms-acct-name">Account name</label>
+                    <input id="ms-acct-name" class="plain-input" type="text" placeholder="e.g. Chinedu & Sons" [ngModel]="accountName()" (ngModelChange)="accountName.set($event)" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="ms-acct-no">Account number</label>
+                    <input
+                      id="ms-acct-no"
+                      class="plain-input"
+                      type="text"
+                      inputmode="numeric"
+                      placeholder="e.g. 1012345678"
+                      [ngModel]="accountNumber()"
+                      (ngModelChange)="accountNumber.set($event)"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="ms-footer">Footer note</label>
+                <textarea id="ms-footer" class="plain-input" rows="2" [ngModel]="footerNote()" (ngModelChange)="footerNote.set($event)"></textarea>
+              </div>
+
+              <hr class="soft-hr" />
+
+              <div>
+                <h2 class="h3">Frequently sold items <span class="muted">(optional)</span></h2>
+                <p class="hint">Quick-pick chips appear in the invoice editor so you don’t have to type them again.</p>
+                @if (savedItems().length) {
+                  <div class="saved-items mt-8">
+                    @for (item of savedItems(); track item.description; let i = $index) {
+                      <div class="saved-item row-between">
+                        <span class="grow">{{ item.description }} <span class="muted">· {{ itemPriceLabel(item) }} ({{ symbols(currencyCode()) }})</span></span>
+                        <button type="button" class="icon-btn" aria-label="Remove saved item" (click)="removeSavedItem(i)">✕</button>
+                      </div>
+                    }
+                  </div>
+                }
+                <div class="row wrap mt-8">
+                  <input
+                    class="plain-input grow"
+                    type="text"
+                    placeholder="Item name, e.g. Cement (50kg bag)"
+                    [ngModel]="newItemDescription()"
+                    (ngModelChange)="newItemDescription.set($event)"
+                  />
+                  <input
+                    class="plain-input price-input"
+                    type="text"
+                    inputmode="decimal"
+                    [placeholder]="'Price (' + symbols(currencyCode()) + ')'"
+                    [ngModel]="newItemPrice()"
+                    (ngModelChange)="newItemPrice.set($event)"
+                  />
+                  <button type="button" class="btn btn-outline btn-sm" (click)="addSavedItem()">＋ Add item</button>
+                </div>
+              </div>
+
+              <div class="row-between wrap mt-8 save-bar">
+                <button type="button" class="btn btn-outline" (click)="back()">← Back</button>
+                <div class="row wrap">
+                  <button type="button" class="btn btn-outline" [disabled]="saving()" (click)="save(false)">
+                    {{ saving() ? 'Saving…' : 'Save' }}
+                  </button>
+                  <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save(true)">
+                    {{ saving() ? 'Saving…' : 'Save & finish ✓' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- ================= PREVIEW COLUMN ================= -->
+      <aside class="preview-col" [class.mobile-hidden]="mobileTab() === 'form'">
+        <div class="preview-head row-between wrap">
+          <strong>Live preview</strong>
+          <div class="seg" role="tablist" aria-label="Preview mode">
+            <button type="button" [class.active]="previewMode() === 'invoice'" (click)="previewMode.set('invoice')">Invoice</button>
+            <button type="button" [class.active]="previewMode() === 'public'" (click)="previewMode.set('public')">Customer view</button>
+          </div>
+        </div>
+        <div class="preview-frame">
+          <app-invoice-renderer [doc]="previewDoc()" [business]="previewBusiness()" [printable]="false" />
+        </div>
+        <p class="hint text-center mt-8">
+          {{ previewMode() === 'public' ? 'This is exactly what your customer sees when they open the link.' : 'Updates as you type — your real invoices use this design.' }}
+        </p>
+      </aside>
+    </div>
+  }
+</div>

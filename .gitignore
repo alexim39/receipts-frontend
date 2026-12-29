@@ -1,0 +1,16 @@
+# Dependencies & build output
+/node_modules
+/dist
+/.angular/cache
+/.angular
+*.log
+
+# Local environment / IDE
+.env
+.env.local
+.DS_Store
+.idea
+*.swp
+
+# Keep Angular CLI cache out of git
+.vscode/mcp.json
