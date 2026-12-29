@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -55,23 +56,66 @@ export class AuthPage {
 
   readonly returnUrl: string;
   readonly supportLink = computed(() => supportWhatsAppLink(this.auth.supportWhatsapp()));
+  private lastModeParam: string | null = null;
 
   constructor() {
     const qp = this.route.snapshot.queryParamMap;
     const requested = qp.get('mode');
+    this.lastModeParam = requested;
     this.mode.set(requested === 'register' ? 'register' : 'login');
     const ret = qp.get('returnUrl') || '';
     this.returnUrl = ret.startsWith('/') && !ret.startsWith('//') ? ret : '';
     this.destroyRef.onDestroy(() => this.stopCooldown());
+
+    // The router reuses this component when only the ?mode= query param changes
+    // (e.g. tapping "Login" / "Get Started Free" in the top bar while already on /auth),
+    // so react to query-param changes instead of reading the snapshot only once.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const nextParam = params.get('mode');
+      if (nextParam === this.lastModeParam) return;
+      this.lastModeParam = nextParam;
+      if ((nextParam === 'login' || nextParam === 'register') && this.mode() !== nextParam) {
+        this.switchMode(nextParam, false);
+      }
+    });
   }
 
-  switchMode(next: AuthMode): void {
+  /**
+   * Switch the visible auth form. Login/register modes are mirrored into the URL
+   * (?mode=login|register) so the top-bar links, browser back/forward and deep links
+   * always stay in sync; other steps (OTP, forgot, reset) clear the mode param so the
+   * top-bar links can bring the user back to login or register.
+   */
+  switchMode(next: AuthMode, syncUrl = true): void {
     this.error.set('');
     this.fields.set({});
     this.info.set('');
     this.devOtp.set('');
     this.otpCode.set('');
     this.mode.set(next);
+    if (!syncUrl) return;
+
+    if (next === 'login' || next === 'register') {
+      this.lastModeParam = next;
+      if (this.route.snapshot.queryParamMap.get('mode') !== next) {
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { mode: next },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
+    } else {
+      this.lastModeParam = null;
+      if (this.route.snapshot.queryParamMap.has('mode')) {
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { mode: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
+    }
   }
 
   fieldError(key: string): string {
