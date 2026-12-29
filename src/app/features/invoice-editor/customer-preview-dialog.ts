@@ -62,7 +62,7 @@ export interface CustomerPreviewData {
         margin-bottom: 8px;
       }
       .cp-body {
-        background: #e9eef3;
+        background: #dfe7e1;
         border-radius: 12px;
         padding: 8px;
         max-height: 66vh;

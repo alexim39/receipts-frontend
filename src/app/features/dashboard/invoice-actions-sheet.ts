@@ -111,15 +111,15 @@ export type InvoiceAction =
         min-height: 58px;
         padding: 8px 12px;
         border-radius: 12px;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
+        border: 1px solid var(--border);
+        background: var(--card);
         font-family: inherit;
         font-size: 14px;
-        color: #0f172a;
+        color: var(--ink);
         cursor: pointer;
       }
       .action:hover {
-        background: #f8fafc;
+        background: var(--card-2);
       }
       .action > span:first-child {
         font-size: 20px;
@@ -128,11 +128,11 @@ export type InvoiceAction =
         flex: 0 0 auto;
       }
       .action-primary {
-        border-color: #86efac;
-        background: #f0fdf4;
+        border-color: #a3d5bb;
+        background: #e7f4ec;
       }
       .action-danger {
-        border-color: #fecaca;
+        border-color: #e9b9b9;
         color: #991b1b;
       }
       .action-danger .sub {

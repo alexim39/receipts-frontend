@@ -35,8 +35,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         bottom: 0;
         z-index: 60;
         display: flex;
-        background: #ffffff;
-        border-top: 1px solid #e2e8f0;
+        background: var(--card);
+        border-top: 1px solid var(--border);
         box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
         padding-bottom: env(safe-area-inset-bottom, 0);
       }
@@ -73,7 +73,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         font-weight: 700;
         margin-top: -22px;
         box-shadow: 0 6px 14px rgba(0, 135, 81, 0.35);
-        border: 3px solid #ffffff;
+        border: 3px solid var(--card);
       }
       .nav-new.active .nav-new-circle {
         background: #005c36;

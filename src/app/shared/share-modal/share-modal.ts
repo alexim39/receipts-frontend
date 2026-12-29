@@ -116,10 +116,10 @@ export interface ShareModalResult {
       .reminder-note {
         margin: 0 0 10px;
         font-size: 13px;
-        background: #f1f5f9;
+        background: #e8eeea;
         border-radius: 10px;
         padding: 8px 10px;
-        color: #334155;
+        color: #33414b;
       }
       .field-label {
         display: block;
@@ -136,8 +136,8 @@ export interface ShareModalResult {
         display: flex;
         align-items: center;
         gap: 6px;
-        background: #f8fafc;
-        border: 1px dashed #cbd5e1;
+        background: var(--card-2);
+        border: 1px dashed #c3cec6;
         border-radius: 10px;
         padding: 8px 10px;
         margin-top: 8px;

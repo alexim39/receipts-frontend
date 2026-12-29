@@ -112,16 +112,16 @@ export interface InvoicePreviewResult {
         align-items: center;
       }
       .dlg-paper {
-        background: #e9eef3;
+        background: #dfe7e1;
         border-radius: 16px;
         padding: 10px;
         overflow-x: auto;
       }
       .payments {
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--border);
         border-radius: 14px;
         padding: 12px;
-        background: #ffffff;
+        background: var(--card);
       }
       .pay-list {
         display: flex;
@@ -134,13 +134,13 @@ export interface InvoicePreviewResult {
         gap: 8px;
         padding: 8px 10px;
         border-radius: 10px;
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
+        background: var(--card-2);
+        border: 1px solid var(--border);
         font-size: 13.5px;
       }
       .pay-row.reversal {
-        background: #fef2f2;
-        border-color: #fecaca;
+        background: #f7e6e6;
+        border-color: #e9b9b9;
         color: #991b1b;
       }
       .muted.small {

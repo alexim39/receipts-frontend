@@ -20,10 +20,10 @@
 }
 
 .preview-frame {
-  background: #e9eef3;
+  background: #dfe7e1;
   border-radius: 18px;
   padding: 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border);
   max-height: 74vh;
   overflow-y: auto;
   overflow-x: hidden;
@@ -43,18 +43,18 @@
   padding: 10px;
   min-height: 62px;
   border-radius: 12px;
-  border: 2px solid #e2e8f0;
-  background: #ffffff;
+  border: 2px solid var(--border);
+  background: var(--card);
   font-family: inherit;
   font-size: 13.5px;
-  color: #0f172a;
+  color: var(--ink);
   cursor: pointer;
   line-height: 1.3;
 }
 
 .type-card.active {
   border-color: #008751;
-  background: #f0fdf4;
+  background: #e7f4ec;
 }
 
 .type-emoji {
@@ -69,8 +69,8 @@
 }
 
 .item-row {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--card-2);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px;
   display: flex;
@@ -88,8 +88,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #e6f5ee;
-  color: #008751;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -107,9 +107,9 @@
 .qty-box {
   display: inline-flex;
   align-items: center;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid var(--border);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--card);
   overflow: hidden;
   height: 46px;
 }
@@ -118,10 +118,10 @@
   width: 40px;
   height: 100%;
   border: none;
-  background: #f1f5f9;
+  background: #e6ede8;
   font-size: 18px;
   font-weight: 700;
-  color: #334155;
+  color: #33414b;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -134,7 +134,7 @@
   font-size: 15px;
   font-weight: 700;
   outline: none;
-  background: #ffffff;
+  background: var(--card);
   padding: 0 2px;
 }
 
@@ -201,7 +201,7 @@
   padding: 10px 12px;
   border-radius: 16px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
-  border-color: #cbd5e1;
+  border-color: #c3cec6;
 }
 
 .save-info {

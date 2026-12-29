@@ -172,9 +172,6 @@
     <div class="sign-area">
       @if (t.layoutStyle === 'classic-booklet') {
         <div class="sign-box">
-          @if (biz.stampOrSignatureUrl && !isPaid()) {
-            <img [src]="biz.stampOrSignatureUrl" alt="Signature" class="stamp-img" />
-          }
           <span>Customer's Sign</span>
         </div>
         <div class="sign-box">

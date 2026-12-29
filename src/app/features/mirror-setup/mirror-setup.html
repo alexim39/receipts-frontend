@@ -184,35 +184,61 @@
           @case (2) {
             <div class="card stack">
               <div>
-                <h2 class="h3">Your logo</h2>
-                <p class="hint">Appears at the top of your receipt. Photos from your phone are compressed automatically.</p>
-                <div class="media-box mt-8">
-                  <div class="media-preview">
-                    @if (logoUrl()) {
-                      <img [src]="logoUrl()" alt="Business logo preview" />
-                    } @else {
-                      <div class="media-placeholder">🏪</div>
-                    }
-                  </div>
-                  <div class="media-actions">
-                    <input #logoCamera type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden (change)="onFileSelected($event, 'logo')" />
-                    <input #logoGallery type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileSelected($event, 'logo')" />
-                    <button type="button" class="btn btn-primary btn-sm" [disabled]="uploading() !== null" (click)="logoCamera.click()">
-                      {{ uploading() === 'logo' ? 'Uploading…' : '📷 Take photo' }}
-                    </button>
-                    <button type="button" class="btn btn-outline btn-sm" [disabled]="uploading() !== null" (click)="logoGallery.click()">🖼️ Choose image</button>
-                    @if (logoUrl()) {
-                      <button type="button" class="btn btn-ghost btn-sm" (click)="removeImage('logo')">Remove</button>
-                    }
-                  </div>
+                <div class="row-between wrap">
+                  <h2 class="h3" style="margin: 0">Your logo</h2>
+                  @if (!isPro()) {
+                    <span class="badge badge-pro">PRO</span>
+                  }
                 </div>
-                <p class="hint">Skip this and we’ll show a neat monogram with your initials.</p>
+                @if (isPro()) {
+                  <p class="hint">Appears at the top of your receipts. Photos from your phone are compressed automatically.</p>
+                  <div class="media-box mt-8">
+                    <div class="media-preview">
+                      @if (logoUrl()) {
+                        <img [src]="logoUrl()" alt="Business logo preview" />
+                      } @else {
+                        <div class="media-placeholder">🏪</div>
+                      }
+                    </div>
+                    <div class="media-actions">
+                      <input #logoCamera type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden (change)="onFileSelected($event, 'logo')" />
+                      <input #logoGallery type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileSelected($event, 'logo')" />
+                      <button type="button" class="btn btn-primary btn-sm" [disabled]="uploading() !== null" (click)="logoCamera.click()">
+                        {{ uploading() === 'logo' ? 'Uploading…' : '📷 Take photo' }}
+                      </button>
+                      <button type="button" class="btn btn-outline btn-sm" [disabled]="uploading() !== null" (click)="logoGallery.click()">🖼️ Choose image</button>
+                      @if (logoUrl()) {
+                        <button type="button" class="btn btn-ghost btn-sm" (click)="removeImage('logo')">Remove</button>
+                      }
+                    </div>
+                  </div>
+                  <p class="hint">Skip this and we’ll show a neat monogram with your initials.</p>
+                } @else {
+                  <div class="banner banner-warn mt-8">
+                    <div class="grow">
+                      <strong>Custom logo is a Pro feature.</strong>
+                      <div class="small">On the free plan your receipts show a neat monogram with your business initials.</div>
+                    </div>
+                    <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade</a>
+                  </div>
+                  @if (logoUrl()) {
+                    <div class="row wrap mt-8">
+                      <span class="badge badge-muted">Current logo kept from an earlier Pro period</span>
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="removeImage('logo')">Remove</button>
+                    </div>
+                  }
+                }
               </div>
 
               <hr class="soft-hr" />
 
               <div>
-                <h2 class="h3">Stamp or signature</h2>
+                <div class="row-between wrap">
+                  <h2 class="h3" style="margin: 0">Stamp or signature</h2>
+                  @if (!isPro()) {
+                    <span class="badge badge-pro">PRO</span>
+                  }
+                </div>
                 @if (isPro()) {
                   <p class="hint">Shown near the signature area on receipts. Photos are compressed automatically.</p>
                   <div class="media-box mt-8">
@@ -237,13 +263,19 @@
                   </div>
                   <p class="hint">Skip this and we’ll stamp paid receipts with your business name automatically.</p>
                 } @else {
-                  <div class="banner banner-warn">
+                  <div class="banner banner-warn mt-8">
                     <div class="grow">
                       <strong>Custom stamp or signature is a Pro feature.</strong>
                       <div class="small">On the free plan, paid receipts show an automatic “PAID — {{ businessName() || 'Your Business' }}” stamp.</div>
                     </div>
                     <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade</a>
                   </div>
+                  @if (stampUrl()) {
+                    <div class="row wrap mt-8">
+                      <span class="badge badge-muted">Current stamp kept from an earlier Pro period</span>
+                      <button type="button" class="btn btn-ghost btn-sm" (click)="removeImage('stamp')">Remove</button>
+                    </div>
+                  }
                 }
               </div>
 

@@ -96,8 +96,8 @@ import { supportWhatsAppLink } from '../../core/share.utils';
             <p class="muted">You keep all your invoices and links. Once you’ve used your 10 free invoices for the month, you simply can’t create new ones until the 1st of next month or until you upgrade.</p>
           </details>
           <details>
-            <summary>Can I add my own stamp or signature?</summary>
-            <p class="muted">Yes — Pro lets you upload a stamp or signature image in Receipt style &amp; business profile. Free receipts show an automatic “PAID — your business name” stamp instead.</p>
+            <summary>Can I add my own logo, stamp or signature?</summary>
+            <p class="muted">Yes — Pro lets you upload your custom logo and a stamp or signature image in Receipt style &amp; business profile; both appear on your receipts. Free receipts show a monogram with your initials and an automatic “PAID — your business name” stamp instead.</p>
           </details>
         </div>
       }
@@ -239,7 +239,7 @@ export class UpgradePage implements OnInit {
         'All free tier features',
         'Unlimited invoices & receipts',
         'Share by SMS too',
-        'Your custom stamp or signature image',
+        'Your custom logo, stamp or signature image',
         'Payment reminders',
         'Priority WhatsApp support',
       ]

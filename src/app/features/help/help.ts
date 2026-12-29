@@ -95,7 +95,7 @@ export class HelpPage {
       steps: [
         'Open Account → Receipt style & business profile (or tap “Set up” on the dashboard).',
         'Enter your business name, address, phone numbers and bank details — or choose a business type preset.',
-        'Upload your logo (and your stamp if you are on Pro). Photos from your phone are compressed automatically.',
+        'On Pro, upload your custom logo and your stamp or signature image — photos from your phone are compressed automatically. Free receipts show a monogram with your initials and an automatic PAID stamp.',
         'Pick one of the 3 receipt designs, choose your colour and check the live preview.',
         'Tap “Save & finish” — every new invoice will use this design.',
       ],
@@ -140,7 +140,8 @@ export class HelpPage {
     { q: 'How do I stop a link from working?', a: 'Open the invoice from the dashboard and choose “Stop sharing link”. The old link will show “This link is no longer available”. You can regenerate a fresh link at any time.' },
     { q: 'Can I edit an invoice after sharing it?', a: 'Yes — open it from the dashboard, make your changes and save. The customer link stays the same and shows the updated details.' },
     { q: 'My customer paid in two parts', a: 'Record the first amount as a partial payment. The balance due updates automatically. Record the rest later and the invoice becomes a receipt.' },
-    { q: 'Can I share receipts by SMS?', a: 'Sharing by WhatsApp, email or link is free. SMS sharing is available on the Pro plan, together with unlimited invoices, your custom stamp or signature image and payment reminders.' },
+    { q: 'Can I add my own logo, stamp or signature?', a: 'Yes — custom logo, stamp and signature uploads are Pro features. On the free plan your receipts show a neat monogram with your business initials, and paid receipts get an automatic “PAID — your business name” stamp. Upgrade to Pro, then upload both in Receipt style & business profile → Logo & stamp.' },
+    { q: 'Can I share receipts by SMS?', a: 'Sharing by WhatsApp, email or link is free. SMS sharing is available on the Pro plan, together with unlimited invoices, your custom logo, stamp or signature image and payment reminders.' },
     { q: 'Who built Receipts.online?', a: 'Receipts.online is powered by Async Solutions.' },
   ];
 }

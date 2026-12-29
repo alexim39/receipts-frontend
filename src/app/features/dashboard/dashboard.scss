@@ -3,8 +3,8 @@
 }
 
 .checklist-card {
-  border-color: #a7f3d0;
-  background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 70%);
+  border-color: #a3d5bb;
+  background: linear-gradient(180deg, #e4f1ea 0%, #f6f9f6 70%);
 }
 
 .checklist {
@@ -20,10 +20,10 @@
   min-height: 44px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--card);
+  border: 1px solid var(--border);
   text-decoration: none;
-  color: #0f172a;
+  color: var(--ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -33,9 +33,9 @@
 }
 
 .check-item.done {
-  color: #64748b;
+  color: #5e6e78;
   font-weight: 500;
-  background: #f8fafc;
+  background: var(--card-2);
 }
 
 .check-dot {
@@ -44,8 +44,8 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #e6f5ee;
-  color: #008751;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
   font-weight: 800;
   font-size: 12px;
   flex: 0 0 auto;
@@ -109,7 +109,7 @@
 .quota-bar {
   height: 8px;
   border-radius: 999px;
-  background: #e2e8f0;
+  background: #d6ded8;
   overflow: hidden;
 }
 

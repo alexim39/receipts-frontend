@@ -33,7 +33,7 @@ export class LandingPage {
         'All free tier features',
         'Unlimited invoices & receipts',
         'Share by SMS too',
-        'Your custom stamp or signature image',
+        'Your custom logo, stamp or signature image',
         'Payment reminders',
         'Priority WhatsApp support',
       ]
