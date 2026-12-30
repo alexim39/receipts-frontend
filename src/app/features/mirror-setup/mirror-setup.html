@@ -57,7 +57,10 @@
             <div class="card stack">
               <div>
                 <h2 class="h3">Start with a preset (optional)</h2>
-                <p class="hint">Pick your type of business to pre-fill a tagline, receipt style and a few example items.</p>
+                <p class="hint">
+                  Pick your type of business — whether you sell <strong>products</strong> or provide <strong>services</strong> — to
+                  pre-fill a tagline, receipt style and a few example items or services.
+                </p>
                 <div class="chips-row mt-8">
                   @for (p of presets; track p.id) {
                     <button type="button" class="chip" (click)="applyPreset(p)">{{ p.emoji }} {{ p.name }}</button>
@@ -397,8 +400,11 @@
               <hr class="soft-hr" />
 
               <div>
-                <h2 class="h3">Frequently sold items <span class="muted">(optional)</span></h2>
-                <p class="hint">Quick-pick chips appear in the invoice editor so you don’t have to type them again.</p>
+                <h2 class="h3">Frequently billed items &amp; services <span class="muted">(optional)</span></h2>
+                <p class="hint">
+                  Add products or services you bill often (e.g. Cement, Consultation, Haircut, Plumbing repair). Quick-pick
+                  chips appear in the invoice editor so you don’t have to type them again.
+                </p>
                 @if (savedItems().length) {
                   <div class="saved-items mt-8">
                     @for (item of savedItems(); track item.description; let i = $index) {
@@ -413,7 +419,7 @@
                   <input
                     class="plain-input grow"
                     type="text"
-                    placeholder="Item name, e.g. Cement (50kg bag)"
+                    placeholder="Item or service, e.g. Cement or Plumbing repair"
                     [ngModel]="newItemDescription()"
                     (ngModelChange)="newItemDescription.set($event)"
                   />

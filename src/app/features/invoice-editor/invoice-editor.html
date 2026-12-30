@@ -164,7 +164,7 @@
 
           @if (savedItemsList().length) {
             <div class="mt-8">
-              <span class="hint">Frequently sold items — tap to add:</span>
+              <span class="hint">Saved items &amp; services — tap to add:</span>
               <div class="chips-row mt-4">
                 @for (si of savedItemsList(); track si.description) {
                   <button type="button" class="chip" (click)="addSavedItem(si)">＋ {{ si.description }} · {{ money(si.defaultUnitPriceMinor) }}</button>
@@ -186,7 +186,7 @@
                     [class.invalid]="!!fieldError('items.' + i + '.description')"
                     type="text"
                     [attr.aria-label]="'Description for item ' + (i + 1)"
-                    placeholder="Item description, e.g. Cement (50kg bag)"
+                    placeholder="Item or service, e.g. Cement (50kg bag) or Haircut"
                     [ngModel]="item.description"
                     (ngModelChange)="updateItem(i, { description: $event })"
                   />

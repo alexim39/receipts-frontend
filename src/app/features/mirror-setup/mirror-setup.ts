@@ -207,6 +207,7 @@ export class MirrorSetupPage implements OnInit {
     if (t.primaryColor) this.primaryColor.set(t.primaryColor);
     if (t.showBorderGrid !== undefined) this.showBorderGrid.set(t.showBorderGrid);
     if (t.headerAlignment) this.headerAlignment.set(t.headerAlignment);
+    if (t.footerNote) this.footerNote.set(t.footerNote);
     if (this.savedItems().length === 0) {
       this.savedItems.set(preset.items.map((i) => ({ ...i })));
     }

@@ -107,7 +107,7 @@ export class HelpPage {
         'Tap “＋ New Invoice” (bottom centre on phones, or the button on the dashboard).',
         'Choose Bill (request for payment) or Receipt (proof of payment).',
         'Enter the customer name and phone number — or pick a saved customer. Your number is formatted automatically.',
-        'Tap a “Frequently sold item” chip or add an item with quantity and price. Totals, VAT and amount in words update automatically.',
+        'Tap a saved item or service chip (e.g. Cement, Haircut, Consultation) or add a line with description, quantity and price (e.g. 2 hours). Totals, VAT and amount in words update automatically.',
         'Tap “Save & Share”, then tap the big green “Send via WhatsApp” button. The message is ready — you can edit it first.',
       ],
     },

@@ -55,6 +55,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           })
         );
       }
+      // Stale/invalid session (e.g. token signed before a JWT secret change, or a deleted user):
+      // don't leave the page stuck on a 401 — clear the session and send the user to login,
+      // returning them to the same page afterwards.
+      if (isApi && !authCall && httpErr.status === 401 && code === 'UNAUTHORIZED' && token) {
+        auth.clearSession();
+        if (isAppRoute(router.url)) {
+          router.navigate(['/auth'], { queryParams: { returnUrl: router.url, mode: 'login' } });
+        }
+      }
       return throwError(() => err);
     })
   );

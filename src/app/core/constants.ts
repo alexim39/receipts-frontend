@@ -165,6 +165,80 @@ export const PRESETS: BusinessPreset[] = [
     ],
     template: { layoutStyle: 'classic-booklet', primaryColor: '#7C3AED', showBorderGrid: true },
   },
+  // ---- Service-provider presets (the app bills services as easily as products) ----
+  {
+    id: 'services',
+    name: 'Services & Consulting',
+    emoji: '💼',
+    tagline: 'Professional services, consulting & training',
+    items: [
+      { description: 'Consultation (per hour)', defaultUnitPriceMinor: 1000000 },
+      { description: 'Service retainer (monthly)', defaultUnitPriceMinor: 15000000 },
+      { description: 'Training session', defaultUnitPriceMinor: 7500000 },
+      { description: 'Project fee', defaultUnitPriceMinor: 25000000 },
+    ],
+    template: {
+      layoutStyle: 'modern-corporate',
+      primaryColor: '#1D4ED8',
+      showBorderGrid: false,
+      footerNote: 'Payment is due within 7 days of invoice. Thank you for your business!',
+    },
+  },
+  {
+    id: 'repairs',
+    name: 'Repairs & Technical',
+    emoji: '🔧',
+    tagline: 'Phone, gadget & equipment repairs',
+    items: [
+      { description: 'Diagnosis / inspection', defaultUnitPriceMinor: 300000 },
+      { description: 'Screen replacement', defaultUnitPriceMinor: 2500000 },
+      { description: 'Battery replacement', defaultUnitPriceMinor: 1200000 },
+      { description: 'Workmanship / labour', defaultUnitPriceMinor: 500000 },
+    ],
+    template: {
+      layoutStyle: 'modern-corporate',
+      primaryColor: '#0E7490',
+      showBorderGrid: false,
+      footerNote: 'Repairs are guaranteed for 30 days. Thank you for your patronage!',
+    },
+  },
+  {
+    id: 'beauty',
+    name: 'Salon & Beauty',
+    emoji: '💇🏾',
+    tagline: 'Hair, nails & beauty services',
+    items: [
+      { description: 'Haircut & styling', defaultUnitPriceMinor: 500000 },
+      { description: 'Hair treatment', defaultUnitPriceMinor: 800000 },
+      { description: 'Manicure & pedicure', defaultUnitPriceMinor: 600000 },
+      { description: 'Make-up session', defaultUnitPriceMinor: 1000000 },
+    ],
+    template: {
+      layoutStyle: 'classic-booklet',
+      primaryColor: '#BE185D',
+      showBorderGrid: true,
+      footerNote: 'Thank you for choosing us — we look forward to seeing you again!',
+    },
+  },
+  {
+    id: 'home-services',
+    name: 'Home & Trade Services',
+    emoji: '🛠️',
+    tagline: 'Plumbing, electrical, AC & home repairs',
+    items: [
+      { description: 'Call-out / inspection fee', defaultUnitPriceMinor: 500000 },
+      { description: 'Plumbing repair (per job)', defaultUnitPriceMinor: 800000 },
+      { description: 'Electrical work (per point)', defaultUnitPriceMinor: 450000 },
+      { description: 'AC servicing', defaultUnitPriceMinor: 1200000 },
+      { description: 'Workmanship (per day)', defaultUnitPriceMinor: 1500000 },
+    ],
+    template: {
+      layoutStyle: 'classic-booklet',
+      primaryColor: '#B45309',
+      showBorderGrid: true,
+      footerNote: 'Workmanship guaranteed for 14 days. Thank you for your patronage!',
+    },
+  },
 ];
 
 /** Demo business used by the "Load sample business" button in the Mirror Setup wizard. */

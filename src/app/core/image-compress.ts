@@ -8,18 +8,26 @@ export interface CompressedImage {
 const MAX_BYTES = 500 * 1024;
 const MAX_DIM = 1200;
 
-function loadImage(file: File): Promise<HTMLImageElement> {
+/**
+ * Load the picked file as a data: URL (via FileReader) instead of a blob: URL.
+ * data: images are allowed by every CSP variant (including older servers whose
+ * img-src only permits 'self' data:), so compression works everywhere.
+ */
+function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('That image could not be read. Please try another photo.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function loadImage(file: File): Promise<HTMLImageElement> {
+  const url = await readAsDataUrl(file);
+  return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('That image could not be read. Please try another photo.'));
-    };
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('That image could not be read. Please try another photo.'));
     img.src = url;
   });
 }

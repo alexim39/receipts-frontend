@@ -79,7 +79,7 @@ export class LandingPage {
 
   readonly steps = [
     { n: '1', icon: '🏪', title: 'Set up your business once', text: 'Add your business name, logo, stamp, bank details and pick the receipt design that looks like your paper booklet.' },
-    { n: '2', icon: '🧾', title: 'Create an invoice in seconds', text: 'Pick a saved item or type it once — totals, VAT and amount in words are calculated for you automatically.' },
+    { n: '2', icon: '🧾', title: 'Create an invoice in seconds', text: 'Pick a saved item or service (or type it once) — totals, VAT and amount in words are calculated for you automatically.' },
     { n: '3', icon: '💬', title: 'Share on WhatsApp in one tap', text: 'Your customer opens a branded receipt link on any phone — no login, no app. They can download the PDF and copy your account number.' },
   ];
 
