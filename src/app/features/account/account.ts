@@ -92,7 +92,22 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
         }
 
         <div class="sig-preview" [class.sig-disabled]="!sigEnabled()" aria-label="Signature preview">
-          @if (sigEnabled()) {
+          @if (!sigEnabled()) {
+            <span class="muted small">Automatic signature is turned off — signature lines will stay blank.</span>
+          } @else if (hasStampImage()) {
+            <img
+              [src]="auth.business()?.stampOrSignatureUrl"
+              alt="Uploaded stamp or signature"
+              crossorigin="anonymous"
+              style="max-height: 84px; max-width: 220px; display: block; margin: 0 auto 6px; object-fit: contain"
+            />
+            <div class="sig-caption">
+              <span class="sig-line sig-meta">
+                Your uploaded stamp / signature image is shown on receipts — the typed digital signature is only the default
+                when no image is uploaded.
+              </span>
+            </div>
+          } @else {
             <div [class]="'sig-script sig-' + sigStyle()">{{ sigPreviewName() }}</div>
             <div class="sig-caption">
               <span class="sig-line sig-role">{{ sigPreviewRole() }}</span>
@@ -103,8 +118,6 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
               }
               <span class="sig-line sig-meta">Digitally signed on 30 Dec 2026, 10:45 WAT · Ref: DS-1A2B3C4D</span>
             </div>
-          } @else {
-            <span class="muted small">Automatic signature is turned off — signature lines will stay blank.</span>
           }
         </div>
 
@@ -195,8 +208,8 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
         @if (hasStampImage()) {
           <p class="banner banner-success small" role="status">
             🖼️ Your uploaded stamp / signature image is active — it is shown on your receipts and PDFs
-            <strong>instead of</strong> the typed digital signature above (the typed signature is only the default when no
-            image is uploaded). Manage the image in
+            <strong>instead of</strong> the typed digital signature (the typed signature below is only the default used when
+            no image is uploaded). Manage the image in
             <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a>.
           </p>
         } @else if (!isPro()) {
@@ -206,9 +219,9 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
           </p>
         } @else {
           <p class="hint">
-            The typed digital signature above is your default. Upload a stamp or signature image in
+            The typed digital signature is your default. Upload a stamp or signature image in
             <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a> and it will automatically replace the
-            typed signature on your receipts.
+            typed signature on your receipts (only one is shown, never both).
           </p>
         }
 
