@@ -3,10 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../core/auth.service';
+import { BusinessService } from '../../core/business.service';
 import { ToastService } from '../../core/toast.service';
 import { extractApiError } from '../../core/http.utils';
 import { normalizePhone } from '../../core/phone.utils';
 import { supportWhatsAppLink } from '../../core/share.utils';
+import { SIGNATURE_STYLES } from '../../core/constants';
+import { resolveSignatureConfig } from '../../core/signature.utils';
+import { Business, SignatureConfig, SignatureStyle } from '../../core/models';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
 
 @Component({
@@ -56,6 +60,183 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
           <button type="button" class="btn btn-primary" [disabled]="profileSaving()" (click)="saveProfile()">
             {{ profileSaving() ? 'Saving…' : 'Save profile' }}
           </button>
+        </div>
+      </section>
+
+      <!-- ============ Digital signature ============ -->
+      <section class="card stack mb-12">
+        <div class="row-between wrap">
+          <div class="grow">
+            <h2 class="h3" style="margin: 0">✍️ Digital signature</h2>
+            <p class="muted small" style="margin: 2px 0 0">
+              A professional signature is added to your invoices &amp; receipts automatically using your details —
+              free on every plan. Edit anything below if you like.
+            </p>
+          </div>
+          <span class="badge" [class.badge-paid]="sigEnabled()" [class.badge-muted]="!sigEnabled()">
+            {{ sigEnabled() ? 'ON by default' : 'Hidden' }}
+          </span>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" [ngModel]="sigEnabled()" (ngModelChange)="sigEnabled.set($event)" />
+          <span>Use automatic digital signature on my invoices &amp; receipts</span>
+        </label>
+
+        @if (!hasBusiness()) {
+          <p class="banner banner-info small">
+            Save your business profile first to use your digital signature.
+            <a routerLink="/settings/mirror">Open business setup →</a>
+          </p>
+        }
+
+        <div class="sig-preview" [class.sig-disabled]="!sigEnabled()" aria-label="Signature preview">
+          @if (sigEnabled()) {
+            <div [class]="'sig-script sig-' + sigStyle()">{{ sigPreviewName() }}</div>
+            <div class="sig-caption">
+              <span class="sig-line sig-role">{{ sigPreviewRole() }}</span>
+              @if (sigPreviewEmail() || sigPreviewPhone()) {
+                <span class="sig-line sig-contact">
+                  {{ sigPreviewEmail() }}@if (sigPreviewEmail() && sigPreviewPhone()) { · }{{ sigPreviewPhone() }}
+                </span>
+              }
+              <span class="sig-line sig-meta">Digitally signed on 30 Dec 2026, 10:45 WAT · Ref: DS-1A2B3C4D</span>
+            </div>
+          } @else {
+            <span class="muted small">Automatic signature is turned off — signature lines will stay blank.</span>
+          }
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="sig-name">Signature name</label>
+            <input
+              id="sig-name"
+              class="plain-input"
+              [class.invalid]="!!sigFields()['displayName']"
+              type="text"
+              placeholder="e.g. Alex Imenwo"
+              [ngModel]="sigName()"
+              (ngModelChange)="sigName.set($event)"
+            />
+            <p class="hint">Defaults to your full name.</p>
+            @if (sigFields()['displayName']) {
+              <p class="error-text">{{ sigFields()['displayName'] }}</p>
+            }
+          </div>
+          <div>
+            <label class="field-label" for="sig-title">Title / role</label>
+            <input
+              id="sig-title"
+              class="plain-input"
+              type="text"
+              placeholder="e.g. Authorised Signatory"
+              [ngModel]="sigTitle()"
+              (ngModelChange)="sigTitle.set($event)"
+            />
+            <p class="hint">Shown under your signature with your business name.</p>
+          </div>
+          <div>
+            <label class="field-label" for="sig-email">Email on signature</label>
+            <input
+              id="sig-email"
+              class="plain-input"
+              [class.invalid]="!!sigFields()['email']"
+              type="email"
+              inputmode="email"
+              placeholder="e.g. aleximenwo@gmail.com"
+              [ngModel]="sigEmail()"
+              (ngModelChange)="sigEmail.set($event)"
+            />
+            @if (sigFields()['email']) {
+              <p class="error-text">{{ sigFields()['email'] }}</p>
+            }
+            <label class="check-row mt-4">
+              <input type="checkbox" [ngModel]="sigShowEmail()" (ngModelChange)="sigShowEmail.set($event)" />
+              <span>Show email on signature</span>
+            </label>
+          </div>
+          <div>
+            <label class="field-label" for="sig-phone">Phone on signature</label>
+            <input
+              id="sig-phone"
+              class="plain-input"
+              type="tel"
+              inputmode="tel"
+              placeholder="e.g. 08031234567"
+              [ngModel]="sigPhone()"
+              (ngModelChange)="sigPhone.set($event)"
+            />
+            <label class="check-row mt-4">
+              <input type="checkbox" [ngModel]="sigShowPhone()" (ngModelChange)="sigShowPhone.set($event)" />
+              <span>Show phone on signature</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <span class="field-label">Signature style</span>
+          <div class="chips-row">
+            @for (s of sigStyles; track s.id) {
+              <button
+                type="button"
+                class="chip"
+                [class.active]="sigStyle() === s.id"
+                [attr.aria-pressed]="sigStyle() === s.id"
+                (click)="sigStyle.set(s.id)"
+              >
+                {{ s.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (hasStampImage()) {
+          <div>
+            <span class="field-label">Your uploaded stamp / signature image (Pro)</span>
+            <div class="chips-row">
+              <button
+                type="button"
+                class="chip"
+                [class.active]="sigImagePlacement() === 'above'"
+                (click)="sigImagePlacement.set('above')"
+              >
+                Show above typed signature
+              </button>
+              <button
+                type="button"
+                class="chip"
+                [class.active]="sigImagePlacement() === 'instead'"
+                (click)="sigImagePlacement.set('instead')"
+              >
+                Use image instead of typed signature
+              </button>
+            </div>
+          </div>
+        } @else if (!isPro()) {
+          <p class="hint">
+            Want to use a handwritten stamp or signature image? That’s available on Pro —
+            <a routerLink="/upgrade">upgrade</a> or upload one in <a routerLink="/settings/mirror">Receipt style</a>.
+          </p>
+        } @else {
+          <p class="hint">
+            You’re on Pro — upload a stamp or signature image in
+            <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a> and it will appear with your signature.
+          </p>
+        }
+
+        @if (sigError()) {
+          <p class="banner banner-danger" role="alert">{{ sigError() }}</p>
+        }
+
+        <div>
+          <button type="button" class="btn btn-primary" [disabled]="sigSaving() || !hasBusiness()" (click)="saveSignature()">
+            {{ sigSaving() ? 'Saving…' : 'Save signature settings' }}
+          </button>
+          <p class="hint">
+            Signature details are frozen on each invoice when saved, so editing them later never changes receipts you
+            already issued.
+          </p>
         </div>
       </section>
 
@@ -222,12 +403,44 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
 })
 export class AccountPage implements OnInit {
   readonly auth = inject(AuthService);
+  private businessService = inject(BusinessService);
   private toast = inject(ToastService);
   private dialog = inject(MatDialog);
   private router = inject(Router);
 
   readonly user = this.auth.user;
   readonly isPro = this.auth.isPro;
+
+  // Digital signature settings
+  readonly sigStyles = SIGNATURE_STYLES;
+  readonly sigEnabled = signal(true);
+  readonly sigName = signal('');
+  readonly sigTitle = signal('Authorised Signatory');
+  readonly sigEmail = signal('');
+  readonly sigPhone = signal('');
+  readonly sigShowEmail = signal(true);
+  readonly sigShowPhone = signal(true);
+  readonly sigStyle = signal<SignatureStyle>('classic');
+  readonly sigImagePlacement = signal<'above' | 'instead'>('above');
+  readonly sigSaving = signal(false);
+  readonly sigError = signal('');
+  readonly sigFields = signal<Record<string, string>>({});
+  readonly hasBusiness = computed(() => !!this.auth.business());
+  readonly hasStampImage = computed(() => !!this.auth.business()?.stampOrSignatureUrl);
+  readonly sigPreviewName = computed(() => this.sigName().trim() || this.auth.user()?.fullName || 'Your name');
+  readonly sigPreviewRole = computed(() => {
+    const title = this.sigTitle().trim() || 'Authorised Signatory';
+    const businessName = this.auth.business()?.businessName;
+    return businessName ? `${title} · ${businessName}` : title;
+  });
+  readonly sigPreviewEmail = computed(() =>
+    this.sigShowEmail() ? this.sigEmail().trim() || this.auth.user()?.email || '' : ''
+  );
+  readonly sigPreviewPhone = computed(() =>
+    this.sigShowPhone()
+      ? this.sigPhone().trim() || this.auth.business()?.phones?.[0] || this.auth.user()?.phone || ''
+      : ''
+  );
   readonly supportLink = computed(() =>
     supportWhatsAppLink(this.auth.supportWhatsapp(), 'Hello Receipts.online support, I need help with my account.')
   );
@@ -278,6 +491,94 @@ export class AccountPage implements OnInit {
     const u = this.user();
     this.fullName.set(u?.fullName || '');
     this.email.set(u?.email || '');
+    if (this.auth.business()) {
+      this.initSignatureForm(this.auth.business());
+    } else {
+      this.auth.loadBusiness().subscribe({
+        next: ({ business }) => this.initSignatureForm(business),
+        error: () => this.initSignatureForm(null),
+      });
+    }
+  }
+
+  private initSignatureForm(business: Business | null = this.auth.business()): void {
+    const cfg = resolveSignatureConfig(this.auth.user(), business);
+    this.sigEnabled.set(cfg.enabled);
+    this.sigName.set(cfg.displayName);
+    this.sigTitle.set(cfg.title);
+    this.sigEmail.set(cfg.email);
+    this.sigPhone.set(cfg.phone);
+    this.sigShowEmail.set(cfg.showEmail);
+    this.sigShowPhone.set(cfg.showPhone);
+    this.sigStyle.set(cfg.style);
+    this.sigImagePlacement.set(cfg.imagePlacement);
+  }
+
+  saveSignature(): void {
+    if (this.sigSaving()) return;
+    this.sigError.set('');
+    this.sigFields.set({});
+    const business = this.auth.business();
+    if (!business) {
+      this.sigError.set('Set up your business profile first, then save your digital signature.');
+      return;
+    }
+    const displayName = this.sigName().trim();
+    if (displayName.length < 2) {
+      this.sigFields.set({ displayName: 'Enter the name to show on your signature' });
+      this.sigError.set('Enter the name to show on your signature.');
+      return;
+    }
+    const email = this.sigEmail().trim();
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      this.sigFields.set({ email: 'Enter a valid email address or leave it blank' });
+      this.sigError.set('Enter a valid email address or leave it blank.');
+      return;
+    }
+
+    const signatureConfig: SignatureConfig = {
+      enabled: this.sigEnabled(),
+      displayName,
+      title: this.sigTitle().trim(),
+      email,
+      phone: this.sigPhone().trim(),
+      showEmail: this.sigShowEmail(),
+      showPhone: this.sigShowPhone(),
+      style: this.sigStyle(),
+      imagePlacement: this.sigImagePlacement(),
+    };
+
+    this.sigSaving.set(true);
+    this.businessService
+      .save({
+        businessName: business.businessName,
+        tagline: business.tagline,
+        address: business.address,
+        phones: business.phones,
+        email: business.email,
+        rcNumber: business.rcNumber,
+        currencyCode: business.currencyCode,
+        logoUrl: business.logoUrl,
+        stampOrSignatureUrl: business.stampOrSignatureUrl,
+        templateConfig: business.templateConfig,
+        savedItems: business.savedItems,
+        savedCustomers: business.savedCustomers,
+        signatureConfig,
+      })
+      .subscribe({
+        next: ({ business: saved }) => {
+          this.sigSaving.set(false);
+          this.initSignatureForm(saved);
+          this.toast.success('Digital signature saved ✓ Applies to new invoices & receipts.');
+        },
+        error: (err) => {
+          this.sigSaving.set(false);
+          const info = extractApiError(err);
+          this.sigError.set(info.message);
+          this.sigFields.set(info.fields || {});
+          this.toast.error(info.message);
+        },
+      });
   }
 
   saveProfile(): void {

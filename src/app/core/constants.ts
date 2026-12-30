@@ -70,6 +70,12 @@ export const DOC_TYPE_LABELS: Record<string, string> = {
   RECEIPT: 'Receipt — proof of payment',
 };
 
+export const SIGNATURE_STYLES: { id: 'classic' | 'casual' | 'minimal'; label: string; hint: string }[] = [
+  { id: 'classic', label: 'Classic script', hint: 'Flowing handwritten look' },
+  { id: 'casual', label: 'Casual script', hint: 'Bolder signature style' },
+  { id: 'minimal', label: 'Minimal (typed)', hint: 'Clean italic serif' },
+];
+
 export function defaultTemplateConfig(partial: Partial<TemplateConfig> = {}): TemplateConfig {
   return {
     layoutStyle: partial.layoutStyle || 'classic-booklet',

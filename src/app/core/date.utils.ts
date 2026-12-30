@@ -40,6 +40,30 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   }
 }
 
+/**
+ * Format a signature timestamp for the receipt caption in Africa/Lagos:
+ * e.g. "on 30 Dec 2026, 10:45 WAT". Returns '' when missing/invalid.
+ */
+export function formatSignedAt(value: string | Date | null | undefined): string {
+  if (!value) return '';
+  const dt = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(dt.getTime())) return '';
+  try {
+    const formatted = new Intl.DateTimeFormat('en-NG', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: 'Africa/Lagos',
+    }).format(dt);
+    return `on ${formatted} WAT`;
+  } catch {
+    return `on ${dt.toISOString().slice(0, 16).replace('T', ' ')} WAT`;
+  }
+}
+
 export function monthLabel(month: string | null | undefined): string {
   if (!month) return '';
   const dt = new Date(`${month}-01T00:00:00Z`);

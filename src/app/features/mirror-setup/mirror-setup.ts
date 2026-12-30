@@ -21,6 +21,7 @@ import {
   defaultTemplateConfig,
 } from '../../core/constants';
 import { LayoutStyle, SavedItem } from '../../core/models';
+import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
 
 @Component({
@@ -109,6 +110,7 @@ export class MirrorSetupPage implements OnInit {
     logoUrl: this.logoUrl(),
     stampOrSignatureUrl: this.stampUrl(),
     templateConfig: this.previewConfig(),
+    signature: previewSignature(resolveSignatureConfig(this.auth.user(), this.auth.business())),
   }));
 
   readonly previewDoc = computed<RenderableDoc>(() => {

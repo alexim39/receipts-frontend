@@ -56,7 +56,12 @@ export interface InvoicePreviewResult {
       }
 
       <div class="dlg-paper" #pdfAreaWrap>
-        <app-invoice-renderer [doc]="inv()" [business]="inv().businessSnapshot" [printable]="false" />
+        <app-invoice-renderer
+          [doc]="inv()"
+          [business]="inv().businessSnapshot"
+          [customerSignature]="inv().customerSignature || null"
+          [printable]="false"
+        />
       </div>
 
       @if (inv().payments.length > 0) {

@@ -169,33 +169,83 @@
   }
 
   <footer class="inv-footer">
-    <div class="sign-area">
-      @if (t.layoutStyle === 'classic-booklet') {
-        <div class="sign-box">
+    @if (t.layoutStyle === 'classic-booklet') {
+      <div class="sign-area">
+        <div class="sign-box sign-box-customer">
+          @if (customerSig(); as cs) {
+            <ng-container [ngTemplateOutlet]="custSigTpl" [ngTemplateOutletContext]="{ $implicit: cs }" />
+          }
           <span>Customer's Sign</span>
         </div>
-        <div class="sign-box">
-          @if (biz.stampOrSignatureUrl) {
-            <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" />
-          } @else if (isPaid()) {
-            <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
+        <div class="sign-box sign-box-manager">
+          @if (signature(); as sig) {
+            <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: false }" />
+          } @else {
+            @if (biz.stampOrSignatureUrl) {
+              <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" />
+            } @else if (isPaid()) {
+              <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
+            }
           }
           <span>Manager's Sign</span>
         </div>
-      } @else {
-        @if (biz.stampOrSignatureUrl) {
-          <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" />
-        } @else if (isPaid()) {
-          <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
+      </div>
+    } @else {
+      <div class="sign-area" [class.sign-area-split]="!!customerSig()">
+        @if (customerSig(); as cs) {
+          <div class="sign-col sign-col-left">
+            <ng-container [ngTemplateOutlet]="custSigTpl" [ngTemplateOutletContext]="{ $implicit: cs }" />
+            <div class="sign-line sign-col-label">Customer's Signature</div>
+          </div>
         }
-        @if (t.bankDetails.accountName || biz.businessName) {
-          <div class="sign-line">For: {{ t.bankDetails.accountName || biz.businessName }}</div>
-        }
-      }
-    </div>
+        <div class="sign-col sign-col-right">
+          @if (signature(); as sig) {
+            <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: t.layoutStyle === 'thermal-pos' }" />
+          } @else {
+            @if (biz.stampOrSignatureUrl) {
+              <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" />
+            } @else if (isPaid()) {
+              <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
+            }
+          }
+          @if (t.bankDetails.accountName || biz.businessName) {
+            <div class="sign-line sign-col-label">For: {{ t.bankDetails.accountName || biz.businessName }}</div>
+          }
+        </div>
+      </div>
+    }
     @if (t.footerNote) {
       <p class="footer-note">{{ t.footerNote }}</p>
     }
     <p class="powered">Generated with Receipts.online</p>
   </footer>
 </div>
+
+<!-- ===== Reusable signature blocks (rendered inside the paper above) ===== -->
+<ng-template #ownerSigTpl let-sig let-compact="compact">
+  @if (biz.stampOrSignatureUrl && sig.imagePlacement !== 'instead') {
+    <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" [class.stamp-compact]="compact" />
+  }
+  @if (!(sig.imagePlacement === 'instead' && biz.stampOrSignatureUrl)) {
+    <div [class]="'sig-script sig-' + (sig.style || 'classic') + (compact ? ' sig-compact' : '')">{{ sig.displayName }}</div>
+  }
+  <div class="sig-caption" [class.sig-compact]="compact">
+    @if (sig.title || biz.businessName) {
+      <span class="sig-line sig-role">{{ sig.title }}@if (sig.title && biz.businessName) { · }{{ biz.businessName }}</span>
+    }
+    @if (sig.email || sig.phone) {
+      <span class="sig-line sig-contact">{{ sig.email }}@if (sig.email && sig.phone) { · }{{ sig.phone }}</span>
+    }
+    <span class="sig-line sig-meta">Digitally signed@if (sig.signedAt) { {{ signedAtLabel(sig.signedAt) }} }@if (sig.ref) { · Ref: {{ sig.ref }} }</span>
+  </div>
+</ng-template>
+
+<ng-template #custSigTpl let-cs>
+  <div [class]="'sig-script sig-' + (cs.style || 'classic')">{{ cs.displayName }}</div>
+  <div class="sig-caption">
+    @if (cs.email || cs.phone) {
+      <span class="sig-line sig-contact">{{ cs.email }}@if (cs.email && cs.phone) { · }{{ cs.phone }}</span>
+    }
+    <span class="sig-line sig-meta">Electronically signed@if (cs.signedAt) { {{ signedAtLabel(cs.signedAt) }} }@if (cs.ref) { · Ref: {{ cs.ref }} }</span>
+  </div>
+</ng-template>

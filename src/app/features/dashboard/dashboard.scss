@@ -2,6 +2,30 @@
   display: block;
 }
 
+.dash-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Header toolbar buttons share identical height, padding, radius and icon sizing so
+   "Receipt style" and "New Invoice" align perfectly with the rest of the UI. */
+.btn-toolbar {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+  line-height: 1;
+  border-radius: 12px;
+  white-space: nowrap;
+  letter-spacing: 0.1px;
+}
+
+.btn-toolbar span {
+  display: inline-block;
+  line-height: 1;
+  transform: translateY(0.5px);
+}
+
 .checklist-card {
   border-color: #a3d5bb;
   background: linear-gradient(180deg, #e4f1ea 0%, #f6f9f6 70%);

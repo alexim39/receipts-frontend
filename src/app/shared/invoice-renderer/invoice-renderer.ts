@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { TemplateConfig } from '../../core/models';
+import { NgTemplateOutlet } from '@angular/common';
+import { SignatureSnapshot, TemplateConfig } from '../../core/models';
 import { defaultTemplateConfig, FOOTER_DEFAULT } from '../../core/constants';
 import { formatMoney } from '../../core/money.utils';
 import { computeTotalsClient } from '../../core/money.utils';
-import { formatDateReadable } from '../../core/date.utils';
+import { formatDateReadable, formatSignedAt } from '../../core/date.utils';
 import { amountToWords } from '../../core/words';
 
 export interface RenderableCustomer {
@@ -47,6 +48,8 @@ export interface RenderableBusiness {
   logoUrl?: string | null;
   stampOrSignatureUrl?: string | null;
   templateConfig?: Partial<TemplateConfig>;
+  /** Frozen (or preview) owner digital signature. When missing, a legacy fallback is derived. */
+  signature?: SignatureSnapshot | null;
 }
 
 /**
@@ -58,6 +61,7 @@ export interface RenderableBusiness {
 @Component({
   selector: 'app-invoice-renderer',
   standalone: true,
+  imports: [NgTemplateOutlet],
   templateUrl: './invoice-renderer.html',
   styleUrl: './invoice-renderer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +70,36 @@ export class InvoiceRendererComponent {
   readonly doc = input.required<RenderableDoc>();
   readonly business = input.required<RenderableBusiness>();
   readonly printable = input(true);
+  /** Optional customer signature (saved to the receipt or applied to a download/print only). */
+  readonly customerSignature = input<SignatureSnapshot | null>(null);
+
+  /**
+   * Owner signature shown in the Manager's Sign area.
+   * - snapshot.signature present & enabled → use it
+   * - snapshot.signature present & disabled → null (legacy empty/stamp behaviour)
+   * - snapshot.signature missing (older invoices) → derive a sensible fallback from business details
+   */
+  readonly signature = computed<SignatureSnapshot | null>(() => {
+    const b = this.business();
+    if (b.signature) return b.signature.enabled === false ? null : b.signature;
+    return {
+      enabled: true,
+      displayName: b.businessName || 'Authorised Signatory',
+      title: '',
+      email: b.email || '',
+      phone: (b.phones && b.phones[0]) || '',
+      style: 'classic',
+      imagePlacement: 'above',
+      signedAt: null,
+      ref: '',
+    };
+  });
+
+  readonly customerSig = computed<SignatureSnapshot | null>(() => {
+    const cs = this.customerSignature();
+    if (!cs || !cs.displayName || cs.enabled === false) return null;
+    return cs;
+  });
 
   readonly template = computed<TemplateConfig>(() => {
     const t = this.business().templateConfig || {};
@@ -160,4 +194,8 @@ export class InvoiceRendererComponent {
 
   readonly money = formatMoney;
   readonly readableDate = formatDateReadable;
+
+  signedAtLabel(value: string | null | undefined): string {
+    return formatSignedAt(value);
+  }
 }

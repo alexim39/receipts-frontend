@@ -41,8 +41,22 @@
     }
 
     <div id="print-area" class="pub-paper" #paper>
-      <app-invoice-renderer [doc]="inv" [business]="biz" />
+      <app-invoice-renderer [doc]="inv" [business]="biz" [customerSignature]="customerSignatureView()" />
     </div>
+
+    @if (customerSignatureView(); as cs) {
+      <p class="banner banner-success small no-print" role="status">
+        <span aria-hidden="true">✍️</span>
+        <span>
+          Signed by <strong>{{ cs.displayName }}</strong>@if (cs.ref) { · Ref: {{ cs.ref }} } —
+          @if (inv.customerSignature) {
+            saved to this receipt and included in downloads/printouts.
+          } @else {
+            included in your downloaded PDF and printout (this copy only — not saved to the receipt).
+          }
+        </span>
+      </p>
+    }
 
     @if (!isPaid() && hasBank()) {
       <section class="card pub-bank no-print">
@@ -81,6 +95,9 @@
         <span aria-hidden="true">⬇️</span> {{ downloading() ? 'Preparing PDF…' : 'Download PDF' }}
       </button>
       <button type="button" class="btn btn-outline" (click)="print()"><span aria-hidden="true">🖨️</span> Print</button>
+      <button type="button" class="btn btn-outline" (click)="openSignatureDialog()">
+        <span aria-hidden="true">✍️</span> {{ customerSignatureView() ? 'Edit signature' : 'Add signature' }}
+      </button>
       @if (whatsappBusinessLink()) {
         <a class="btn btn-whatsapp" [href]="whatsappBusinessLink()" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> Message business</a>
       }

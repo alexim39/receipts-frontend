@@ -51,6 +51,6 @@
 <!-- Off-screen print/PDF host used by dashboard & dialogs -->
 <div class="print-host" [id]="print.job() ? 'print-area' : null" aria-hidden="true">
   @if (print.job(); as job) {
-    <app-invoice-renderer [doc]="job.doc" [business]="job.business" />
+    <app-invoice-renderer [doc]="job.doc" [business]="job.business" [customerSignature]="job.doc.customerSignature || null" />
   }
 </div>

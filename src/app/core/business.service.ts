@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API_BASE } from './config';
 import { AuthService } from './auth.service';
-import { Business, User } from './models';
+import { Business, SignatureConfig, User } from './models';
 
 export interface BusinessPayload {
   businessName: string;
@@ -19,6 +19,7 @@ export interface BusinessPayload {
   savedItems?: Business['savedItems'];
   savedCustomers?: Business['savedCustomers'];
   onboardingCompleted?: boolean;
+  signatureConfig?: Partial<SignatureConfig>;
 }
 
 @Injectable({ providedIn: 'root' })

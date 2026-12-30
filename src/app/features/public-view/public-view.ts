@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { InvoiceService } from '../../core/invoice.service';
 import { PdfService } from '../../core/pdf.service';
 import { ToastService } from '../../core/toast.service';
@@ -8,8 +9,14 @@ import { extractApiError } from '../../core/http.utils';
 import { formatMoney } from '../../core/money.utils';
 import { normalizePhone } from '../../core/phone.utils';
 import { copyToClipboard, isWhatsAppBrowser, toWaMeLink } from '../../core/share.utils';
-import { PublicBusiness, PublicInvoice, PublicInvoicePayload } from '../../core/models';
+import { randomCustomerRef } from '../../core/signature.utils';
+import { PublicBusiness, PublicInvoice, PublicInvoicePayload, SignatureSnapshot } from '../../core/models';
 import { InvoiceRendererComponent } from '../../shared/invoice-renderer/invoice-renderer';
+import {
+  CustomerSignatureDialogComponent,
+  CustomerSignatureDialogData,
+  CustomerSignatureDialogResult,
+} from './customer-signature-dialog';
 
 @Component({
   selector: 'app-public-view',
@@ -26,6 +33,7 @@ export class PublicViewPage implements OnInit {
   private toast = inject(ToastService);
   private title = inject(Title);
   private meta = inject(Meta);
+  private dialog = inject(MatDialog);
 
   @ViewChild('paper') paper?: ElementRef<HTMLElement>;
 
@@ -40,6 +48,8 @@ export class PublicViewPage implements OnInit {
   readonly copied = signal(false);
   readonly downloading = signal(false);
   readonly downloadError = signal('');
+  /** Customer signature applied to this session's downloaded/printed copy only (not saved to the receipt). */
+  readonly localCustomerSignature = signal<SignatureSnapshot | null>(null);
 
   readonly waBrowser = isWhatsAppBrowser();
 
@@ -54,6 +64,22 @@ export class PublicViewPage implements OnInit {
     const inv = this.invoice();
     if (!inv) return '';
     return inv.documentType === 'RECEIPT' ? inv.receiptNumber || inv.invoiceNumber : inv.invoiceNumber;
+  });
+
+  /** Saved-to-receipt signature wins; otherwise the local download-only signature. */
+  readonly customerSignatureView = computed<SignatureSnapshot | null>(() => {
+    const saved = this.payload()?.invoice?.customerSignature;
+    if (saved && saved.displayName) {
+      return {
+        displayName: saved.displayName,
+        email: saved.email || '',
+        phone: saved.phone || '',
+        style: saved.style || 'classic',
+        signedAt: saved.signedAt || null,
+        ref: saved.ref || '',
+      };
+    }
+    return this.localCustomerSignature();
   });
 
   readonly whatsappBusinessLink = computed(() => {
@@ -128,6 +154,69 @@ export class PublicViewPage implements OnInit {
 
   print(): void {
     window.print();
+  }
+
+  /* ------------------- Optional customer signature ------------------- */
+  openSignatureDialog(): void {
+    const inv = this.invoice();
+    if (!inv) return;
+    const existing = this.customerSignatureView();
+    const data: CustomerSignatureDialogData = {
+      name: existing?.displayName || inv.customer?.name || '',
+      email: existing?.email || '',
+      phone: existing?.phone || '',
+      style: existing?.style || 'classic',
+      existing: !!existing,
+    };
+    const ref = this.dialog.open(CustomerSignatureDialogComponent, {
+      data,
+      width: '500px',
+      maxWidth: '94vw',
+      autoFocus: false,
+    });
+    ref.afterClosed().subscribe((result: CustomerSignatureDialogResult | undefined) => {
+      if (result) this.applyCustomerSignature(result);
+    });
+  }
+
+  private applyCustomerSignature(result: CustomerSignatureDialogResult): void {
+    const signedAt = new Date().toISOString();
+    const localSnapshot: SignatureSnapshot = {
+      displayName: result.displayName,
+      email: result.email,
+      phone: result.phone,
+      style: result.style,
+      signedAt,
+      ref: randomCustomerRef(),
+    };
+
+    if (result.saveToReceipt) {
+      this.invoiceService
+        .saveCustomerSignature(this.slug, {
+          displayName: result.displayName,
+          email: result.email,
+          phone: result.phone,
+          style: result.style,
+        })
+        .subscribe({
+          next: ({ customerSignature }) => {
+            this.localCustomerSignature.set(null);
+            this.payload.update((p) => (p ? { ...p, invoice: { ...p.invoice, customerSignature } } : p));
+            this.toast.success('Signature saved to this receipt ✓');
+          },
+          error: (err) => {
+            this.localCustomerSignature.set(localSnapshot);
+            this.toast.error(
+              `${extractApiError(err).message} — your signature was added to this downloaded/printed copy only.`
+            );
+          },
+        });
+      return;
+    }
+
+    // Default: downloaded/printed copy only (not stored on the receipt)
+    this.localCustomerSignature.set(localSnapshot);
+    this.toast.success('Signature added — it will appear on your downloaded PDF and printout');
   }
 
   claimPayment(): void {

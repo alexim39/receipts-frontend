@@ -221,12 +221,18 @@ button, input, textarea, select {
   color: var(--ink);
   font-weight: 700;
   font-size: 15px;
-  line-height: 1.1;
+  line-height: 1;
   text-decoration: none;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
   touch-action: manipulation;
   text-align: center;
+}
+.btn .btn-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: block;
 }
 .btn:active {
   transform: translateY(1px);
@@ -501,6 +507,69 @@ textarea.plain-input {
 .banner-info { background: #e6eff6; border-color: #b9d3e6; color: #1e40af; }
 .banner-success { background: #e1f1e8; border-color: #a3d5bb; color: #065f46; }
 .banner-danger { background: #f7e6e6; border-color: #e9b9b9; color: #991b1b; }
+
+/* ---------- Digital signature block (owner auto-signature + optional customer signature) ---------- */
+.sig-script {
+  font-family: 'Segoe Script', 'Brush Script MT', 'Snell Roundhand', 'Dancing Script', cursive;
+  font-size: 25px;
+  line-height: 1.15;
+  color: #1b2432;
+  letter-spacing: 0.2px;
+  word-break: break-word;
+}
+.sig-script.sig-classic {
+  font-family: 'Segoe Script', 'Brush Script MT', 'Snell Roundhand', 'Dancing Script', cursive;
+}
+.sig-script.sig-casual {
+  font-family: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Dancing Script', cursive;
+  font-size: 27px;
+}
+.sig-script.sig-minimal {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: 0.3px;
+}
+.sig-script.sig-compact {
+  font-size: 20px;
+}
+.sig-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.sig-line {
+  font-size: 9.5px;
+  color: #475569;
+  word-break: break-word;
+}
+.sig-role {
+  font-weight: 700;
+  color: #33414b;
+  font-size: 10px;
+}
+.sig-meta {
+  color: #64748b;
+}
+.sig-caption.sig-compact .sig-line {
+  font-size: 8.5px;
+}
+.sig-preview {
+  background: #eef3ef;
+  border: 1px dashed #c3cec6;
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+.sig-preview .sig-caption {
+  align-items: center;
+}
+.sig-preview.sig-disabled {
+  opacity: 0.6;
+}
 
 /* ---------- Responsive helpers ---------- */
 .only-mobile { display: block; }

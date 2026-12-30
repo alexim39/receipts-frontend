@@ -3,6 +3,44 @@ export type DocumentType = 'INVOICE' | 'RECEIPT';
 export type InvoiceStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
 export type PaymentMethod = 'cash' | 'transfer' | 'pos' | 'other';
 export type LayoutStyle = 'classic-booklet' | 'modern-corporate' | 'thermal-pos';
+export type SignatureStyle = 'classic' | 'casual' | 'minimal';
+export type SignatureImagePlacement = 'above' | 'instead';
+
+/** Owner's editable digital-signature settings (stored on the business profile). */
+export interface SignatureConfig {
+  enabled: boolean;
+  displayName: string;
+  title: string;
+  email: string;
+  phone: string;
+  showEmail: boolean;
+  showPhone: boolean;
+  style: SignatureStyle;
+  imagePlacement: SignatureImagePlacement;
+}
+
+/** Frozen signature snapshot rendered on an invoice/receipt. */
+export interface SignatureSnapshot {
+  enabled?: boolean;
+  displayName: string;
+  title?: string;
+  email?: string;
+  phone?: string;
+  style?: SignatureStyle;
+  imagePlacement?: SignatureImagePlacement;
+  signedAt?: string | null;
+  ref?: string;
+}
+
+/** Optional customer signature (saved to receipt or applied to a download only). */
+export interface CustomerSignature {
+  displayName: string;
+  email?: string;
+  phone?: string;
+  style?: SignatureStyle;
+  signedAt?: string | null;
+  ref?: string;
+}
 
 export interface User {
   id: string;
@@ -60,6 +98,7 @@ export interface Business {
   savedItems: SavedItem[];
   savedCustomers: SavedCustomer[];
   templateConfig: TemplateConfig;
+  signatureConfig?: SignatureConfig;
 }
 
 export interface InvoiceItem {
@@ -99,6 +138,7 @@ export interface BusinessSnapshot {
   logoUrl: string | null;
   stampOrSignatureUrl: string | null;
   templateConfig: TemplateConfig;
+  signature?: SignatureSnapshot | null;
   capturedAt?: string;
 }
 
@@ -126,6 +166,7 @@ export interface Invoice {
   paymentClaimedAt?: string | null;
   lastReminderSentAt: string | null;
   businessSnapshot: BusinessSnapshot;
+  customerSignature?: CustomerSignature | null;
   notes: string;
   isDeleted?: boolean;
   finalizedAt?: string;
@@ -198,6 +239,7 @@ export interface PublicBusiness {
   rcNumber: string;
   logoUrl: string | null;
   stampOrSignatureUrl: string | null;
+  signature?: SignatureSnapshot | null;
   templateConfig: TemplateConfig;
 }
 
@@ -219,6 +261,7 @@ export interface PublicInvoice {
   balanceDueMinor: number;
   notes: string;
   paymentClaimed: boolean;
+  customerSignature?: CustomerSignature | null;
   currencyCode: string;
   currencySymbol: string;
 }

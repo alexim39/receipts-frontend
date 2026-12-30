@@ -36,6 +36,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
             are never shown on public links. Public invoice pages ask search engines not to index them (<code>noindex, nofollow</code>)
             and <code>robots.txt</code> disallows <code>/v/</code>.
           </p>
+          <p>
+            <strong>Optional signatures:</strong> a customer who adds a signature when downloading or printing a receipt
+            keeps it on their own device/copy only unless they tick <strong>“Save to this receipt”</strong>, in which case
+            the signature name (and any optional email/phone they entered) is stored on that receipt and shown on its
+            public link. Customers can also optionally sign a printed copy by hand.
+          </p>
 
           <h2 class="h3">4. Sharing and storage</h2>
           <p>

@@ -11,6 +11,7 @@ import { addDays, formatDateReadable, todayWAT } from '../../core/date.utils';
 import { computeTotalsClient, formatMoney, minorToInput, parseAmountToMinor } from '../../core/money.utils';
 import { normalizePhone } from '../../core/phone.utils';
 import { currencySymbol, defaultTemplateConfig } from '../../core/constants';
+import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { DocumentType, Invoice, SavedCustomer, SavedItem } from '../../core/models';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
 import { ShareModalComponent } from '../../shared/share-modal/share-modal';
@@ -171,12 +172,14 @@ export class InvoiceEditorPage implements OnInit {
         logoUrl: b.logoUrl,
         stampOrSignatureUrl: b.stampOrSignatureUrl,
         templateConfig: b.templateConfig,
+        signature: previewSignature(resolveSignatureConfig(this.auth.user(), b)),
       };
     }
     return {
       businessName: 'Your Business Name',
       phones: [],
       templateConfig: defaultTemplateConfig(),
+      signature: previewSignature(resolveSignatureConfig(this.auth.user(), null)),
     };
   });
 

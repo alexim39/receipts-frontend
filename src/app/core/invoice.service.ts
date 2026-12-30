@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE } from './config';
 import {
+  CustomerSignature,
   DocumentType,
   Invoice,
   InvoiceListResponse,
@@ -118,5 +119,16 @@ export class InvoiceService {
 
   claimPayment(slug: string): Observable<{ claimed: boolean }> {
     return this.http.post<{ claimed: boolean }>(`${API_BASE}/public/invoices/${encodeURIComponent(slug)}/claim-payment`, {});
+  }
+
+  /** Save an optional customer signature to the receipt ("Save to this receipt" toggle). */
+  saveCustomerSignature(
+    slug: string,
+    body: { displayName: string; email?: string; phone?: string; style?: string }
+  ): Observable<{ customerSignature: CustomerSignature }> {
+    return this.http.post<{ customerSignature: CustomerSignature }>(
+      `${API_BASE}/public/invoices/${encodeURIComponent(slug)}/signature`,
+      body
+    );
   }
 }
