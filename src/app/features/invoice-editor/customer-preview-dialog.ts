@@ -37,6 +37,10 @@ export interface CustomerPreviewData {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        max-height: 92vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
       }
       .cp-head {
         display: flex;

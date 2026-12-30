@@ -131,8 +131,10 @@ export class PublicViewPage implements OnInit {
 
   ngOnInit(): void {
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    // Lite view is opt-in only (?lite=1 or the "Switch to lite view" button) so uploaded
+    // branding (logo, stamp, watermark) is never hidden by surprise.
     const liteParam = this.route.snapshot.queryParamMap.get('lite');
-    if (liteParam === '1' || (!liteParam && this.network.saveData)) this.lite.set(true);
+    if (liteParam === '1') this.lite.set(true);
     this.load();
   }
 

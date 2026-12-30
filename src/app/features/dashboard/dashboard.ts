@@ -359,6 +359,7 @@ export class DashboardPage implements OnInit {
         data: { invoice, mode },
         width: '480px',
         maxWidth: '94vw',
+        maxHeight: '92vh',
         autoFocus: false,
       });
       ref.afterClosed().subscribe(() => this.loadAll());
@@ -371,6 +372,7 @@ export class DashboardPage implements OnInit {
         data: { invoice },
         width: '800px',
         maxWidth: '96vw',
+        maxHeight: '92vh',
         autoFocus: false,
       });
       ref.afterClosed().subscribe((result: InvoicePreviewResult | undefined) => {

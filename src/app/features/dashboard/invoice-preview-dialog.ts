@@ -93,11 +93,20 @@ export interface InvoicePreviewResult {
   `,
   styles: [
     `
+      :host {
+        display: block;
+      }
       .preview-dialog {
         padding: 16px 14px 20px;
         display: flex;
         flex-direction: column;
         gap: 10px;
+        /* The dialog can be taller than the screen (long receipts, payment list):
+           keep the header/actions reachable and scroll the whole panel vertically. */
+        max-height: 92vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
       }
       .dlg-head {
         display: flex;

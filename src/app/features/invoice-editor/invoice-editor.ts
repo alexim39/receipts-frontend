@@ -524,6 +524,7 @@ export class InvoiceEditorPage implements OnInit {
       data: { doc: this.previewDoc(), business: this.previewBusiness() },
       width: '580px',
       maxWidth: '96vw',
+      maxHeight: '92vh',
       autoFocus: false,
     });
   }

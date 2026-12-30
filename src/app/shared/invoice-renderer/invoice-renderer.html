@@ -241,7 +241,9 @@
 
 <!-- ===== Reusable signature blocks (rendered inside the paper above) ===== -->
 <ng-template #ownerSigTpl let-sig let-compact="compact">
-  @if (showStamp() && sig.imagePlacement !== 'instead') {
+  <!-- Uploaded stamp / signature image (Pro) replaces the typed digital signature.
+       The typed script is the DEFAULT and only shows when no uploaded image is available. -->
+  @if (showStamp()) {
     <img
       [src]="biz.stampOrSignatureUrl"
       alt="Stamp or signature"
@@ -250,8 +252,7 @@
       crossorigin="anonymous"
       (error)="markImageFailed(biz.stampOrSignatureUrl)"
     />
-  }
-  @if (!(sig.imagePlacement === 'instead' && showStamp())) {
+  } @else {
     <div [class]="'sig-script sig-' + (sig.style || 'classic') + (compact ? ' sig-compact' : '')">{{ sig.displayName }}</div>
   }
   <div class="sig-caption" [class.sig-compact]="compact">

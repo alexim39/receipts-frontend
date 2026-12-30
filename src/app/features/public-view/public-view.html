@@ -41,12 +41,12 @@
 
     @if (lite()) {
       <div class="banner banner-info small no-print row wrap" role="status">
-        <span class="grow">⚡ Lite view is on for a faster load (logo, stamp and watermark are hidden).</span>
+        <span class="grow">⚡ Lite view is on for a faster load (logo, stamp and watermark are temporarily hidden).</span>
         <button type="button" class="btn btn-outline btn-sm" (click)="toggleLite()">Load full receipt</button>
       </div>
     } @else if (network.slow() || network.saveData) {
       <div class="banner banner-warn small no-print row wrap" role="status">
-        <span class="grow">🐢 Slow connection detected.</span>
+        <span class="grow">🐢 Slow connection detected — you can switch to a lighter view without bright images.</span>
         <button type="button" class="btn btn-outline btn-sm" (click)="toggleLite()">Switch to lite view</button>
       </div>
     }
