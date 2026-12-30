@@ -63,6 +63,17 @@
                 <span><strong>Receipt</strong><br /><span class="muted small">Proof of payment (already paid)</span></span>
               </button>
             </div>
+            <p class="hint mt-8">
+              <strong>Payment status is automatic:</strong> a Bill starts as <em>Not paid yet</em>. Record a payment on the
+              dashboard (<em>Record payment</em>) to make it <em>Partly paid</em> or <em>Paid ✓</em> — a fully paid invoice turns
+              into an official receipt. A Receipt is <em>Paid ✓</em> straight away.
+            </p>
+          }
+          @if (isEdit()) {
+            <p class="hint mt-4">
+              Payment status is set automatically from recorded payments — use <em>Record payment</em> on the dashboard to mark it
+              <em>Partly paid</em> or <em>Paid ✓</em>.
+            </p>
           }
         </section>
 
