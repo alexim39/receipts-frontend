@@ -12,6 +12,7 @@
         <a class="btn btn-outline btn-lg" href="#how-it-works">See how it works</a>
       </div>
       <ul class="trust-list">
+        <li><span aria-hidden="true">✅</span> {{ trialDays() }}-day free Pro trial — no card needed</li>
         <li><span aria-hidden="true">✅</span> Your customers don’t need an account</li>
         <li><span aria-hidden="true">✅</span> Works on any phone — no app to download</li>
         <li><span aria-hidden="true">✅</span> Share via WhatsApp in one tap</li>
@@ -68,33 +69,42 @@
 
 <section class="section" id="pricing">
   <h2 class="h2 text-center">Simple, honest pricing</h2>
-  <p class="muted text-center section-sub">Start free. Upgrade only when you need more. No hidden charges.</p>
+  <p class="muted text-center section-sub">
+    Try every Pro feature free for {{ trialDays() }} days — no card needed. Upgrade only when you need more. No hidden charges.
+  </p>
+  <div class="landing-billing" role="group" aria-label="Billing period">
+    <button type="button" class="landing-toggle" [class.active]="billing() === 'monthly'" [attr.aria-pressed]="billing() === 'monthly'" (click)="setBilling('monthly')">
+      Monthly
+    </button>
+    <button type="button" class="landing-toggle" [class.active]="billing() === 'annual'" [attr.aria-pressed]="billing() === 'annual'" (click)="setBilling('annual')">
+      Annual <span class="badge badge-pro">2 months free</span>
+    </button>
+  </div>
   <div class="pricing-grid">
-    <article class="card price-card">
-      <h3 class="price-name">Free</h3>
-      <div class="price-amount">₦0<span>/month</span></div>
-      <p class="muted">Perfect for trying it out with your first customers.</p>
-      <ul class="price-list">
-        @for (f of freeFeatures(); track f) {
-          <li><span aria-hidden="true">✓</span> {{ f }}</li>
+    @for (tier of tiers(); track tier.id) {
+      <article class="card price-card" [class.price-pro]="tier.id === 'pro'">
+        @if (tier.id === 'pro') {
+          <span class="badge badge-pro price-badge">MOST POPULAR</span>
         }
-      </ul>
-      <a class="btn btn-outline btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start Free</a>
-    </article>
-
-    <article class="card price-card price-pro">
-      <span class="badge badge-pro price-badge">MOST POPULAR</span>
-      <h3 class="price-name">Pro</h3>
-      <div class="price-amount">{{ proPriceLabel() }}<span>/month</span></div>
-      <p class="muted">For busy businesses that invoice every day.</p>
-      <ul class="price-list">
-        @for (f of proFeatures(); track f) {
-          <li><span aria-hidden="true">✓</span> {{ f }}</li>
+        <h3 class="price-name">{{ tier.name }}</h3>
+        <div class="price-amount">{{ priceLabel(tier) }}<span>{{ periodLabel(tier) }}</span></div>
+        <div class="muted small">{{ annualNote(tier) }}</div>
+        <p class="muted">{{ tier.tagline }}</p>
+        <ul class="price-list">
+          @for (f of tier.features; track f) {
+            <li><span aria-hidden="true">✓</span> {{ f }}</li>
+          }
+        </ul>
+        @if (tier.id === 'pro') {
+          <a class="btn btn-primary btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start {{ trialDays() }}-day free trial</a>
+          <p class="hint text-center">No card needed · full Pro access for {{ trialDays() }} days</p>
+        } @else if (tier.id === 'free') {
+          <a class="btn btn-outline btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start Free</a>
+        } @else {
+          <a class="btn btn-outline btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start Free, upgrade anytime</a>
         }
-      </ul>
-      <a class="btn btn-primary btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Get Started Free</a>
-      <p class="hint text-center">Upgrade from your dashboard anytime.</p>
-    </article>
+      </article>
+    }
   </div>
 </section>
 

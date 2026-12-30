@@ -2,9 +2,15 @@
   <div class="row-between wrap mb-8">
     <div>
       <h1 class="h2">Hello, {{ firstName() }} 👋</h1>
-      <p class="muted">{{ monthName() }} overview · {{ isPro() ? 'Pro plan' : 'Free plan' }}</p>
+      <p class="muted">{{ monthName() }} overview · {{ planLabel() }} plan</p>
     </div>
     <div class="dash-actions only-desktop">
+      @if (canExportCsv()) {
+        <button type="button" class="btn btn-outline btn-toolbar" [disabled]="csvBusy()" (click)="exportCsv()">
+          <span aria-hidden="true">⬇️</span>
+          <span>{{ csvBusy() ? 'Exporting…' : 'Export CSV' }}</span>
+        </button>
+      }
       <a class="btn btn-outline btn-toolbar" routerLink="/settings/mirror">
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="3" />
@@ -27,6 +33,42 @@
       📦 You're offline — showing your dashboard as saved on this device at {{ at | date: 'h:mm a' }}. Viewing works;
       sharing, uploading and recording payments need internet.
     </p>
+  }
+
+  @if (auth.entitlements(); as ent) {
+    @if (ent.isTrial) {
+      <section class="card quota-card mb-16" aria-label="Pro trial status">
+        <div class="row-between wrap">
+          <div>
+            <span class="badge badge-pro">PRO TRIAL</span>
+            <strong>
+              {{ ent.trial.daysLeft }} day{{ ent.trial.daysLeft === 1 ? '' : 's' }} left</strong
+            >
+            <div class="muted small">
+              Full Pro access until {{ readableDate(ent.trial.endsAt) }} — unlimited invoices, your logo &amp; stamp, SMS
+              sharing, reminders and no footer. After that everything stays safe and your account moves to Free
+              automatically.
+            </div>
+          </div>
+          <a class="btn btn-primary btn-sm" routerLink="/upgrade">Keep Pro</a>
+        </div>
+      </section>
+    } @else if (ent.trial.available && ent.trial.enabled) {
+      <section class="card quota-card mb-16" aria-label="Start your Pro trial">
+        <div class="row-between wrap">
+          <div>
+            <strong>Try every Pro feature free for {{ ent.trial.days }} days</strong>
+            <div class="muted small">
+              Starts automatically when you create your first invoice — or start it now: unlimited invoices, custom
+              logo &amp; stamp, SMS sharing, automatic reminders and no footer.
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="trialBusy()" (click)="startTrial()">
+            {{ trialBusy() ? 'Starting…' : 'Start free trial' }}
+          </button>
+        </div>
+      </section>
+    }
   }
 
   @if (showChecklist()) {
@@ -100,13 +142,16 @@
     </div>
 
     <div class="card quota-card mt-12">
-      @if (s.quota.plan === 'free') {
+      @if (s.quota.limit !== null) {
         <div class="row-between wrap">
           <div>
-            <strong>{{ s.quota.used }} of {{ s.quota.limit }} free invoices used this month</strong>
+            <strong
+              >{{ s.quota.used }} of {{ s.quota.limit }}
+              {{ s.quota.plan === 'free' ? 'free ' : (s.quota.planName || '') + ' ' }}invoices used this month</strong
+            >
             <div class="muted small">Resets on {{ readableDate(s.quota.resetsOn) }} · your existing invoices always stay available.</div>
           </div>
-          <a class="btn btn-outline btn-sm" routerLink="/upgrade">Upgrade to Pro</a>
+          <a class="btn btn-outline btn-sm" routerLink="/upgrade">{{ s.quota.plan === 'free' ? 'Upgrade to Pro' : 'Upgrade for unlimited' }}</a>
         </div>
         <div class="quota-bar mt-8" role="progressbar" [attr.aria-valuenow]="s.quota.used" [attr.aria-valuemin]="0" [attr.aria-valuemax]="s.quota.limit">
           <div class="quota-fill" [class.full]="quotaPercent() >= 100" [style.width.%]="quotaPercent()"></div>
@@ -114,13 +159,13 @@
       } @else {
         <div class="row-between wrap">
           <div>
-            <span class="badge badge-pro">PRO</span>
+            <span class="badge badge-pro">{{ s.quota.planName || 'PRO' }}</span>
             <strong> Unlimited invoices &amp; receipts</strong>
             @if (planRenewsLabel()) {
               <span class="muted small">· renews {{ planRenewsLabel() }}</span>
             }
           </div>
-          <span class="muted small">Custom stamp &amp; payment reminders enabled ✓</span>
+          <span class="muted small">{{ isPro() ? 'Custom branding, reminders & no footer ✓' : 'SMS sharing & reminders enabled ✓' }}</span>
         </div>
       }
     </div>
@@ -216,6 +261,11 @@
             </div>
             <div class="mt-4">
               <app-status-badge [status]="item.status" [claimed]="item.paymentClaimed" [dueState]="item.dueState" />
+              @if (item.paidOnline) {
+                <span class="badge badge-paid">⚡ Paid online</span>
+              } @else if (item.status === 'PARTIAL' && item.lastPaymentMethod === 'online') {
+                <span class="badge badge-paid">Part paid online</span>
+              }
               @if (item.shareRevoked) {
                 <span class="badge badge-muted">Link stopped</span>
               }

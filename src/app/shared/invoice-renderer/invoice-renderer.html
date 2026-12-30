@@ -241,30 +241,19 @@
 
 <!-- ===== Reusable signature blocks (rendered inside the paper above) ===== -->
 <ng-template #ownerSigTpl let-sig let-compact="compact">
-  <!-- Uploaded stamp / signature image (Pro) REPLACES the typed digital signature entirely.
-       The typed digital signature (script + caption) is the DEFAULT and only shows when the
-       business has NOT uploaded a stamp/signature image — never both at the same time. -->
-  @if (showStamp()) {
-    <img
-      [src]="biz.stampOrSignatureUrl"
-      alt="Stamp or signature"
-      class="stamp-img"
-      [class.stamp-compact]="compact"
-      crossorigin="anonymous"
-      (error)="markImageFailed(biz.stampOrSignatureUrl)"
-    />
-  } @else {
-    <div [class]="'sig-script sig-' + (sig.style || 'classic') + (compact ? ' sig-compact' : '')">{{ sig.displayName }}</div>
-    <div class="sig-caption" [class.sig-compact]="compact">
-      @if (sig.title || biz.businessName) {
-        <span class="sig-line sig-role">{{ sig.title }}@if (sig.title && biz.businessName) { · }{{ biz.businessName }}</span>
-      }
-      @if (sig.email || sig.phone) {
-        <span class="sig-line sig-contact">{{ sig.email }}@if (sig.email && sig.phone) { · }{{ sig.phone }}</span>
-      }
-      <span class="sig-line sig-meta">Digitally signed@if (sig.signedAt) { {{ signedAtLabel(sig.signedAt) }} }@if (sig.ref) { · Ref: {{ sig.ref }} }</span>
-    </div>
-  }
+  <!-- Typed automatic digital signature. Shown only while "Use automatic digital signature"
+       (signatureConfig.enabled) is ON; when the owner turns it OFF the template falls back to
+       the uploaded stamp/signature image (or blank when none) — never both at the same time. -->
+  <div [class]="'sig-script sig-' + (sig.style || 'classic') + (compact ? ' sig-compact' : '')">{{ sig.displayName }}</div>
+  <div class="sig-caption" [class.sig-compact]="compact">
+    @if (sig.title || biz.businessName) {
+      <span class="sig-line sig-role">{{ sig.title }}@if (sig.title && biz.businessName) { · }{{ biz.businessName }}</span>
+    }
+    @if (sig.email || sig.phone) {
+      <span class="sig-line sig-contact">{{ sig.email }}@if (sig.email && sig.phone) { · }{{ sig.phone }}</span>
+    }
+    <span class="sig-line sig-meta">Digitally signed@if (sig.signedAt) { {{ signedAtLabel(sig.signedAt) }} }@if (sig.ref) { · Ref: {{ sig.ref }} }</span>
+  </div>
 </ng-template>
 
 <ng-template #custSigTpl let-cs>

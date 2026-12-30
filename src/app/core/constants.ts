@@ -56,6 +56,7 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cash: 'Cash',
   transfer: 'Bank transfer',
   pos: 'POS',
+  online: 'Online (Paystack)',
   other: 'Other',
 };
 

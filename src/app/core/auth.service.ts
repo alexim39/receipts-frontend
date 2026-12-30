@@ -3,13 +3,29 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, finalize, shareReplay, tap, throwError } from 'rxjs';
 import { API_BASE } from './config';
-import { AuthResponse, Business, Tokens, User } from './models';
+import { AuthResponse, Business, EntitlementState, Plan, Tokens, User } from './models';
+import { SignupAttribution } from './attribution.service';
 import { CacheService } from './cache.service';
 import { DraftService } from './draft.service';
 
 interface StoredTokens {
   accessToken: string;
   refreshToken: string;
+}
+
+export interface OtpSentResponse {
+  sent?: boolean;
+  requiresOtp?: boolean;
+  phone?: string;
+  phoneHint?: string;
+  channel?: 'sms' | 'email';
+  emailHint?: string;
+  devOtp?: string;
+}
+
+export interface RegisterResponse extends OtpSentResponse {
+  requiresOtp: boolean;
+  phone: string;
 }
 
 const TOKEN_KEY = 'ro_tokens';
@@ -46,7 +62,43 @@ export class AuthService {
   readonly supportWhatsapp = this._supportWhatsapp.asReadonly();
   readonly sessionExpired = this._sessionExpired.asReadonly();
   readonly isLoggedIn = computed(() => !!this._user());
-  readonly isPro = computed(() => this._user()?.plan === 'pro');
+  /** Effective plan + entitlements resolved by the backend (trial-aware). */
+  readonly entitlements = computed<EntitlementState | null>(() => this._user()?.entitlements ?? null);
+  /** Custom-branding tier: Pro/Business or an active Pro trial. */
+  readonly isPro = computed(() => {
+    const u = this._user();
+    if (!u) return false;
+    return u.entitlements ? u.entitlements.isPro : u.plan === 'pro';
+  });
+  readonly effectivePlan = computed<Plan>(() => this._user()?.entitlements?.effectivePlan ?? 'free');
+  readonly planName = computed(() => {
+    const u = this._user();
+    return u?.entitlements?.planName ?? (u?.plan === 'pro' ? 'Pro' : 'Free');
+  });
+  readonly isTrial = computed(() => !!this._user()?.entitlements?.isTrial);
+  readonly trialDaysLeft = computed(() => this._user()?.entitlements?.trial.daysLeft ?? 0);
+  readonly trialEndsAt = computed(() => this._user()?.entitlements?.trial.endsAt ?? null);
+  readonly trialAvailable = computed(() => !!this._user()?.entitlements?.trial.available);
+  readonly isPaid = computed(() => !!this._user()?.entitlements?.isPaid);
+  readonly canShareSms = computed(() => {
+    const u = this._user();
+    if (!u) return false;
+    return u.entitlements ? u.entitlements.features.smsSharing : u.plan === 'pro';
+  });
+  readonly canAutoRemind = computed(() => {
+    const u = this._user();
+    if (!u) return false;
+    return u.entitlements ? u.entitlements.features.automatedReminders : u.plan === 'pro';
+  });
+  /** Whether the top bar should offer an upgrade entry point (free, Starter, or an active trial). */
+  readonly showUpgradeCta = computed(() => {
+    const u = this._user();
+    if (!u) return false;
+    const ent = u.entitlements;
+    if (!ent) return u.plan !== 'pro';
+    if (ent.effectivePlan === 'pro' || ent.effectivePlan === 'business') return ent.isTrial;
+    return true;
+  });
 
   constructor() {
     this.readyPromise = new Promise<void>((resolve) => {
@@ -262,32 +314,45 @@ export class AuthService {
 
   /* ------------------------- Auth API ------------------------- */
 
-  register(payload: { fullName: string; phone: string; password: string; email?: string }): Observable<{ requiresOtp: boolean; phone: string; devOtp?: string }> {
-    return this.http.post<{ requiresOtp: boolean; phone: string; devOtp?: string }>(`${API_BASE}/auth/register`, payload);
+  register(payload: {
+    fullName: string;
+    phone: string;
+    password: string;
+    email?: string;
+    attribution?: SignupAttribution;
+  }): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(`${API_BASE}/auth/register`, payload);
   }
 
   verifyOtp(phone: string, code: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${API_BASE}/auth/verify-otp`, { phone, code }).pipe(tap((res) => this.applySession(res)));
   }
 
-  resendOtp(phone: string, purpose: 'verify' | 'login' = 'verify'): Observable<{ sent: boolean; devOtp?: string }> {
-    return this.http.post<{ sent: boolean; devOtp?: string }>(`${API_BASE}/auth/resend-otp`, { phone, purpose });
+  resendOtp(phone: string, purpose: 'verify' | 'login' = 'verify', channel?: 'sms' | 'email'): Observable<OtpSentResponse> {
+    return this.http.post<OtpSentResponse>(`${API_BASE}/auth/resend-otp`, {
+      phone,
+      purpose,
+      ...(channel ? { channel } : {}),
+    });
   }
 
   login(identifier: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${API_BASE}/auth/login`, { identifier, password }).pipe(tap((res) => this.applySession(res)));
   }
 
-  requestOtp(phone: string): Observable<{ sent: boolean; phoneHint?: string; devOtp?: string }> {
-    return this.http.post<{ sent: boolean; phoneHint?: string; devOtp?: string }>(`${API_BASE}/auth/otp/request`, { phone });
+  requestOtp(phone: string, channel?: 'sms' | 'email'): Observable<OtpSentResponse> {
+    return this.http.post<OtpSentResponse>(`${API_BASE}/auth/otp/request`, { phone, ...(channel ? { channel } : {}) });
   }
 
   loginWithOtp(phone: string, code: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${API_BASE}/auth/otp/login`, { phone, code }).pipe(tap((res) => this.applySession(res)));
   }
 
-  forgotPassword(identifier: string): Observable<{ sent: boolean; phoneHint?: string; devOtp?: string }> {
-    return this.http.post<{ sent: boolean; phoneHint?: string; devOtp?: string }>(`${API_BASE}/auth/forgot-password`, { identifier });
+  forgotPassword(identifier: string, channel?: 'sms' | 'email'): Observable<OtpSentResponse> {
+    return this.http.post<OtpSentResponse>(`${API_BASE}/auth/forgot-password`, {
+      identifier,
+      ...(channel ? { channel } : {}),
+    });
   }
 
   verifyResetOtp(identifier: string, code: string): Observable<{ resetToken: string }> {

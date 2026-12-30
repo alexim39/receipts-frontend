@@ -1,7 +1,8 @@
-export type Plan = 'free' | 'pro';
+export type Plan = 'free' | 'starter' | 'pro' | 'business';
+export type PlanPeriod = 'monthly' | 'annual';
 export type DocumentType = 'INVOICE' | 'RECEIPT';
 export type InvoiceStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
-export type PaymentMethod = 'cash' | 'transfer' | 'pos' | 'other';
+export type PaymentMethod = 'cash' | 'transfer' | 'pos' | 'online' | 'other';
 export type LayoutStyle = 'classic-booklet' | 'modern-corporate' | 'thermal-pos';
 export type SignatureStyle = 'classic' | 'casual' | 'minimal';
 export type SignatureImagePlacement = 'above' | 'instead';
@@ -42,16 +43,58 @@ export interface CustomerSignature {
   ref?: string;
 }
 
+export interface EntitlementFeatures {
+  customBranding: boolean;
+  smsSharing: boolean;
+  automatedReminders: boolean;
+  hideFooter: boolean;
+  csvExport: boolean;
+  prioritySupport: boolean;
+  onlinePayments: boolean;
+  onlineFeeBps: number;
+}
+
+export interface TrialInfo {
+  enabled: boolean;
+  days: number;
+  plan: Plan;
+  smsFairUse: number;
+}
+
+export interface EntitlementState {
+  plan: Plan;
+  effectivePlan: Plan;
+  planName: string;
+  isPaid: boolean;
+  isTrial: boolean;
+  /** True for Pro/Business or an active Pro trial (custom-branding tier). */
+  isPro: boolean;
+  planPeriod: PlanPeriod;
+  limits: { monthlyInvoices: number | null; reminderSmsPerMonth: number };
+  features: EntitlementFeatures;
+  trial: TrialInfo & {
+    active: boolean;
+    used: boolean;
+    startedAt: string | null;
+    endsAt: string | null;
+    daysLeft: number;
+    available: boolean;
+  };
+}
+
 export interface User {
   id: string;
   fullName: string;
   phone: string;
   phoneVerified: boolean;
   email: string;
+  role?: 'user' | 'admin';
+  isAdmin?: boolean;
   plan: Plan;
   planRenewsAt: string | null;
   onboardingCompleted: boolean;
   largeTextMode: boolean;
+  entitlements?: EntitlementState;
   createdAt?: string;
 }
 
@@ -99,6 +142,48 @@ export interface Business {
   savedCustomers: SavedCustomer[];
   templateConfig: TemplateConfig;
   signatureConfig?: SignatureConfig;
+  automatedReminders?: boolean;
+  /** Whether invoice links show a Pay online button when a payout account is active. */
+  onlinePaymentsEnabled?: boolean;
+}
+
+/** Owner-visible payout account for online invoice payments (settles via Paystack subaccount). */
+export interface PaymentAccountView {
+  status: 'active' | 'disabled';
+  provider: string;
+  subaccountCode: string;
+  businessName: string;
+  bankName: string;
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+  connectedAt?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface PaymentAccountSummary {
+  paymentAccount: PaymentAccountView | null;
+  configured: boolean;
+  providerReady?: boolean;
+  featureEnabled?: boolean;
+  acceptOnlinePayments: boolean;
+  feeBps: number;
+}
+
+export interface BankOption {
+  name: string;
+  code: string;
+}
+
+/** Result of confirming an online payment (Paystack verify) on the public invoice. */
+export interface PublicPaymentResult {
+  reference: string;
+  amountMinor: number;
+  creditedMinor?: number;
+  status: InvoiceStatus;
+  alreadyProcessed: boolean;
+  alreadyPaid: boolean;
+  extraMinor?: number;
 }
 
 export interface InvoiceItem {
@@ -123,6 +208,8 @@ export interface PaymentEntry {
   reference?: string;
   clientRequestId?: string;
   reversalOf?: string;
+  provider?: string;
+  providerReference?: string;
   paidAt: string;
 }
 
@@ -187,6 +274,9 @@ export interface InvoiceListItem {
   amountPaidMinor: number;
   balanceDueMinor: number;
   status: InvoiceStatus;
+  /** Latest active payment method (e.g. 'online') — shows a "Paid online" badge. */
+  lastPaymentMethod?: PaymentMethod | '';
+  paidOnline?: boolean;
   issueDate: string;
   dueDate: string | null;
   dueState: 'overdue' | 'due-soon' | null;
@@ -211,6 +301,10 @@ export interface InvoiceListResponse {
 
 export interface Quota {
   plan: Plan;
+  planName?: string;
+  isTrial?: boolean;
+  isPaid?: boolean;
+  trialEndsAt?: string | null;
   limit: number | null;
   used: number;
   remaining: number | null;
@@ -240,6 +334,8 @@ export interface PublicBusiness {
   logoUrl: string | null;
   stampOrSignatureUrl: string | null;
   signature?: SignatureSnapshot | null;
+  /** False on Pro/Business (or trial) accounts — hides the "Powered by Receipts.online" footer. */
+  showFooter?: boolean;
   templateConfig: TemplateConfig;
 }
 
@@ -261,6 +357,8 @@ export interface PublicInvoice {
   balanceDueMinor: number;
   notes: string;
   paymentClaimed: boolean;
+  /** True when the customer can pay the outstanding balance online (Paystack) on this link. */
+  canPayOnline?: boolean;
   customerSignature?: CustomerSignature | null;
   currencyCode: string;
   currencySymbol: string;
@@ -269,6 +367,23 @@ export interface PublicInvoice {
 export interface PublicInvoicePayload {
   invoice: PublicInvoice;
   business: PublicBusiness;
+}
+
+export interface PricingTier {
+  id: Plan;
+  name: string;
+  tagline: string;
+  priceNgn: number;
+  priceMinor: number;
+  annualPriceNgn: number;
+  annualPriceMinor: number;
+  currency: string;
+  currencySymbol: string;
+  period: string;
+  limit: number | null;
+  features: string[];
+  onlineFeeBps: number;
+  reminderSmsPerMonth: number;
 }
 
 export interface Pricing {
@@ -292,6 +407,8 @@ export interface Pricing {
     period: string;
     features: string[];
   };
+  tiers?: PricingTier[];
+  trial?: TrialInfo;
   paymentsConfigured: boolean;
   supportWhatsapp: string;
 }

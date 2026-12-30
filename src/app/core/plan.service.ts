@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API_BASE } from './config';
 import { AuthService } from './auth.service';
-import { Pricing, User } from './models';
+import { Plan, PlanPeriod, Pricing, User } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PlanService {
@@ -24,8 +24,12 @@ export class PlanService {
     });
   }
 
-  upgrade(): Observable<{ authorizationUrl: string; reference: string }> {
-    return this.http.post<{ authorizationUrl: string; reference: string }>(`${API_BASE}/payments/upgrade`, {});
+  /** Start a Paystack checkout for a paid tier. Defaults to Pro monthly (backwards compatible). */
+  upgrade(tier: Plan = 'pro', period: PlanPeriod = 'monthly'): Observable<{ authorizationUrl: string; reference: string; tier: Plan; period: PlanPeriod }> {
+    return this.http.post<{ authorizationUrl: string; reference: string; tier: Plan; period: PlanPeriod }>(`${API_BASE}/payments/upgrade`, {
+      tier,
+      period,
+    });
   }
 
   verify(reference: string): Observable<{ user: User }> {
@@ -34,8 +38,22 @@ export class PlanService {
     );
   }
 
+  /** Start the one-time 14-day Pro trial (also starts automatically on the first finalized invoice). */
+  startTrial(): Observable<{ started: boolean; user: User }> {
+    return this.http.post<{ started: boolean; user: User }>(`${API_BASE}/payments/trial`, {}).pipe(
+      tap(({ user }) => this.auth.updateUser(user))
+    );
+  }
+
   devUpgrade(): Observable<{ user: User }> {
     return this.http.post<{ user: User }>(`${API_BASE}/payments/dev-upgrade`, {}).pipe(
+      tap(({ user }) => this.auth.updateUser(user))
+    );
+  }
+
+  /** Local-only helper: simulate any plan/trial state (404 in production). */
+  devSetPlan(payload: { plan: Plan; period?: PlanPeriod; days?: number; trialUsed?: boolean; trialEndsAt?: string | null }): Observable<{ user: User }> {
+    return this.http.post<{ user: User }>(`${API_BASE}/payments/dev-set-plan`, payload).pipe(
       tap(({ user }) => this.auth.updateUser(user))
     );
   }

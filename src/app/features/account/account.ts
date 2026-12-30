@@ -11,13 +11,14 @@ import { normalizePhone } from '../../core/phone.utils';
 import { supportWhatsAppLink } from '../../core/share.utils';
 import { SIGNATURE_STYLES } from '../../core/constants';
 import { resolveSignatureConfig } from '../../core/signature.utils';
-import { Business, SignatureConfig, SignatureStyle } from '../../core/models';
+import { BankOption, Business, PaymentAccountSummary, PaymentAccountView, SignatureConfig, SignatureStyle } from '../../core/models';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
+import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
 
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, UiIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page page-narrow">
@@ -27,7 +28,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
 
       <!-- ============ Profile ============ -->
       <section class="card stack mb-16">
-        <h2 class="h3" style="margin: 0">Your profile</h2>
+        <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="user" /></span><span>Your profile</span></h2>
         <div class="form-grid">
           <div>
             <label class="field-label" for="acc-name">Full name</label>
@@ -68,14 +69,14 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
       <section class="card stack mb-16">
         <div class="row-between wrap">
           <div class="grow">
-            <h2 class="h3" style="margin: 0">✍️ Digital signature</h2>
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="pen" /></span><span>Digital signature</span></h2>
             <p class="muted small" style="margin: 2px 0 0">
               A professional signature is added to your invoices &amp; receipts automatically using your details —
               free on every plan. Edit anything below if you like.
             </p>
           </div>
           <span class="badge" [class.badge-paid]="sigEnabled()" [class.badge-muted]="!sigEnabled()">
-            {{ sigEnabled() ? 'ON by default' : 'Hidden' }}
+            {{ sigEnabled() ? 'Digital signature ON' : hasStampImage() ? 'Uploaded image ON' : 'Signature off' }}
           </span>
         </div>
 
@@ -83,31 +84,22 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
           <input type="checkbox" [ngModel]="sigEnabled()" (ngModelChange)="sigEnabled.set($event)" />
           <span>Use automatic digital signature on my invoices &amp; receipts</span>
         </label>
+        <p class="hint" style="margin-top: -4px">
+          <strong>On</strong> = typed digital signature (default). <strong>Off</strong> = your uploaded stamp / signature
+          image is used instead (if you uploaded one).
+        </p>
 
         @if (!hasBusiness()) {
           <p class="banner banner-info small">
-            Save your business profile first to use your digital signature.
-            <a routerLink="/settings/mirror">Open business setup →</a>
+            <span>
+              Save your business profile first to use your digital signature.
+              <a routerLink="/settings/mirror">Open business setup →</a>
+            </span>
           </p>
         }
 
-        <div class="sig-preview" [class.sig-disabled]="!sigEnabled()" aria-label="Signature preview">
-          @if (!sigEnabled()) {
-            <span class="muted small">Automatic signature is turned off — signature lines will stay blank.</span>
-          } @else if (hasStampImage()) {
-            <img
-              [src]="auth.business()?.stampOrSignatureUrl"
-              alt="Uploaded stamp or signature"
-              crossorigin="anonymous"
-              style="max-height: 84px; max-width: 220px; display: block; margin: 0 auto 6px; object-fit: contain"
-            />
-            <div class="sig-caption">
-              <span class="sig-line sig-meta">
-                Your uploaded stamp / signature image is shown on receipts — the typed digital signature is only the default
-                when no image is uploaded.
-              </span>
-            </div>
-          } @else {
+        <div class="sig-preview" [class.sig-disabled]="!sigEnabled() && !hasStampImage()" aria-label="Signature preview">
+          @if (sigEnabled()) {
             <div [class]="'sig-script sig-' + sigStyle()">{{ sigPreviewName() }}</div>
             <div class="sig-caption">
               <span class="sig-line sig-role">{{ sigPreviewRole() }}</span>
@@ -118,6 +110,20 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
               }
               <span class="sig-line sig-meta">Digitally signed on 30 Dec 2026, 10:45 WAT · Ref: DS-1A2B3C4D</span>
             </div>
+          } @else if (hasStampImage()) {
+            <img
+              [src]="auth.business()?.stampOrSignatureUrl"
+              alt="Uploaded stamp or signature"
+              crossorigin="anonymous"
+              style="max-height: 84px; max-width: 220px; display: block; margin: 0 auto 6px; object-fit: contain"
+            />
+            <div class="sig-caption">
+              <span class="sig-line sig-meta">
+                Your uploaded stamp / signature image is shown on receipts while the automatic digital signature is off.
+              </span>
+            </div>
+          } @else {
+            <span class="muted small">Automatic signature is turned off and no stamp image is uploaded — signature lines will stay blank.</span>
           }
         </div>
 
@@ -206,12 +212,25 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
         </div>
 
         @if (hasStampImage()) {
-          <p class="banner banner-success small" role="status">
-            🖼️ Your uploaded stamp / signature image is active — it is shown on your receipts and PDFs
-            <strong>instead of</strong> the typed digital signature (the typed signature below is only the default used when
-            no image is uploaded). Manage the image in
-            <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a>.
-          </p>
+          @if (sigEnabled()) {
+            <p class="banner banner-info small" role="status">
+              <app-ui-icon class="banner-ico" name="pen" />
+              <span>
+                Automatic digital signature is <strong>ON</strong> — your receipts show the typed digital signature.
+                Uncheck the box above and save to use your uploaded stamp / signature image instead. Manage the image in
+                <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a>.
+              </span>
+            </p>
+          } @else {
+            <p class="banner banner-success small" role="status">
+              <app-ui-icon class="banner-ico" name="image" />
+              <span>
+                Your uploaded stamp / signature image is <strong>active</strong> — your receipts show this image instead of
+                the typed digital signature. Tick the box above and save to switch back to the typed digital signature.
+                Manage the image in <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a>.
+              </span>
+            </p>
+          }
         } @else if (!isPro()) {
           <p class="hint">
             Want a handwritten stamp or signature image instead of the typed signature? That’s available on Pro —
@@ -220,8 +239,8 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
         } @else {
           <p class="hint">
             The typed digital signature is your default. Upload a stamp or signature image in
-            <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a> and it will automatically replace the
-            typed signature on your receipts (only one is shown, never both).
+            <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a> — it automatically switches the automatic
+            digital signature off so your image is shown (and this checkbox lets you switch between the two anytime).
           </p>
         }
 
@@ -234,20 +253,193 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
             {{ sigSaving() ? 'Saving…' : 'Save signature settings' }}
           </button>
           <p class="hint">
-            Signature details are frozen on each invoice when saved, so editing them later never changes receipts you
-            already issued.
+            Saving applies your signature choice (typed digital signature or uploaded image) to your invoices &amp;
+            receipts, including ones you already issued.
           </p>
         </div>
+      </section>
+
+      <!-- ============ Automatic payment reminders ============ -->
+      <section class="card stack mb-16">
+        <div class="row-between wrap">
+          <div class="grow">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="clock" /></span><span>Automatic payment reminders</span></h2>
+            <p class="muted small" style="margin: 2px 0 0">
+              We email or text your customer automatically 3 days before an invoice is due and once it becomes overdue —
+              with a link to view and pay. It stops the moment the invoice is paid.
+            </p>
+          </div>
+          @if (canAutoRemind()) {
+            <span class="badge" [class.badge-paid]="autoReminders()">{{ autoReminders() ? 'ON' : 'OFF' }}</span>
+          } @else {
+            <span class="badge badge-muted">STARTER+</span>
+          }
+        </div>
+        @if (!hasBusiness()) {
+          <p class="banner banner-info small">
+            <span>
+              Save your business profile first to turn on automatic reminders.
+              <a routerLink="/settings/mirror">Open business setup →</a>
+            </span>
+          </p>
+        } @else if (canAutoRemind()) {
+          <label class="check-row">
+            <input type="checkbox" [ngModel]="autoReminders()" [disabled]="remindersBusy()" (ngModelChange)="toggleAutoReminders($event)" />
+            <span>
+              Send automatic reminders for unpaid invoices that have a due date
+              <span class="muted">
+                — emails are unlimited; SMS uses your monthly allowance of
+                {{ auth.entitlements()?.limits?.reminderSmsPerMonth }} messages{{ auth.isTrial() ? ' during the trial' : '' }}.
+              </span>
+            </span>
+          </label>
+          <p class="hint">
+            Customers with an email get an email; customers with a phone number get an SMS while your allowance lasts. You can
+            still send one-tap WhatsApp reminders yourself anytime from the dashboard.
+          </p>
+        } @else {
+          <p class="hint" style="margin: 0">
+            Automatic email &amp; SMS reminders are available on Starter, Pro and Business. <a routerLink="/upgrade">See plans →</a>
+          </p>
+        }
+      </section>
+
+      <!-- ============ Get paid online ============ -->
+      <section class="card stack mb-16">
+        <div class="row-between wrap">
+          <div class="grow">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="card" /></span><span>Get paid online</span></h2>
+            <p class="muted small" style="margin: 2px 0 0">
+              Connect your bank account once. Customers can pay the balance on your invoice link with card, bank transfer, USSD or
+              QR — Paystack pays you directly and the receipt marks itself PAID automatically.
+            </p>
+          </div>
+          @if (activePayAccount()) {
+            <span class="badge badge-paid">ON</span>
+          } @else {
+            <span class="badge badge-muted">NOT SET UP</span>
+          }
+        </div>
+
+        @if (payAccountLoading()) {
+          <p class="muted small" role="status" style="margin: 0">Checking your payout account…</p>
+        } @else if (payAccount(); as pa) {
+          @if (!pa.configured) {
+            <p class="banner banner-info small" style="margin: 0">
+              Online payments aren’t available on Receipts.online yet. Use your bank details on the invoice for transfers.
+            </p>
+          } @else if (activePayAccount(); as acct) {
+            <div class="form-grid">
+              <div>
+                <span class="field-label">Bank</span>
+                <strong>{{ acct.bankName }}</strong>
+              </div>
+              <div>
+                <span class="field-label">Account name</span>
+                <strong>{{ acct.accountName }}</strong>
+              </div>
+              <div>
+                <span class="field-label">Account number</span>
+                <strong>{{ acct.accountNumber }}</strong>
+              </div>
+              <div>
+                <span class="field-label">Status</span>
+                <span class="badge badge-paid">Active — paid directly to your bank</span>
+              </div>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" [ngModel]="pa.acceptOnlinePayments" [disabled]="payToggling()" (ngModelChange)="toggleAcceptOnlinePayments($event)" />
+              <span>
+                Show a “Pay online” button on my unpaid invoice links
+                <span class="muted">— platform fee {{ feePercent(pa.feeBps) }} per online payment on your plan; Paystack’s fee comes out of your share.</span>
+              </span>
+            </label>
+            <div>
+              <button type="button" class="btn btn-outline btn-sm" [disabled]="payBusy()" (click)="disconnectPaymentAccount()">
+                {{ payBusy() ? 'Working…' : 'Disconnect payout account' }}
+              </button>
+            </div>
+          } @else {
+            <p class="hint" style="margin: 0">
+              Platform fee on your plan: <strong>{{ feePercent(pa.feeBps) }}</strong> per online payment. The customer pays the
+              invoice balance; Paystack splits it automatically — the rest goes straight to your bank account.
+            </p>
+            <div class="form-grid">
+              <div>
+                <label class="field-label" for="payout-bank">Bank</label>
+                <select
+                  id="payout-bank"
+                  class="plain-input"
+                  [class.invalid]="!!payFields()['bankCode']"
+                  [ngModel]="payBankCode()"
+                  (ngModelChange)="payBankCode.set($event)"
+                  [disabled]="banksLoading() || payBusy()"
+                >
+                  <option value="">{{ banksLoading() ? 'Loading banks…' : 'Choose your bank' }}</option>
+                  @for (b of banks(); track b.code) {
+                    <option [value]="b.code">{{ b.name }}</option>
+                  }
+                </select>
+                @if (payFields()['bankCode']) {
+                  <p class="error-text">{{ payFields()['bankCode'] }}</p>
+                }
+              </div>
+              <div>
+                <label class="field-label" for="payout-acct">Account number</label>
+                <input
+                  id="payout-acct"
+                  class="plain-input"
+                  [class.invalid]="!!payFields()['accountNumber']"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="10"
+                  placeholder="10-digit account number"
+                  [ngModel]="payAccountNumber()"
+                  (ngModelChange)="payAccountNumber.set($event)"
+                  [disabled]="payBusy()"
+                />
+                @if (payFields()['accountNumber']) {
+                  <p class="error-text">{{ payFields()['accountNumber'] }}</p>
+                }
+              </div>
+            </div>
+            @if (payError()) {
+              <p class="banner banner-danger" role="alert">{{ payError() }}</p>
+            }
+            <div>
+              <button type="button" class="btn btn-primary" [disabled]="payBusy() || banksLoading()" (click)="connectPaymentAccount()">
+                {{ payBusy() ? 'Verifying account…' : 'Verify & connect account' }}
+              </button>
+              <p class="hint">
+                We verify the account name with Paystack before saving. Your account number is only shared with Paystack to create
+                your payout account — customers never see it.
+              </p>
+            </div>
+          }
+        }
       </section>
 
       <!-- ============ Plan & template ============ -->
       <section class="card mb-12">
         <div class="row-between wrap">
           <div>
-            <h2 class="h3" style="margin: 0">Plan</h2>
-            @if (isPro()) {
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="award" /></span><span>Plan</span></h2>
+            @if (auth.isTrial()) {
               <p class="muted" style="margin: 4px 0 0">
-                <span class="badge badge-pro">PRO</span> Unlimited invoices &amp; receipts, custom stamp, reminders.
+                <span class="badge badge-pro">PRO TRIAL</span> {{ auth.trialDaysLeft() }} day{{ auth.trialDaysLeft() === 1 ? '' : 's' }} left — full Pro access.
+                @if (trialEndsLabel()) {
+                  <br />Trial ends {{ trialEndsLabel() }}
+                }
+              </p>
+            } @else if (isPro() || auth.isPaid()) {
+              <p class="muted" style="margin: 4px 0 0">
+                <span class="badge badge-pro">{{ auth.planName() }}</span>
+                @if (auth.effectivePlan() === 'starter') {
+                  Up to 50 invoices a month, SMS sharing &amp; automatic reminders.
+                } @else {
+                  Unlimited invoices &amp; receipts, custom branding &amp; reminders.
+                }
                 @if (renewsLabel()) {
                   <br />Renews {{ renewsLabel() }}
                 }
@@ -257,9 +449,11 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
             }
           </div>
           <div class="row wrap">
-            <a class="btn btn-outline btn-sm" routerLink="/settings/mirror">🎨 Receipt style</a>
-            @if (!isPro()) {
-              <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade to Pro</a>
+            <a class="btn btn-outline btn-sm" routerLink="/settings/mirror"><app-ui-icon class="btn-icon" name="palette" /><span>Receipt style</span></a>
+            @if (auth.showUpgradeCta()) {
+              <a class="btn btn-primary btn-sm" routerLink="/upgrade">
+                {{ auth.isTrial() ? 'Keep Pro' : isPro() || auth.isPaid() ? 'Change plan' : 'See plans' }}
+              </a>
             }
           </div>
         </div>
@@ -267,7 +461,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
 
       <!-- ============ Security ============ -->
       <section class="card stack mb-16">
-        <h2 class="h3" style="margin: 0">Change password</h2>
+        <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="lock" /></span><span>Change password</span></h2>
         @if (pwError()) {
           <p class="banner banner-danger" role="alert">{{ pwError() }}</p>
         }
@@ -301,7 +495,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
 
         <hr class="soft-hr" />
 
-        <h2 class="h3" style="margin: 0">Change phone number</h2>
+        <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="phone" /></span><span>Change phone number</span></h2>
         @if (phoneError()) {
           <p class="banner banner-danger" role="alert">{{ phoneError() }}</p>
         }
@@ -319,7 +513,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
             </button>
           </div>
         } @else {
-          <p class="banner banner-info">We sent a 6-digit code to <strong>{{ phoneHint() || newPhone() }}</strong>.</p>
+          <p class="banner banner-info"><span>We sent a 6-digit code to <strong>{{ phoneHint() || newPhone() }}</strong>.</span></p>
           @if (phoneDevOtp()) {
             <div class="banner banner-warn row wrap">
               <span class="grow"><strong>Development mode:</strong> your code is <strong>{{ phoneDevOtp() }}</strong></span>
@@ -343,20 +537,21 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
 
       <!-- ============ Data & privacy ============ -->
       <section class="card stack mb-16">
-        <h2 class="h3" style="margin: 0">Your data &amp; privacy</h2>
+        <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="shield" /></span><span>Your data &amp; privacy</span></h2>
         <p class="muted" style="margin: 0">
           Download a copy of your account, business profile and all invoices at any time. Read our
           <a routerLink="/privacy">Privacy Policy</a> and <a routerLink="/terms">Terms of Service</a>.
         </p>
         <div>
           <button type="button" class="btn btn-outline" [disabled]="exporting()" (click)="downloadData()">
-            ⬇️ {{ exporting() ? 'Preparing your file…' : 'Download my data' }}
+            <app-ui-icon class="btn-icon" name="download" />
+            <span>{{ exporting() ? 'Preparing your file…' : 'Download my data' }}</span>
           </button>
         </div>
 
         <hr class="soft-hr" />
 
-        <h2 class="h3 danger-text" style="margin: 0">Delete my account</h2>
+        <h2 class="h3 danger-text sec-title" style="margin: 0"><span class="sec-ico sec-ico-danger" aria-hidden="true"><app-ui-icon name="trash" /></span><span>Delete my account</span></h2>
         <p class="muted" style="margin: 0">
           This permanently removes your account, business profile, invoices, uploads and saved customers. It cannot be undone.
         </p>
@@ -380,7 +575,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
       </section>
 
       @if (supportLink()) {
-        <a class="btn btn-outline btn-block mb-12" [href]="supportLink()" target="_blank" rel="noopener">💬 Need help? Chat with support on WhatsApp</a>
+        <a class="btn btn-outline btn-block mb-12" [href]="supportLink()" target="_blank" rel="noopener"><app-ui-icon class="btn-icon" name="message" /><span>Need help? Chat with support on WhatsApp</span></a>
       }
       <button type="button" class="btn btn-outline btn-block" (click)="auth.logout()">Log out</button>
     </div>
@@ -397,6 +592,31 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
         border: none;
         border-top: 1px solid #e2e8f0;
         margin: 4px 0;
+      }
+      .sec-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sec-ico {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--brand-soft);
+        color: var(--brand-ink);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex: 0 0 auto;
+      }
+      .sec-ico-danger {
+        background: #f7e6e6;
+        color: #991b1b;
+      }
+      .banner-ico {
+        font-size: 16px;
+        margin-top: 1px;
       }
     `,
   ],
@@ -514,10 +734,207 @@ export class AccountPage implements OnInit {
     }
   });
 
+  readonly trialEndsLabel = computed(() => {
+    const value = this.auth.trialEndsAt();
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+    } catch {
+      return d.toDateString();
+    }
+  });
+
+  // Online payments: payout account
+  readonly payAccount = signal<PaymentAccountSummary | null>(null);
+  readonly payAccountLoading = signal(true);
+  readonly activePayAccount = computed<PaymentAccountView | null>(() => {
+    const acct = this.payAccount()?.paymentAccount;
+    return acct && acct.status === 'active' ? acct : null;
+  });
+  readonly banks = signal<BankOption[]>([]);
+  readonly banksLoading = signal(false);
+  readonly payBankCode = signal('');
+  readonly payAccountNumber = signal('');
+  readonly payBusy = signal(false);
+  readonly payToggling = signal(false);
+  readonly payError = signal('');
+  readonly payFields = signal<Record<string, string>>({});
+
+  feePercent(bps: number): string {
+    const pct = (Number(bps) || 0) / 100;
+    if (!Number.isFinite(pct) || pct <= 0) return '0%';
+    const text = Number.isInteger(pct) ? String(pct) : pct.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    return `${text}%`;
+  }
+
+  loadPaymentAccount(): void {
+    this.payAccountLoading.set(true);
+    this.businessService.getPaymentAccount().subscribe({
+      next: (summary) => {
+        this.payAccount.set(summary);
+        this.payAccountLoading.set(false);
+        const active = !!summary.paymentAccount && summary.paymentAccount.status === 'active';
+        if (summary.configured && !active) this.loadBanks();
+      },
+      error: () => {
+        this.payAccountLoading.set(false);
+      },
+    });
+  }
+
+  private loadBanks(): void {
+    if (this.banks().length || this.banksLoading()) return;
+    this.banksLoading.set(true);
+    this.businessService.getPaymentBanks().subscribe({
+      next: ({ banks }) => {
+        this.banks.set(banks || []);
+        this.banksLoading.set(false);
+      },
+      error: () => {
+        this.banksLoading.set(false);
+      },
+    });
+  }
+
+  connectPaymentAccount(): void {
+    if (this.payBusy()) return;
+    this.payError.set('');
+    this.payFields.set({});
+    const bankCode = this.payBankCode().trim();
+    const accountNumber = this.payAccountNumber().trim();
+    const fields: Record<string, string> = {};
+    if (!bankCode) fields['bankCode'] = 'Choose your bank';
+    if (!/^\d{10}$/.test(accountNumber)) fields['accountNumber'] = 'Enter a valid 10-digit account number';
+    if (Object.keys(fields).length) {
+      this.payFields.set(fields);
+      return;
+    }
+    const bankName = this.banks().find((b) => b.code === bankCode)?.name || '';
+    this.payBusy.set(true);
+    this.businessService.connectPaymentAccount({ bankCode, accountNumber, bankName }).subscribe({
+      next: (summary) => {
+        this.payBusy.set(false);
+        this.payAccount.set(summary);
+        this.payBankCode.set('');
+        this.payAccountNumber.set('');
+        this.toast.success('Payout account connected — customers can now pay you online ✓');
+        this.auth.loadBusiness().subscribe({ error: () => {} });
+      },
+      error: (err) => {
+        this.payBusy.set(false);
+        const info = extractApiError(err);
+        this.payFields.set(info.fields || {});
+        this.payError.set(info.message);
+      },
+    });
+  }
+
+  private businessSavePayload(b: Business, overrides: { automatedReminders?: boolean; onlinePaymentsEnabled?: boolean } = {}) {
+    return {
+      businessName: b.businessName,
+      tagline: b.tagline,
+      address: b.address,
+      phones: b.phones,
+      email: b.email,
+      rcNumber: b.rcNumber,
+      currencyCode: b.currencyCode,
+      templateConfig: b.templateConfig,
+      savedItems: b.savedItems,
+      savedCustomers: b.savedCustomers,
+      automatedReminders: b.automatedReminders ?? false,
+      onlinePaymentsEnabled: b.onlinePaymentsEnabled ?? true,
+      ...overrides,
+    };
+  }
+
+  toggleAcceptOnlinePayments(next: boolean): void {
+    const b = this.auth.business();
+    if (!b || this.payToggling()) return;
+    this.payToggling.set(true);
+    this.businessService.save(this.businessSavePayload(b, { onlinePaymentsEnabled: next })).subscribe({
+      next: () => {
+        this.payToggling.set(false);
+        this.toast.success(next ? 'Online payments are ON ✓' : 'Online payments are OFF — invoice links show your bank details only');
+        this.loadPaymentAccount();
+      },
+      error: (err) => {
+        this.payToggling.set(false);
+        this.toast.error(extractApiError(err).message);
+        this.loadPaymentAccount();
+      },
+    });
+  }
+
+  disconnectPaymentAccount(): void {
+    if (this.payBusy()) return;
+    const data: ConfirmDialogData = {
+      title: 'Disconnect payout account?',
+      message: 'Customers will no longer be able to pay your invoice links online. Your bank details stay on your invoices for bank transfers.',
+      confirmText: 'Disconnect',
+      destructive: true,
+    };
+    this.dialog
+      .open(ConfirmDialogComponent, { data, width: '380px', maxWidth: '92vw' })
+      .afterClosed()
+      .subscribe((ok) => {
+        if (!ok) return;
+        this.payBusy.set(true);
+        this.businessService.disconnectPaymentAccount().subscribe({
+          next: (summary) => {
+            this.payBusy.set(false);
+            this.payAccount.set(summary);
+            this.toast.info('Payout account disconnected');
+          },
+          error: (err) => {
+            this.payBusy.set(false);
+            this.toast.error(extractApiError(err).message);
+          },
+        });
+      });
+  }
+
+  // Automatic payment reminders (Starter+)
+  readonly canAutoRemind = this.auth.canAutoRemind;
+  readonly autoReminders = computed(() => !!this.auth.business()?.automatedReminders);
+  readonly remindersBusy = signal(false);
+
+  toggleAutoReminders(next: boolean): void {
+    const b = this.auth.business();
+    if (!b || this.remindersBusy()) return;
+    this.remindersBusy.set(true);
+    this.businessService
+      .save({
+        businessName: b.businessName,
+        tagline: b.tagline,
+        address: b.address,
+        phones: b.phones,
+        email: b.email,
+        rcNumber: b.rcNumber,
+        currencyCode: b.currencyCode,
+        templateConfig: b.templateConfig,
+        savedItems: b.savedItems,
+        savedCustomers: b.savedCustomers,
+        automatedReminders: next,
+      })
+      .subscribe({
+        next: () => {
+          this.remindersBusy.set(false);
+          this.toast.success(next ? 'Automatic reminders are ON ✓' : 'Automatic reminders are OFF');
+        },
+        error: (err) => {
+          this.remindersBusy.set(false);
+          this.toast.error(extractApiError(err).message);
+        },
+      });
+  }
+
   ngOnInit(): void {
     const u = this.user();
     this.fullName.set(u?.fullName || '');
     this.email.set(u?.email || '');
+    this.loadPaymentAccount();
     if (this.auth.business()) {
       this.initSignatureForm(this.auth.business());
     } else {
@@ -614,7 +1031,7 @@ export class AccountPage implements OnInit {
           this.drafts.clearAccountSigDraft();
           this.initSignatureForm(saved);
           this.toast.success(
-            'Digital signature saved ✓ New invoices will show it. Receipts already issued keep their original signature.'
+            'Digital signature saved ✓ Your invoices & receipts now use this signature.'
           );
         },
         error: (err) => {

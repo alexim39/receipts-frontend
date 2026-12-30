@@ -158,8 +158,41 @@
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
-  max-width: 760px;
+  max-width: 1080px;
   margin: 0 auto;
+}
+
+.landing-billing {
+  display: flex;
+  justify-content: center;
+  margin: 16px auto 18px;
+  padding: 4px;
+  gap: 4px;
+  background: #dfe9e3;
+  border-radius: 999px;
+  width: fit-content;
+}
+
+.landing-toggle {
+  border: 0;
+  background: transparent;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #3b4a43;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+}
+
+.landing-toggle.active {
+  background: #ffffff;
+  color: #005c36;
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.14);
 }
 
 .price-card {
@@ -310,6 +343,18 @@
   text-decoration: none;
 }
 
+@media (min-width: 620px) {
+  .pricing-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1040px) {
+  .pricing-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 @media (min-width: 900px) {
   .hero-inner {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -317,9 +362,6 @@
   }
   .hero-ctas .btn {
     flex: 0 0 auto;
-  }
-  .pricing-grid {
-    grid-template-columns: 1fr 1fr;
   }
   .footer-inner {
     flex-direction: row;

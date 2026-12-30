@@ -61,6 +61,26 @@
       <div class="banner banner-info no-print" role="status">Amount due: <strong>{{ money(inv.grandTotalMinor) }}</strong></div>
     }
 
+    @if (verifyingPayment()) {
+      <div class="banner banner-info no-print" role="status">⏳ Confirming your payment with Paystack… please wait.</div>
+    }
+    @if (paymentSuccess(); as ps) {
+      <div class="banner banner-success no-print" role="status">
+        ✅ Payment received{{ ps.amountMinor > 0 ? ' — ' + money(ps.amountMinor) : '' }}! Your receipt has been updated.
+        @if (ps.note) {
+          <span class="small"> {{ ps.note }}</span>
+        }
+      </div>
+    }
+    @if (paymentError()) {
+      <div class="banner banner-danger no-print row wrap" role="alert">
+        <span class="grow">{{ paymentError() }}</span>
+        @if (pendingReference()) {
+          <button type="button" class="btn btn-outline btn-sm" (click)="retryVerify()">Check payment again</button>
+        }
+      </div>
+    }
+
     @if (paymentClaimed() && !isPaid()) {
       <app-success-state
         class="no-print"
@@ -88,9 +108,26 @@
       </p>
     }
 
+    @if (canPayOnline()) {
+      <section class="card pub-pay no-print" aria-label="Pay online">
+        <div class="row-between wrap">
+          <div class="grow">
+            <h2 class="h3" style="margin: 0">Pay {{ money(inv.balanceDueMinor) }} online</h2>
+            <p class="muted small" style="margin: 3px 0 0">
+              Card, bank transfer, USSD or QR — secure checkout by Paystack. Once payment succeeds, this receipt updates to PAID
+              automatically.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary btn-lg" [disabled]="paying()" (click)="payOnline()">
+            <span aria-hidden="true">💳</span> {{ paying() ? 'Opening secure checkout…' : 'Pay ' + money(inv.balanceDueMinor) + ' online' }}
+          </button>
+        </div>
+      </section>
+    }
+
     @if (!isPaid() && hasBank()) {
       <section class="card pub-bank no-print">
-        <h2 class="h3">Pay by bank transfer</h2>
+        <h2 class="h3">{{ canPayOnline() ? 'Or pay by bank transfer' : 'Pay by bank transfer' }}</h2>
         <div class="bank-grid">
           @if (bank().bankName) {
             <div><span class="muted small">Bank</span><strong>{{ bank().bankName }}</strong></div>
@@ -141,6 +178,20 @@
       }
     </div>
 
-    <p class="pub-footer muted small no-print">Powered by Receipts.online · This link is private — please don't forward it.</p>
+    @if (p.business.showFooter !== false) {
+      <a
+        class="pub-promo no-print"
+        routerLink="/"
+        [queryParams]="{ ref: slug }"
+        aria-label="Powered by Receipts.online — create your own free invoice and receipt links"
+      >
+        <span class="pub-promo-icon" aria-hidden="true">🧾</span>
+        <span class="pub-promo-text">
+          <strong>Powered by Receipts.online</strong>
+          <span>Create your own free invoice &amp; receipt links like this →</span>
+        </span>
+      </a>
+    }
+    <p class="pub-footer muted small no-print">This link is private — please don't forward it.</p>
   </div>
 }

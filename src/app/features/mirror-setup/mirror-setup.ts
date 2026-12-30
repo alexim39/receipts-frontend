@@ -21,7 +21,7 @@ import {
   currencySymbol,
   defaultTemplateConfig,
 } from '../../core/constants';
-import { LayoutStyle, SavedItem } from '../../core/models';
+import { Business, LayoutStyle, SavedItem } from '../../core/models';
 import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
 import { ErrorStateComponent } from '../../shared/error-state/error-state';
@@ -384,10 +384,17 @@ export class MirrorSetupPage implements OnInit {
             else this.stampUrl.set(event.body.url);
             this.toast.success(
               kind === 'logo'
-                ? 'Logo added ✓ Saved on your profile — new invoices will show it.'
-                : 'Stamp or signature added ✓ Saved on your profile — new invoices will show it.'
+                ? 'Logo added ✓ Saved on your profile — your receipts show it.'
+                : 'Stamp or signature added ✓ It now replaces the typed digital signature on your receipts.'
             );
-            this.businessService.get().subscribe({ error: () => {} });
+            this.businessService.get().subscribe({
+              next: ({ business }) => {
+                // Uploading a stamp/signature image switches the automatic typed digital signature OFF
+                // so the uploaded image is used (the checkbox in Account → Digital signature toggles between them).
+                if (kind === 'stamp') this.setAutoSignature(business, false);
+              },
+              error: () => {},
+            });
           }
         },
         error: (err) => {
@@ -409,10 +416,44 @@ export class MirrorSetupPage implements OnInit {
     else this.stampUrl.set(null);
     if (this.auth.business()) {
       this.businessService.deleteMedia(kind).subscribe({
-        next: () => this.toast.info(kind === 'logo' ? 'Logo removed' : 'Stamp removed'),
+        next: ({ business }) => {
+          this.toast.info(
+            kind === 'logo' ? 'Logo removed' : 'Stamp removed — the typed digital signature is used on your receipts again.'
+          );
+          // Without an uploaded image the automatic typed digital signature becomes active again.
+          if (kind === 'stamp') this.setAutoSignature(business, true);
+        },
         error: () => {},
       });
     }
+  }
+
+  /** Persist the "Use automatic digital signature" choice (Account → Digital signature checkbox). */
+  private setAutoSignature(business: Business | null, enabled: boolean): void {
+    if (!business) return;
+    if (business.signatureConfig?.enabled === enabled) return;
+    this.businessService
+      .save({
+        businessName: business.businessName,
+        tagline: business.tagline,
+        address: business.address,
+        phones: business.phones,
+        email: business.email,
+        rcNumber: business.rcNumber,
+        currencyCode: business.currencyCode,
+        logoUrl: business.logoUrl,
+        stampOrSignatureUrl: business.stampOrSignatureUrl,
+        templateConfig: business.templateConfig,
+        savedItems: business.savedItems,
+        savedCustomers: business.savedCustomers,
+        signatureConfig: { enabled },
+      })
+      .subscribe({
+        error: () =>
+          this.toast.error(
+            'Image saved, but the signature mode could not be switched automatically — open Account → Digital signature to switch.'
+          ),
+      });
   }
 
   /* ------------------------- Saved items ------------------------- */

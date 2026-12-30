@@ -27,6 +27,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
             <li><strong>Business profile:</strong> business name, address, phone numbers, email, RC number, bank account details, logo/stamp images, saved items and saved customers.</li>
             <li><strong>Invoice data:</strong> customer name, phone, email, address (when entered by the business), items, amounts, payments and notes.</li>
             <li><strong>Technical data:</strong> minimal request logs (IP address, device/browser) needed to keep the service secure.</li>
+            <li><strong>Anonymous visit analytics:</strong> when someone opens a shared or campaign link (e.g. with <code>?ref=</code> or <code>utm_</code> parameters), we record the referral code, UTM parameters, landing page, external referring site and a random ID kept in the browser’s local storage. No IP address, device fingerprint or account id is stored with it. It is used only to count visits and see which links lead to signups, and is deleted automatically after 400 days.</li>
           </ul>
 
           <h2 class="h3">3. What customers see on a public invoice link</h2>

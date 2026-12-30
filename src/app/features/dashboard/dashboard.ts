@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../core/auth.service';
+import { PlanService } from '../../core/plan.service';
 import { InvoiceService, InvoiceListQuery } from '../../core/invoice.service';
 import { NetworkService } from '../../core/network.service';
 import { ToastService } from '../../core/toast.service';
@@ -37,6 +38,7 @@ type StatusFilter = 'ALL' | 'PAID' | 'UNPAID' | 'PARTIAL';
 export class DashboardPage implements OnInit {
   readonly auth = inject(AuthService);
   readonly network = inject(NetworkService);
+  private plan = inject(PlanService);
   private invoiceService = inject(InvoiceService);
   private bottomSheet = inject(MatBottomSheet);
   private dialog = inject(MatDialog);
@@ -76,6 +78,10 @@ export class DashboardPage implements OnInit {
   readonly user = this.auth.user;
   readonly business = this.auth.business;
   readonly isPro = this.auth.isPro;
+  readonly planLabel = this.auth.planName;
+  readonly trialBusy = signal(false);
+  readonly csvBusy = signal(false);
+  readonly canExportCsv = computed(() => !!this.auth.entitlements()?.features?.csvExport);
   readonly currencyCode = computed(() => this.stats()?.currencyCode || this.business()?.currencyCode || 'NGN');
   readonly monthName = computed(() => monthLabel(this.stats()?.month) || 'This month');
   readonly firstName = computed(() => (this.user()?.fullName || 'there').split(/\s+/)[0]);
@@ -281,6 +287,49 @@ export class DashboardPage implements OnInit {
 
   goNew(): void {
     this.router.navigate(['/invoices/new']);
+  }
+
+  exportCsv(): void {
+    if (this.csvBusy()) return;
+    this.csvBusy.set(true);
+    this.invoiceService.exportCsv().subscribe({
+      next: (blob) => {
+        this.csvBusy.set(false);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `receipts-online-invoices-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        this.toast.success('CSV exported ✓');
+      },
+      error: (err) => {
+        this.csvBusy.set(false);
+        this.toast.error(extractApiError(err).message);
+      },
+    });
+  }
+
+  startTrial(): void {
+    if (this.trialBusy()) return;
+    this.trialBusy.set(true);
+    this.plan.startTrial().subscribe({
+      next: ({ started }) => {
+        this.trialBusy.set(false);
+        if (started) {
+          this.toast.success('Your 14-day Pro trial has started 🎉');
+          this.loadAll();
+        } else {
+          this.toast.info('Your free trial has already been used on this account.');
+        }
+      },
+      error: (err) => {
+        this.trialBusy.set(false);
+        this.toast.error(extractApiError(err).message);
+      },
+    });
   }
 
   createSample(): void {

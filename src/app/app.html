@@ -32,7 +32,14 @@
         <a routerLink="/settings/account" routerLinkActive="active">Account</a>
       </nav>
       <div class="top-actions">
-        @if (auth.isPro()) {
+        @if (auth.entitlements(); as ent) {
+          @if (ent.effectivePlan !== 'free') {
+            <span class="badge badge-pro">{{ ent.planName }}</span>
+          }
+          @if (auth.showUpgradeCta()) {
+            <a class="btn btn-ghost btn-sm only-desktop" routerLink="/upgrade">Upgrade</a>
+          }
+        } @else if (auth.isPro()) {
           <span class="badge badge-pro">PRO</span>
         } @else {
           <a class="btn btn-ghost btn-sm only-desktop" routerLink="/upgrade">Upgrade</a>

@@ -97,6 +97,62 @@
   margin: 6px 0 0;
 }
 
+/* Referral footer: "Powered by Receipts.online" CTA → /?ref=<slug> (hidden on Pro/Business). */
+.pub-promo {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 4px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.pub-promo:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.pub-promo:active {
+  transform: translateY(1px);
+}
+
+.pub-promo-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  font-size: 18px;
+}
+
+.pub-promo-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.pub-promo-text strong {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.pub-promo-text span {
+  font-size: 12.5px;
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
 .pub-gone {
   max-width: 460px;
   margin: 10vh auto 0;
@@ -128,4 +184,14 @@
   .public-page {
     padding-bottom: 30px;
   }
+}
+
+/* Online payments (Paystack) */
+.pub-pay {
+  border-color: #b9dfcb;
+  background: #f4faf6;
+}
+.pub-pay .btn {
+  flex: 0 0 auto;
+  margin-top: 8px;
 }

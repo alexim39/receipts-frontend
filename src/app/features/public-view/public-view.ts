@@ -12,7 +12,7 @@ import { formatMoney } from '../../core/money.utils';
 import { normalizePhone } from '../../core/phone.utils';
 import { copyToClipboard, isWhatsAppBrowser, toWaMeLink } from '../../core/share.utils';
 import { randomCustomerRef } from '../../core/signature.utils';
-import { PublicBusiness, PublicInvoice, PublicInvoicePayload, SignatureSnapshot } from '../../core/models';
+import { InvoiceStatus, PublicBusiness, PublicInvoice, PublicInvoicePayload, SignatureSnapshot } from '../../core/models';
 import { InvoiceRendererComponent } from '../../shared/invoice-renderer/invoice-renderer';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton';
 import { ErrorStateComponent } from '../../shared/error-state/error-state';
@@ -63,6 +63,14 @@ export class PublicViewPage implements OnInit {
   /** Customer signature applied to this session's downloaded/printed copy only (not saved to the receipt). */
   readonly localCustomerSignature = signal<SignatureSnapshot | null>(null);
 
+  /* Online payments (Paystack checkout → return → verify) */
+  readonly paying = signal(false);
+  readonly verifyingPayment = signal(false);
+  readonly paymentError = signal('');
+  readonly paymentSuccess = signal<{ amountMinor: number; status: InvoiceStatus; note: string } | null>(null);
+  readonly pendingReference = signal('');
+  private verifyTried = false;
+
   readonly waBrowser = isWhatsAppBrowser();
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -95,6 +103,7 @@ export class PublicViewPage implements OnInit {
 
   readonly currencyCode = computed(() => this.invoice()?.currencyCode || 'NGN');
   readonly isPaid = computed(() => this.invoice()?.status === 'PAID');
+  readonly canPayOnline = computed(() => !!this.invoice()?.canPayOnline && this.invoice()?.status !== 'PAID');
   readonly bank = computed(() => this.business()?.templateConfig?.bankDetails || { bankName: '', accountName: '', accountNumber: '' });
   readonly hasBank = computed(() => !!(this.bank().accountNumber || this.bank().bankName));
   readonly paymentClaimed = computed(() => !!this.invoice()?.paymentClaimed || this.claimedSuccess());
@@ -135,6 +144,10 @@ export class PublicViewPage implements OnInit {
     // branding (logo, stamp, watermark) is never hidden by surprise.
     const liteParam = this.route.snapshot.queryParamMap.get('lite');
     if (liteParam === '1') this.lite.set(true);
+    // Returning from Paystack checkout: Paystack appends ?trxref=…&reference=… to our callback URL.
+    const qp = this.route.snapshot.queryParamMap;
+    const ref = qp.get('reference') || qp.get('trxref') || '';
+    if (/^roip_[A-Za-z0-9_-]{6,100}$/.test(ref)) this.pendingReference.set(ref);
     this.load();
   }
 
@@ -159,6 +172,7 @@ export class PublicViewPage implements OnInit {
         const inv = payload.invoice;
         const label = inv.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice';
         this.title.setTitle(`${label} ${inv.invoiceNumber} — ${payload.business.businessName || 'Receipts.online'}`);
+        this.maybeVerifyPendingPayment();
       },
       error: (err) => {
         if (this.slowTimer) clearTimeout(this.slowTimer);
@@ -175,6 +189,100 @@ export class PublicViewPage implements OnInit {
 
   money(minor: number): string {
     return formatMoney(minor, this.currencyCode());
+  }
+
+  /* ------------------- Online payments (Paystack) ------------------- */
+
+  private maybeVerifyPendingPayment(): void {
+    const ref = this.pendingReference();
+    if (!ref || this.verifyTried) return;
+    this.verifyTried = true;
+    this.verifyOnlinePayment(ref);
+  }
+
+  /** Confirm a checkout reference with the server (which re-verifies it with Paystack and updates the receipt). */
+  verifyOnlinePayment(reference: string): void {
+    if (this.verifyingPayment()) return;
+    this.paymentError.set('');
+    this.verifyingPayment.set(true);
+    this.invoiceService.verifyOnlinePayment(this.slug, reference).subscribe({
+      next: (res) => {
+        this.verifyingPayment.set(false);
+        this.loading.set(false);
+        this.goneState.set(null);
+        this.payload.set({ invoice: res.invoice, business: res.business });
+        const inv = res.invoice;
+        const label = inv.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice';
+        this.title.setTitle(`${label} ${inv.invoiceNumber} — ${res.business.businessName || 'Receipts.online'}`);
+        const credited = res.payment.creditedMinor ?? res.payment.amountMinor;
+        let note = '';
+        if (res.payment.alreadyPaid && !res.payment.alreadyProcessed) {
+          note = 'This invoice was already fully paid — if you were charged again, please contact the business for a refund.';
+        } else if (res.payment.alreadyProcessed) {
+          note = 'This payment was already confirmed — your receipt is up to date.';
+        }
+        this.paymentSuccess.set({
+          amountMinor: res.payment.alreadyProcessed ? 0 : credited,
+          status: inv.status,
+          note,
+        });
+        this.pendingReference.set('');
+        this.clearPaymentQueryParams();
+        try {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch {
+          /* ignore */
+        }
+      },
+      error: (err) => {
+        this.verifyingPayment.set(false);
+        this.loading.set(false);
+        const info = extractApiError(err);
+        this.paymentError.set(info.message || 'We could not confirm this payment yet. Please try again.');
+        if (info.code === 'LINK_UNAVAILABLE' || info.status === 404) {
+          this.goneState.set(info.code === 'LINK_UNAVAILABLE' ? 'gone' : 'not_found');
+          this.goneMessage.set(info.message);
+          this.payload.set(null);
+        }
+      },
+    });
+  }
+
+  retryVerify(): void {
+    const ref = this.pendingReference();
+    if (ref) this.verifyOnlinePayment(ref);
+  }
+
+  /** Start a Paystack checkout for the outstanding balance; the browser is redirected to Paystack. */
+  payOnline(): void {
+    const inv = this.invoice();
+    if (!inv || this.paying()) return;
+    this.paymentError.set('');
+    this.paying.set(true);
+    this.invoiceService.startOnlinePayment(this.slug).subscribe({
+      next: ({ authorizationUrl }) => {
+        window.location.href = authorizationUrl;
+      },
+      error: (err) => {
+        this.paying.set(false);
+        const info = extractApiError(err);
+        this.paymentError.set(info.message || 'We could not start the online payment. Please try again.');
+        if (info.code === 'INVOICE_ALREADY_PAID' || info.code === 'ONLINE_PAYMENT_UNAVAILABLE') {
+          this.load();
+        }
+      },
+    });
+  }
+
+  private clearPaymentQueryParams(): void {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('reference');
+      url.searchParams.delete('trxref');
+      window.history.replaceState({}, '', url.pathname + url.search);
+    } catch {
+      /* ignore */
+    }
   }
 
   async copyAccount(): Promise<void> {

@@ -9,6 +9,7 @@ import {
   InvoiceListResponse,
   PaymentMethod,
   PublicInvoicePayload,
+  PublicPaymentResult,
   Stats,
 } from './models';
 
@@ -52,6 +53,11 @@ export class InvoiceService {
     let params = new HttpParams();
     if (month) params = params.set('month', month);
     return this.http.get<Stats>(`${API_BASE}/invoices/stats`, { params });
+  }
+
+  /** Business plan: download all invoices and payments as a CSV file. */
+  exportCsv(): Observable<Blob> {
+    return this.http.get(`${API_BASE}/invoices/export.csv`, { responseType: 'blob' });
   }
 
   /** Typo-tolerant search suggestions ("Did you mean …?") for an empty search result. */
@@ -121,6 +127,21 @@ export class InvoiceService {
 
   getPublic(slug: string): Observable<PublicInvoicePayload> {
     return this.http.get<PublicInvoicePayload>(`${API_BASE}/public/invoices/${encodeURIComponent(slug)}`);
+  }
+
+  /** Start an online (Paystack) payment for the outstanding balance on a public invoice link. */
+  startOnlinePayment(slug: string): Observable<{ authorizationUrl: string; reference: string; amountMinor: number; feeBps: number; currency: string }> {
+    return this.http.post<{ authorizationUrl: string; reference: string; amountMinor: number; feeBps: number; currency: string }>(
+      `${API_BASE}/public/invoices/${encodeURIComponent(slug)}/pay`,
+      {}
+    );
+  }
+
+  /** Confirm an online payment after returning from Paystack checkout; returns the fresh receipt payload. */
+  verifyOnlinePayment(slug: string, reference: string): Observable<PublicInvoicePayload & { payment: PublicPaymentResult }> {
+    return this.http.get<PublicInvoicePayload & { payment: PublicPaymentResult }>(
+      `${API_BASE}/public/invoices/${encodeURIComponent(slug)}/payments/verify/${encodeURIComponent(reference)}`
+    );
   }
 
   claimPayment(slug: string): Observable<{ claimed: boolean }> {

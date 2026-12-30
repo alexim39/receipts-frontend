@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { AttributionService } from '../../core/attribution.service';
 import { ToastService } from '../../core/toast.service';
 import { extractApiError, focusFirstInvalid } from '../../core/http.utils';
 import { normalizePhone } from '../../core/phone.utils';
@@ -21,6 +22,7 @@ type OtpPurpose = 'verify' | 'login' | 'reset';
 })
 export class AuthPage {
   readonly auth = inject(AuthService);
+  private attribution = inject(AttributionService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
@@ -233,6 +235,7 @@ export class AuthPage {
         phone,
         password: this.regPassword(),
         email: this.regEmail().trim() || undefined,
+        attribution: this.attribution.payload() || undefined,
       })
       .subscribe({
         next: (res) => {

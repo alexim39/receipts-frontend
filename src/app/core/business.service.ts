@@ -3,7 +3,7 @@ import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API_BASE } from './config';
 import { AuthService } from './auth.service';
-import { Business, SignatureConfig, User } from './models';
+import { BankOption, Business, PaymentAccountSummary, SignatureConfig, User } from './models';
 
 export interface BusinessPayload {
   businessName: string;
@@ -20,6 +20,8 @@ export interface BusinessPayload {
   savedCustomers?: Business['savedCustomers'];
   onboardingCompleted?: boolean;
   signatureConfig?: Partial<SignatureConfig>;
+  automatedReminders?: boolean;
+  onlinePaymentsEnabled?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -65,5 +67,23 @@ export class BusinessService {
     return this.http.delete<{ business: Business }>(`${API_BASE}/business/media/${kind}`).pipe(
       tap(({ business }) => this.auth.setBusiness(business))
     );
+  }
+
+  /* ---------------- Online payments: payout account ---------------- */
+
+  getPaymentAccount(): Observable<PaymentAccountSummary> {
+    return this.http.get<PaymentAccountSummary>(`${API_BASE}/business/payment-account`);
+  }
+
+  getPaymentBanks(): Observable<{ banks: BankOption[]; configured: boolean }> {
+    return this.http.get<{ banks: BankOption[]; configured: boolean }>(`${API_BASE}/business/payment-account/banks`);
+  }
+
+  connectPaymentAccount(payload: { bankCode: string; accountNumber: string; bankName?: string }): Observable<PaymentAccountSummary> {
+    return this.http.put<PaymentAccountSummary>(`${API_BASE}/business/payment-account`, payload);
+  }
+
+  disconnectPaymentAccount(): Observable<PaymentAccountSummary> {
+    return this.http.delete<PaymentAccountSummary>(`${API_BASE}/business/payment-account`);
   }
 }

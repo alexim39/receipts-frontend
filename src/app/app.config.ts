@@ -1,10 +1,11 @@
-import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withNavigationErrorHandler } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth.interceptor';
+import { AttributionService } from './core/attribution.service';
 
 /**
  * After a new deployment, an already-open tab may fail to lazy-load a route chunk.
@@ -35,6 +36,11 @@ export const appConfig: ApplicationConfig = {
       withNavigationErrorHandler(handleNavigationError)
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
+    // Capture ?ref= / UTM / external referrer before the first route renders so signup attribution
+    // is ready even when a visitor lands on /?ref=<slug> and navigates straight to /auth.
+    provideAppInitializer(() => {
+      inject(AttributionService).init();
+    }),
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',

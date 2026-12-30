@@ -83,7 +83,7 @@ export interface ShareModalResult {
         <div class="share-grid">
           <button type="button" class="btn btn-outline" (click)="openSms()">
             <span aria-hidden="true">✉️</span> SMS
-            @if (!isPro()) {
+            @if (!canShareSms()) {
               <span class="badge badge-pro">PRO</span>
             }
           </button>
@@ -94,9 +94,9 @@ export interface ShareModalResult {
           <button type="button" class="btn btn-outline" (click)="copyMessage()"><span aria-hidden="true">📋</span> Copy message</button>
         </div>
 
-        @if (!isPro()) {
+        @if (!canShareSms()) {
           <p class="hint" style="margin: 0; text-align: center">
-            Free plan shares by WhatsApp, email or link. <strong>SMS sharing is on Pro.</strong>
+            Free plan shares by WhatsApp, email or link. <strong>SMS sharing is on Starter &amp; Pro.</strong>
           </p>
         }
         @if (nativeShareAvailable) {
@@ -187,7 +187,7 @@ export class ShareModalComponent {
   private toast = inject(ToastService);
   private auth = inject(AuthService);
 
-  readonly isPro = this.auth.isPro;
+  readonly canShareSms = this.auth.canShareSms;
   readonly mode = this.data.mode || 'share';
   readonly isReminder = this.mode === 'reminder';
   readonly invoice = signal<Invoice>(this.data.invoice);
@@ -232,8 +232,8 @@ export class ShareModalComponent {
   }
 
   openSms(): void {
-    if (!this.auth.isPro()) {
-      this.error.set('SMS sharing is a Pro feature. Upgrade to Pro to send by SMS — or use WhatsApp, email or Copy link.');
+    if (!this.auth.canShareSms()) {
+      this.error.set('SMS sharing is on the Starter and Pro plans. Upgrade to send by SMS — or use WhatsApp, email or Copy link.');
       return;
     }
     const phone = this.phone();
