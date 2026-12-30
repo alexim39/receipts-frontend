@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { SignatureSnapshot, TemplateConfig } from '../../core/models';
 import { defaultTemplateConfig, FOOTER_DEFAULT } from '../../core/constants';
@@ -100,6 +100,26 @@ export class InvoiceRendererComponent {
     if (!cs || !cs.displayName || cs.enabled === false) return null;
     return cs;
   });
+
+  /** URLs of images that failed to load — fall back to monogram / typed signature instead of a broken icon. */
+  private readonly failedImages = signal<ReadonlySet<string>>(new Set());
+
+  readonly showLogo = computed(() => {
+    const url = this.business().logoUrl;
+    return !!url && !this.failedImages().has(url);
+  });
+
+  readonly showStamp = computed(() => {
+    const url = this.business().stampOrSignatureUrl;
+    return !!url && !this.failedImages().has(url);
+  });
+
+  markImageFailed(url: string | null | undefined): void {
+    if (!url) return;
+    const next = new Set(this.failedImages());
+    next.add(url);
+    this.failedImages.set(next);
+  }
 
   readonly template = computed<TemplateConfig>(() => {
     const t = this.business().templateConfig || {};

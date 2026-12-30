@@ -1,7 +1,9 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { API_BASE } from './config';
 
-const SLOW_MS = 4000;
+// A single request crossing this threshold is not enough — two slow responses in a row
+// (or the browser reporting Data Saver / 2G) mark the connection as slow.
+const SLOW_MS = 6000;
 
 export type ConnectionState = 'online' | 'slow' | 'offline';
 
@@ -16,6 +18,7 @@ export class NetworkService {
   private _usingCacheAt = signal<Date | null>(null);
   private _lastLatency = signal<number | null>(null);
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private slowStreak = 0;
 
   readonly online = this._online.asReadonly();
   readonly offline = computed(() => !this._online());
@@ -43,7 +46,7 @@ export class NetworkService {
     window.addEventListener('offline', () => this._online.set(false));
     try {
       const conn = (navigator as any)?.connection;
-      if (this.saveData || /^3g$/.test(conn?.effectiveType || '')) this._slow.set(true);
+      if (this.saveData || /^(slow-2g|2g)$/.test(conn?.effectiveType || '')) this._slow.set(true);
     } catch {
       /* ignore */
     }
@@ -64,8 +67,13 @@ export class NetworkService {
 
   markLatency(ms: number): void {
     this._lastLatency.set(ms);
-    if (ms >= SLOW_MS) this._slow.set(true);
-    else if (ms < 1500 && this._slow()) this._slow.set(false);
+    if (ms >= SLOW_MS) {
+      this.slowStreak += 1;
+      if (this.slowStreak >= 2) this._slow.set(true);
+    } else if (ms < 2500) {
+      this.slowStreak = 0;
+      if (this._slow() && !this.saveData) this._slow.set(false);
+    }
   }
 
   markUsingCache(at: Date): void {

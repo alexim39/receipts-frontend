@@ -314,17 +314,16 @@
   font-style: italic;
 }
 
-/* ---------- Summary ---------- */
+/* ---------- Summary (full width — same width as the items table) ---------- */
 .summary {
   display: flex;
-  justify-content: space-between;
-  gap: 18px;
+  flex-direction: column;
+  gap: 10px;
   margin-top: 14px;
-  flex-wrap: wrap;
+  width: 100%;
 }
 .words {
-  flex: 1 1 220px;
-  min-width: 180px;
+  width: 100%;
 }
 .words p {
   margin: 3px 0 0;
@@ -334,22 +333,30 @@
   word-break: break-word;
 }
 .totals {
-  flex: 0 0 270px;
-  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
   font-size: 13px;
 }
 .totals .row {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  padding: 3px 0;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 0;
+}
+.totals .row > span:first-child {
+  color: #334155;
 }
 .totals .row.grand {
   border-top: 2px solid #0f172a;
-  margin-top: 4px;
-  padding-top: 6px;
+  margin-top: 5px;
+  padding-top: 8px;
   font-weight: 800;
   font-size: 15px;
+  color: #0f172a;
+}
+.totals .row.grand > span:first-child {
+  color: #0f172a;
 }
 .totals .row.balance {
   color: #b91c1c;
@@ -360,7 +367,7 @@
   border: 1px solid #e2e8f0;
   border-top: 4px solid var(--brand);
   border-radius: 6px;
-  padding: 10px 14px;
+  padding: 12px 16px;
 }
 .layout-modern-corporate .totals .row.grand {
   border-top-color: var(--brand);
@@ -369,14 +376,9 @@
   background: var(--brand-soft);
   border: 1px solid #cbd5e1;
   border-radius: 4px;
-  padding: 8px 12px;
-}
-.layout-thermal-pos .summary {
-  flex-direction: column;
-  gap: 8px;
+  padding: 10px 14px;
 }
 .layout-thermal-pos .totals {
-  flex-basis: auto;
   width: 100%;
   font-size: 12px;
 }
@@ -504,9 +506,6 @@
   }
   .biz-name {
     font-size: 18px;
-  }
-  .totals {
-    flex-basis: 100%;
   }
   .watermark {
     font-size: 40px;

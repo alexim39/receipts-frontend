@@ -65,6 +65,10 @@ export class DashboardPage implements OnInit {
   readonly page = signal(1);
   readonly total = signal(0);
   readonly totalPages = signal(1);
+  /** Invoices are always fetched in small pages/chunks — never the whole history at once. */
+  readonly pageSize = 20;
+  readonly hasMore = computed(() => this.items().length < this.total());
+  private listRequestId = 0;
   readonly checklistHidden = signal(this.readChecklistHidden());
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -156,21 +160,32 @@ export class DashboardPage implements OnInit {
     });
   }
 
-  loadList(): void {
+  /**
+   * Load invoices in chunks. `reset = true` fetches the first page (replaces the list);
+   * `reset = false` appends the next page ("Load more").
+   */
+  loadList(reset = true): void {
+    if (!reset && (this.listLoading() || !this.hasMore())) return;
+    const pageToLoad = reset ? 1 : this.page() + 1;
+    const requestId = ++this.listRequestId;
     this.listLoading.set(true);
-    this.listError.set(null);
-    this.suggestions.set([]);
-    const query: InvoiceListQuery = { page: this.page(), limit: 20, sort: this.sort() };
+    if (reset) {
+      this.listError.set(null);
+      this.suggestions.set([]);
+    }
+    const query: InvoiceListQuery = { page: pageToLoad, limit: this.pageSize, sort: this.sort() };
     if (this.filter() !== 'ALL') query.status = this.filter();
     if (this.search().trim()) query.q = this.search().trim();
     this.invoiceService.list(query).subscribe({
       next: (res) => {
+        if (requestId !== this.listRequestId) return; // a newer request superseded this one
         this.listLoading.set(false);
         this.loading.set(false);
-        this.items.set(res.items);
+        this.items.set(reset ? res.items : [...this.items(), ...res.items]);
         this.total.set(res.total);
         this.totalPages.set(res.totalPages);
-        if (res.items.length === 0 && query.q) {
+        this.page.set(res.page);
+        if (reset && res.items.length === 0 && query.q) {
           // No results — ask for typo-tolerant suggestions ("Did you mean …?").
           this.invoiceService.suggestions(query.q).subscribe({
             next: ({ suggestions }) => this.suggestions.set(suggestions || []),
@@ -179,11 +194,16 @@ export class DashboardPage implements OnInit {
         }
       },
       error: (err) => {
+        if (requestId !== this.listRequestId) return;
         this.listLoading.set(false);
         this.loading.set(false);
         this.listError.set(err);
       },
     });
+  }
+
+  loadMore(): void {
+    this.loadList(false);
   }
 
   pickSuggestion(value: string): void {
@@ -231,13 +251,6 @@ export class DashboardPage implements OnInit {
     this.sort.set('newest');
     this.page.set(1);
     this.loadList();
-  }
-
-  goPage(next: number): void {
-    if (next < 1 || next > this.totalPages()) return;
-    this.page.set(next);
-    this.loadList();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   dismissChecklist(): void {

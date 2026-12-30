@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -21,12 +21,12 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page page-narrow">
-      <a class="muted back" routerLink="/dashboard">← Dashboard</a>
+      <a class="muted back" routerLink="/dashboard">â† Dashboard</a>
       <h1 class="h2">Account settings</h1>
       <p class="muted">Manage your profile, security, plan and data.</p>
 
       <!-- ============ Profile ============ -->
-      <section class="card stack mb-12">
+      <section class="card stack mb-16">
         <h2 class="h3" style="margin: 0">Your profile</h2>
         <div class="form-grid">
           <div>
@@ -50,27 +50,27 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
           <span class="field-label">Phone number (login)</span>
           <div class="row wrap">
             <strong>{{ user()?.phone }}</strong>
-            <span class="badge badge-paid">Verified ✓</span>
+            <span class="badge badge-paid">Verified âœ“</span>
           </div>
         </div>
         <label class="check-row">
           <input type="checkbox" [ngModel]="user()?.largeTextMode || false" [disabled]="largeTextSaving()" (ngModelChange)="toggleLargeText($event)" />
-          <span>Large text <span class="muted">— makes everything a little easier to read</span></span>
+          <span>Large text <span class="muted">â€” makes everything a little easier to read</span></span>
         </label>
         <div>
           <button type="button" class="btn btn-primary" [disabled]="profileSaving()" (click)="saveProfile()">
-            {{ profileSaving() ? 'Saving…' : 'Save profile' }}
+            {{ profileSaving() ? 'Savingâ€¦' : 'Save profile' }}
           </button>
         </div>
       </section>
 
       <!-- ============ Digital signature ============ -->
-      <section class="card stack mb-12">
+      <section class="card stack mb-16">
         <div class="row-between wrap">
           <div class="grow">
-            <h2 class="h3" style="margin: 0">✍️ Digital signature</h2>
+            <h2 class="h3" style="margin: 0">âœï¸ Digital signature</h2>
             <p class="muted small" style="margin: 2px 0 0">
-              A professional signature is added to your invoices &amp; receipts automatically using your details —
+              A professional signature is added to your invoices &amp; receipts automatically using your details â€”
               free on every plan. Edit anything below if you like.
             </p>
           </div>
@@ -87,7 +87,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
         @if (!hasBusiness()) {
           <p class="banner banner-info small">
             Save your business profile first to use your digital signature.
-            <a routerLink="/settings/mirror">Open business setup →</a>
+            <a routerLink="/settings/mirror">Open business setup â†’</a>
           </p>
         }
 
@@ -98,13 +98,13 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
               <span class="sig-line sig-role">{{ sigPreviewRole() }}</span>
               @if (sigPreviewEmail() || sigPreviewPhone()) {
                 <span class="sig-line sig-contact">
-                  {{ sigPreviewEmail() }}@if (sigPreviewEmail() && sigPreviewPhone()) { · }{{ sigPreviewPhone() }}
+                  {{ sigPreviewEmail() }}@if (sigPreviewEmail() && sigPreviewPhone()) { Â· }{{ sigPreviewPhone() }}
                 </span>
               }
-              <span class="sig-line sig-meta">Digitally signed on 30 Dec 2026, 10:45 WAT · Ref: DS-1A2B3C4D</span>
+              <span class="sig-line sig-meta">Digitally signed on 30 Dec 2026, 10:45 WAT Â· Ref: DS-1A2B3C4D</span>
             </div>
           } @else {
-            <span class="muted small">Automatic signature is turned off — signature lines will stay blank.</span>
+            <span class="muted small">Automatic signature is turned off â€” signature lines will stay blank.</span>
           }
         </div>
 
@@ -216,13 +216,13 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
           </div>
         } @else if (!isPro()) {
           <p class="hint">
-            Want to use a handwritten stamp or signature image? That’s available on Pro —
+            Want to use a handwritten stamp or signature image? Thatâ€™s available on Pro â€”
             <a routerLink="/upgrade">upgrade</a> or upload one in <a routerLink="/settings/mirror">Receipt style</a>.
           </p>
         } @else {
           <p class="hint">
-            You’re on Pro — upload a stamp or signature image in
-            <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a> and it will appear with your signature.
+            Youâ€™re on Pro â€” upload a stamp or signature image in
+            <a routerLink="/settings/mirror">Receipt style â†’ Logo &amp; stamp</a> and it will appear with your signature.
           </p>
         }
 
@@ -232,7 +232,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
 
         <div>
           <button type="button" class="btn btn-primary" [disabled]="sigSaving() || !hasBusiness()" (click)="saveSignature()">
-            {{ sigSaving() ? 'Saving…' : 'Save signature settings' }}
+            {{ sigSaving() ? 'Savingâ€¦' : 'Save signature settings' }}
           </button>
           <p class="hint">
             Signature details are frozen on each invoice when saved, so editing them later never changes receipts you
@@ -242,7 +242,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
       </section>
 
       <!-- ============ Plan & template ============ -->
-      <section class="card mb-12">
+      <section class="card mb-16">
         <div class="row-between wrap">
           <div>
             <h2 class="h3" style="margin: 0">Plan</h2>
@@ -254,11 +254,11 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
                 }
               </p>
             } @else {
-              <p class="muted" style="margin: 4px 0 0">Free plan — up to 10 invoices or receipts each month.</p>
+              <p class="muted" style="margin: 4px 0 0">Free plan â€” up to 10 invoices or receipts each month.</p>
             }
           </div>
           <div class="row wrap">
-            <a class="btn btn-outline btn-sm" routerLink="/settings/mirror">🎨 Receipt style</a>
+            <a class="btn btn-outline btn-sm" routerLink="/settings/mirror">ðŸŽ¨ Receipt style</a>
             @if (!isPro()) {
               <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade to Pro</a>
             }
@@ -267,7 +267,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
       </section>
 
       <!-- ============ Security ============ -->
-      <section class="card stack mb-12">
+      <section class="card stack mb-16">
         <h2 class="h3" style="margin: 0">Change password</h2>
         @if (pwError()) {
           <p class="banner banner-danger" role="alert">{{ pwError() }}</p>
@@ -295,7 +295,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
         </div>
         <div>
           <button type="button" class="btn btn-outline" [disabled]="pwSaving()" (click)="changePassword()">
-            {{ pwSaving() ? 'Updating…' : 'Update password' }}
+            {{ pwSaving() ? 'Updatingâ€¦' : 'Update password' }}
           </button>
           <p class="hint">Changing your password signs out other devices but keeps you logged in here.</p>
         </div>
@@ -311,12 +311,12 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
             <div>
               <label class="field-label" for="acc-new-phone">New phone number</label>
               <input id="acc-new-phone" class="plain-input" type="tel" inputmode="tel" placeholder="e.g. 08031234567" [ngModel]="newPhone()" (ngModelChange)="newPhone.set($event)" />
-              <p class="hint">We’ll send a 6-digit code to the new number to confirm it.</p>
+              <p class="hint">Weâ€™ll send a 6-digit code to the new number to confirm it.</p>
             </div>
           </div>
           <div>
             <button type="button" class="btn btn-outline" [disabled]="phoneBusy()" (click)="requestPhoneChange()">
-              {{ phoneBusy() ? 'Sending code…' : 'Send code to new number' }}
+              {{ phoneBusy() ? 'Sending codeâ€¦' : 'Send code to new number' }}
             </button>
           </div>
         } @else {
@@ -335,7 +335,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
           </div>
           <div class="row wrap">
             <button type="button" class="btn btn-primary" [disabled]="phoneBusy()" (click)="verifyPhoneChange()">
-              {{ phoneBusy() ? 'Verifying…' : 'Verify & update number' }}
+              {{ phoneBusy() ? 'Verifyingâ€¦' : 'Verify & update number' }}
             </button>
             <button type="button" class="btn btn-ghost" (click)="cancelPhoneChange()">Cancel</button>
           </div>
@@ -343,7 +343,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
       </section>
 
       <!-- ============ Data & privacy ============ -->
-      <section class="card stack mb-12">
+      <section class="card stack mb-16">
         <h2 class="h3" style="margin: 0">Your data &amp; privacy</h2>
         <p class="muted" style="margin: 0">
           Download a copy of your account, business profile and all invoices at any time. Read our
@@ -351,7 +351,7 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
         </p>
         <div>
           <button type="button" class="btn btn-outline" [disabled]="exporting()" (click)="downloadData()">
-            ⬇️ {{ exporting() ? 'Preparing your file…' : 'Download my data' }}
+            â¬‡ï¸ {{ exporting() ? 'Preparing your fileâ€¦' : 'Download my data' }}
           </button>
         </div>
 
@@ -375,13 +375,13 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
             (ngModelChange)="deletePassword.set($event)"
           />
           <button type="button" class="btn btn-danger" [disabled]="deleting() || !deletePassword()" (click)="deleteAccount()">
-            {{ deleting() ? 'Deleting…' : 'Delete my account' }}
+            {{ deleting() ? 'Deletingâ€¦' : 'Delete my account' }}
           </button>
         </div>
       </section>
 
       @if (supportLink()) {
-        <a class="btn btn-outline btn-block mb-12" [href]="supportLink()" target="_blank" rel="noopener">💬 Need help? Chat with support on WhatsApp</a>
+        <a class="btn btn-outline btn-block mb-12" [href]="supportLink()" target="_blank" rel="noopener">ðŸ’¬ Need help? Chat with support on WhatsApp</a>
       }
       <button type="button" class="btn btn-outline btn-block" (click)="auth.logout()">Log out</button>
     </div>
@@ -459,7 +459,7 @@ export class AccountPage implements OnInit {
   readonly sigPreviewRole = computed(() => {
     const title = this.sigTitle().trim() || 'Authorised Signatory';
     const businessName = this.auth.business()?.businessName;
-    return businessName ? `${title} · ${businessName}` : title;
+    return businessName ? `${title} Â· ${businessName}` : title;
   });
   readonly sigPreviewEmail = computed(() =>
     this.sigShowEmail() ? this.sigEmail().trim() || this.auth.user()?.email || '' : ''
@@ -554,7 +554,7 @@ export class AccountPage implements OnInit {
       if (draft.style) this.sigStyle.set(draft.style);
       if (draft.imagePlacement) this.sigImagePlacement.set(draft.imagePlacement);
       this.drafts.clearAccountSigDraft();
-      this.toast.info('We restored your unsaved signature details — tap “Save signature settings” to keep them.');
+      this.toast.info('We restored your unsaved signature details â€” tap â€œSave signature settingsâ€ to keep them.');
     }
   }
 
@@ -615,7 +615,7 @@ export class AccountPage implements OnInit {
           this.drafts.clearAccountSigDraft();
           this.initSignatureForm(saved);
           this.toast.success(
-            'Digital signature saved ✓ New invoices will show it. Receipts already issued keep their original signature.'
+            'Digital signature saved âœ“ New invoices will show it. Receipts already issued keep their original signature.'
           );
         },
         error: (err) => {
@@ -635,7 +635,7 @@ export class AccountPage implements OnInit {
     this.auth.updateProfile({ fullName: this.fullName().trim(), email: this.email().trim() }).subscribe({
       next: () => {
         this.profileSaving.set(false);
-        this.toast.success('Profile updated ✓');
+        this.toast.success('Profile updated âœ“');
       },
       error: (err) => {
         this.profileSaving.set(false);
@@ -684,7 +684,7 @@ export class AccountPage implements OnInit {
         this.currentPassword.set('');
         this.newPassword.set('');
         this.confirmPassword.set('');
-        this.toast.success('Password updated ✓ Other devices were signed out.');
+        this.toast.success('Password updated âœ“ Other devices were signed out.');
       },
       error: (err) => {
         this.pwSaving.set(false);
@@ -734,7 +734,7 @@ export class AccountPage implements OnInit {
         this.newPhone.set('');
         this.phoneCode.set('');
         this.phoneDevOtp.set('');
-        this.toast.success('Phone number updated ✓');
+        this.toast.success('Phone number updated âœ“');
       },
       error: (err) => {
         this.phoneBusy.set(false);
@@ -764,7 +764,7 @@ export class AccountPage implements OnInit {
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-        this.toast.success('Your data file has been downloaded ✓');
+        this.toast.success('Your data file has been downloaded âœ“');
       },
       error: (err) => {
         this.exporting.set(false);

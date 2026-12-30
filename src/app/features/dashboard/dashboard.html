@@ -238,11 +238,11 @@
 
     @if (totalPages() > 1) {
       <div class="pager mt-16">
-        <button type="button" class="btn btn-outline btn-sm" [disabled]="page() <= 1" (click)="goPage(page() - 1)">← Prev</button>
-        <span class="muted small">Page {{ page() }} of {{ totalPages() }}</span>
-        <button type="button" class="btn btn-outline btn-sm" [disabled]="page() >= totalPages()" (click)="goPage(page() + 1)">Next →</button>
+        <button type="button" class="btn btn-outline btn-sm" [disabled]="listLoading()" (click)="loadMore()">
+          {{ listLoading() ? 'Loading next batch…' : 'Load more (' + (total() - items().length) + ' remaining)' }}
+        </button>
       </div>
     }
-    <p class="muted small text-center mt-12">Showing {{ items().length }} of {{ total() }} · swipe-free and thumb-friendly 😊</p>
+    <p class="muted small text-center mt-12">Showing {{ items().length }} of {{ total() }} · loaded in batches of {{ pageSize }} for speed</p>
   }
 </div>

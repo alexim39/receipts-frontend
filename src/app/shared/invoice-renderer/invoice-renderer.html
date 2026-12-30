@@ -11,8 +11,14 @@
 
   <header class="inv-header">
     <div class="brand-mark">
-      @if (biz.logoUrl) {
-        <img [src]="biz.logoUrl" alt="Business logo" class="logo" />
+      @if (showLogo()) {
+        <img
+          [src]="biz.logoUrl"
+          alt="Business logo"
+          class="logo"
+          crossorigin="anonymous"
+          (error)="markImageFailed(biz.logoUrl)"
+        />
       } @else {
         <div class="monogram" aria-hidden="true">{{ monogram() }}</div>
       }
@@ -181,8 +187,14 @@
           @if (signature(); as sig) {
             <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: false }" />
           } @else {
-            @if (biz.stampOrSignatureUrl) {
-              <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" />
+            @if (showStamp()) {
+              <img
+                [src]="biz.stampOrSignatureUrl"
+                alt="Stamp or signature"
+                class="stamp-img"
+                crossorigin="anonymous"
+                (error)="markImageFailed(biz.stampOrSignatureUrl)"
+              />
             } @else if (isPaid()) {
               <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
             }
@@ -202,8 +214,14 @@
           @if (signature(); as sig) {
             <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: t.layoutStyle === 'thermal-pos' }" />
           } @else {
-            @if (biz.stampOrSignatureUrl) {
-              <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" />
+            @if (showStamp()) {
+              <img
+                [src]="biz.stampOrSignatureUrl"
+                alt="Stamp or signature"
+                class="stamp-img"
+                crossorigin="anonymous"
+                (error)="markImageFailed(biz.stampOrSignatureUrl)"
+              />
             } @else if (isPaid()) {
               <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
             }
@@ -223,10 +241,17 @@
 
 <!-- ===== Reusable signature blocks (rendered inside the paper above) ===== -->
 <ng-template #ownerSigTpl let-sig let-compact="compact">
-  @if (biz.stampOrSignatureUrl && sig.imagePlacement !== 'instead') {
-    <img [src]="biz.stampOrSignatureUrl" alt="Stamp or signature" class="stamp-img" [class.stamp-compact]="compact" />
+  @if (showStamp() && sig.imagePlacement !== 'instead') {
+    <img
+      [src]="biz.stampOrSignatureUrl"
+      alt="Stamp or signature"
+      class="stamp-img"
+      [class.stamp-compact]="compact"
+      crossorigin="anonymous"
+      (error)="markImageFailed(biz.stampOrSignatureUrl)"
+    />
   }
-  @if (!(sig.imagePlacement === 'instead' && biz.stampOrSignatureUrl)) {
+  @if (!(sig.imagePlacement === 'instead' && showStamp())) {
     <div [class]="'sig-script sig-' + (sig.style || 'classic') + (compact ? ' sig-compact' : '')">{{ sig.displayName }}</div>
   }
   <div class="sig-caption" [class.sig-compact]="compact">
