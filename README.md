@@ -69,6 +69,21 @@ frontend/
 - **Print/PDF:** off-screen print host (`PrintService`) + `html2canvas-pro` + `jspdf` (A4 multi-page or single tall 80mm thermal page); print stylesheet hides everything except `#print-area`.
 - **PWA/offline:** installable manifest, Angular service worker with “New version available — Refresh” prompt, offline banner, large-text accessibility mode, mobile bottom nav, 48px tap targets.
 
+## States & resilience (every page)
+
+Shared components (`shared/`): `app-skeleton` (shape-based loading, no spinners), `app-error-state` (what / whose fault / how to fix + retry) with `describeError()` in `core/http.utils.ts`, `app-empty-state` (why + next step), `app-permission-denied` (why locked, what still works, upgrade/back), `app-success-state` (confirm → reassure → what happens next), `app-search-empty` (typo suggestions + next search), plus `ToastService.successNext()`.
+
+Core services:
+- **`NetworkService`** — real online/offline (events + `/health` ping), slow-connection detection (latency > 4 s, `navigator.connection.effectiveType`, `saveData`), cached-response timestamp, `connection` signal (`online | slow | offline`).
+- **`CacheService`** — per-user offline cache of successful GET responses (localStorage, 250 kB cap, cleared on logout/account switch).
+- **`authInterceptor`** — attaches Bearer token; single-flight refresh on `TOKEN_EXPIRED`; proactive refresh 60 s before expiry; 401 → graceful `expireSession()`; 25 s timeout (60 s for media uploads); one retry for transient GET failures; offline fallback that keeps cached content on screen.
+- **Session expiry** — `AuthService.registerBeforeSignOut()` lets the invoice editor, mirror setup and account signature form flush their work synchronously before sign-out; login page shows “Your session expired — we saved your work on this device…”, then returns to `returnUrl`. Explicit logout / switching account wipes drafts + cache (shared-device safety). Multi-tab logout is synced via the `storage` event.
+- **Slow network** — upload progress bar (logo/stamp), staged PDF progress text, public-view “still loading” hint after 6 s with retry, slow-connection banner, public-view **lite mode** (auto on Data Saver, manual via button or `?lite=1`) that skips logo/stamp/watermark.
+- **Typo-tolerant search** — dashboard empty search calls `GET /api/v1/invoices/suggestions?q=` and shows “Did you mean …?” chips; otherwise suggests searching by name, invoice number or phone.
+- **Chunk-load recovery** — after a new deploy, a failed lazy route reloads once (`withNavigationErrorHandler`).
+- **Performance** — budgets tightened (initial warn 600 kB / error 800 kB; actual ~517 kB raw / ~134 kB transfer), `preconnect`/`dns-prefetch` to `res.cloudinary.com`, service-worker `dataGroups` caching Cloudinary images, hashed assets served immutable (`index.html` and `/v/:slug` no-cache/no-store via backend).
+- **Removed dead code** — `core/number-to-words.pipe.ts`, `core/share-helpers.ts`, unused `public/logo.jpg`, unused `.spinner` CSS.
+
 ## Known notes
 
 - PDF/print output should be spot-checked on real Android/WhatsApp WebView and iOS Safari.

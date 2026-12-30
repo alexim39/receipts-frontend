@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../core/auth.service';
 import { InvoiceService, InvoiceListQuery } from '../../core/invoice.service';
+import { NetworkService } from '../../core/network.service';
 import { ToastService } from '../../core/toast.service';
 import { DraftService } from '../../core/draft.service';
 import { extractApiError } from '../../core/http.utils';
@@ -13,6 +15,9 @@ import { formatMoney } from '../../core/money.utils';
 import { Invoice, InvoiceListItem, Stats } from '../../core/models';
 import { StatusBadgeComponent } from '../../shared/status-badge/status-badge';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton';
+import { ErrorStateComponent } from '../../shared/error-state/error-state';
+import { SearchEmptyComponent } from '../../shared/search-empty/search-empty';
 import { ShareModalComponent } from '../../shared/share-modal/share-modal';
 import { RecordPaymentData, RecordPaymentResult, RecordPaymentSheetComponent } from '../../shared/record-payment-sheet/record-payment-sheet';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
@@ -24,13 +29,14 @@ type StatusFilter = 'ALL' | 'PAID' | 'UNPAID' | 'PARTIAL';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [FormsModule, RouterLink, StatusBadgeComponent, EmptyStateComponent],
+  imports: [DatePipe, FormsModule, RouterLink, StatusBadgeComponent, EmptyStateComponent, SkeletonComponent, ErrorStateComponent, SearchEmptyComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPage implements OnInit {
   readonly auth = inject(AuthService);
+  readonly network = inject(NetworkService);
   private invoiceService = inject(InvoiceService);
   private bottomSheet = inject(MatBottomSheet);
   private dialog = inject(MatDialog);
@@ -50,8 +56,9 @@ export class DashboardPage implements OnInit {
   readonly items = signal<InvoiceListItem[]>([]);
   readonly loading = signal(true);
   readonly listLoading = signal(false);
-  readonly statsError = signal('');
-  readonly listError = signal('');
+  readonly statsError = signal<unknown>(null);
+  readonly listError = signal<unknown>(null);
+  readonly suggestions = signal<string[]>([]);
   readonly filter = signal<StatusFilter>('ALL');
   readonly search = signal('');
   readonly sort = signal<'newest' | 'due'>('newest');
@@ -139,11 +146,11 @@ export class DashboardPage implements OnInit {
   }
 
   loadStats(): void {
-    this.statsError.set('');
+    this.statsError.set(null);
     this.invoiceService.stats().subscribe({
       next: (stats) => this.stats.set(stats),
       error: (err) => {
-        this.statsError.set(extractApiError(err).message);
+        this.statsError.set(err);
         this.loading.set(false);
       },
     });
@@ -151,7 +158,8 @@ export class DashboardPage implements OnInit {
 
   loadList(): void {
     this.listLoading.set(true);
-    this.listError.set('');
+    this.listError.set(null);
+    this.suggestions.set([]);
     const query: InvoiceListQuery = { page: this.page(), limit: 20, sort: this.sort() };
     if (this.filter() !== 'ALL') query.status = this.filter();
     if (this.search().trim()) query.q = this.search().trim();
@@ -162,13 +170,32 @@ export class DashboardPage implements OnInit {
         this.items.set(res.items);
         this.total.set(res.total);
         this.totalPages.set(res.totalPages);
+        if (res.items.length === 0 && query.q) {
+          // No results — ask for typo-tolerant suggestions ("Did you mean …?").
+          this.invoiceService.suggestions(query.q).subscribe({
+            next: ({ suggestions }) => this.suggestions.set(suggestions || []),
+            error: () => this.suggestions.set([]),
+          });
+        }
       },
       error: (err) => {
         this.listLoading.set(false);
         this.loading.set(false);
-        this.listError.set(extractApiError(err).message);
+        this.listError.set(err);
       },
     });
+  }
+
+  pickSuggestion(value: string): void {
+    this.search.set(value);
+    this.page.set(1);
+    this.loadList();
+  }
+
+  clearSearch(): void {
+    this.search.set('');
+    this.page.set(1);
+    this.loadList();
   }
 
   retry(): void {

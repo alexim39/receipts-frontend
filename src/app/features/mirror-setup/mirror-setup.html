@@ -15,11 +15,19 @@
       <div class="skeleton" style="height: 46px; width: 70%"></div>
     </div>
   } @else if (loadError()) {
-    <div class="card center-screen">
-      <p class="banner banner-danger">{{ loadError() }}</p>
-      <button type="button" class="btn btn-primary" (click)="load()">Retry</button>
-    </div>
+    <app-error-state [error]="loadError()" title="We couldn't load your business profile" retryLabel="Try again" (retry)="load()">
+      <a class="btn btn-outline btn-sm" routerLink="/dashboard">Back to dashboard</a>
+    </app-error-state>
   } @else {
+    @if (pendingDraft()) {
+      <div class="banner banner-warn mb-12 row wrap" role="status">
+        <span class="grow">📝 You have unsaved changes to your business profile from earlier. Continue where you left off?</span>
+        <div class="row wrap">
+          <button type="button" class="btn btn-primary btn-sm" (click)="restoreMirrorDraft()">Restore draft</button>
+          <button type="button" class="btn btn-outline btn-sm" (click)="discardMirrorDraft()">Discard</button>
+        </div>
+      </div>
+    }
     <ol class="stepper" aria-label="Setup steps">
       <li>
         <button type="button" class="step-btn" [class.active]="step() === 1" [class.done]="step() > 1" (click)="goToStep(1)">
@@ -47,7 +55,7 @@
 
     <div class="grid-2 grid-2-wide setup-grid">
       <!-- ================= FORM COLUMN ================= -->
-      <div class="form-col" [class.mobile-hidden]="mobileTab() === 'preview'">
+      <div class="form-col" #mirrorForm [class.mobile-hidden]="mobileTab() === 'preview'">
         @if (error()) {
           <p class="banner banner-danger mb-8" role="alert">{{ error() }}</p>
         }
@@ -75,8 +83,10 @@
                 <label class="field-label" for="ms-name">Business name *</label>
                 <input
                   id="ms-name"
+                  data-field="businessName"
                   class="plain-input"
                   [class.invalid]="!!fields()['businessName']"
+                  [attr.aria-invalid]="!!fields()['businessName']"
                   type="text"
                   placeholder="e.g. Chinedu & Sons Building Materials"
                   [ngModel]="businessName()"
@@ -104,7 +114,10 @@
                 <label class="field-label" for="ms-address">Business address *</label>
                 <textarea
                   id="ms-address"
+                  data-field="address"
                   class="plain-input"
+                  [class.invalid]="!!fields()['address']"
+                  [attr.aria-invalid]="!!fields()['address']"
                   rows="2"
                   placeholder="e.g. 14 Market Road, Ariaria, Aba, Abia State"
                   [ngModel]="address()"
@@ -121,7 +134,9 @@
                   <div class="row mb-8">
                     <input
                       class="plain-input grow"
+                      [attr.data-field]="'phones.' + i"
                       [class.invalid]="!!fields()['phones.' + i]"
+                      [attr.aria-invalid]="!!fields()['phones.' + i]"
                       type="tel"
                       inputmode="tel"
                       [placeholder]="i === 0 ? 'e.g. 08031234567 (main WhatsApp number)' : 'Another phone number'"
@@ -145,13 +160,19 @@
                   <label class="field-label" for="ms-email">Business email <span class="muted">(optional)</span></label>
                   <input
                     id="ms-email"
+                    data-field="email"
                     class="plain-input"
+                    [class.invalid]="!!fields()['email']"
+                    [attr.aria-invalid]="!!fields()['email']"
                     type="email"
                     inputmode="email"
                     placeholder="e.g. sales@myshop.ng"
                     [ngModel]="email()"
                     (ngModelChange)="email.set($event)"
                   />
+                  @if (fields()['email']) {
+                    <p class="error-text">{{ fields()['email'] }}</p>
+                  }
                 </div>
                 <div>
                   <label class="field-label" for="ms-rc">CAC RC Number <span class="muted">(optional)</span></label>
@@ -215,14 +236,24 @@
                       }
                     </div>
                   </div>
+                  @if (uploading() === 'logo') {
+                    <div class="mt-8" role="progressbar" [attr.aria-valuenow]="uploadProgress()" aria-valuemin="0" aria-valuemax="100" aria-label="Uploading logo">
+                      <div class="quota-bar"><div class="quota-fill" [style.width.%]="uploadProgress() || 10"></div></div>
+                      <p class="hint">{{ uploadProgress() }}% uploaded — keep this page open.</p>
+                    </div>
+                  }
                   <p class="hint">Skip this and we’ll show a neat monogram with your initials.</p>
                 } @else {
-                  <div class="banner banner-warn mt-8">
-                    <div class="grow">
-                      <strong>Custom logo is a Pro feature.</strong>
-                      <div class="small">On the free plan your receipts show a neat monogram with your business initials.</div>
-                    </div>
-                    <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade</a>
+                  <div class="mt-8">
+                    <app-permission-denied
+                      [compact]="true"
+                      icon="🏪"
+                      title="Custom logo is a Pro feature"
+                      why="Uploading your own logo is part of the Pro plan. On Free, your receipts show a neat monogram with your business initials."
+                      stillWorks="Create invoices, share them on WhatsApp, email or link, and accept payments."
+                      [upgrade]="true"
+                      [showBack]="false"
+                    />
                   </div>
                   @if (logoUrl()) {
                     <div class="row wrap mt-8">
@@ -264,14 +295,24 @@
                       }
                     </div>
                   </div>
+                  @if (uploading() === 'stamp') {
+                    <div class="mt-8" role="progressbar" [attr.aria-valuenow]="uploadProgress()" aria-valuemin="0" aria-valuemax="100" aria-label="Uploading stamp or signature">
+                      <div class="quota-bar"><div class="quota-fill" [style.width.%]="uploadProgress() || 10"></div></div>
+                      <p class="hint">{{ uploadProgress() }}% uploaded — keep this page open.</p>
+                    </div>
+                  }
                   <p class="hint">Skip this and we’ll stamp paid receipts with your business name automatically.</p>
                 } @else {
-                  <div class="banner banner-warn mt-8">
-                    <div class="grow">
-                      <strong>Custom stamp or signature is a Pro feature.</strong>
-                      <div class="small">On the free plan, paid receipts show an automatic “PAID — {{ businessName() || 'Your Business' }}” stamp.</div>
-                    </div>
-                    <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade</a>
+                  <div class="mt-8">
+                    <app-permission-denied
+                      [compact]="true"
+                      icon="✍️"
+                      title="Custom stamp or signature is a Pro feature"
+                      why="Uploading your own stamp or signature image is part of the Pro plan. On Free, paid receipts show an automatic “PAID — {{ businessName() || 'Your Business' }}” stamp and your typed digital signature."
+                      stillWorks="Automatic digital signature, invoices, sharing and payment tracking all work on Free."
+                      [upgrade]="true"
+                      [showBack]="false"
+                    />
                   </div>
                   @if (stampUrl()) {
                     <div class="row wrap mt-8">

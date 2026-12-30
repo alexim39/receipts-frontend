@@ -54,6 +54,12 @@ export class InvoiceService {
     return this.http.get<Stats>(`${API_BASE}/invoices/stats`, { params });
   }
 
+  /** Typo-tolerant search suggestions ("Did you mean …?") for an empty search result. */
+  suggestions(q: string): Observable<{ suggestions: string[] }> {
+    const params = new HttpParams().set('q', q);
+    return this.http.get<{ suggestions: string[] }>(`${API_BASE}/invoices/suggestions`, { params });
+  }
+
   saveDraft(draftKey: string, data: any): Observable<{ draftKey: string; updatedAt: string }> {
     return this.http.post<{ draftKey: string; updatedAt: string }>(`${API_BASE}/invoices/drafts`, { draftKey, data });
   }

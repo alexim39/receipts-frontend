@@ -1,8 +1,17 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpHandlerFn,
+  HttpInterceptorFn,
+  HttpRequest,
+  HttpResponse,
+} from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, throwError, timeout, timer } from 'rxjs';
 import { AuthService } from './auth.service';
+import { CacheService } from './cache.service';
+import { NetworkService } from './network.service';
 
 const AUTH_CALLS = [
   '/auth/login',
@@ -26,45 +35,138 @@ function isAppRoute(url: string): boolean {
   return ['/dashboard', '/invoices', '/settings', '/upgrade'].some((p) => clean === p || clean.startsWith(p + '/'));
 }
 
+function toHttpError(err: unknown): HttpErrorResponse {
+  if (err instanceof HttpErrorResponse) return err;
+  const name = (err as any)?.name;
+  if (name === 'TimeoutError') {
+    return new HttpErrorResponse({
+      status: 0,
+      statusText: 'Timeout',
+      error: { error: { code: 'TIMEOUT', message: 'The server took too long to respond. Please try again.' } },
+    });
+  }
+  return new HttpErrorResponse({
+    status: 0,
+    statusText: 'Network error',
+    error: { error: { code: 'NETWORK_ERROR', message: 'Check your internet connection and try again.' } },
+  });
+}
+
+function isTransient(err: HttpErrorResponse): boolean {
+  return err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504;
+}
+
+function bearerToken(req: HttpRequest<unknown>): string | null {
+  const header = req.headers.get('Authorization') || '';
+  return header.startsWith('Bearer ') ? header.slice(7) : null;
+}
+
 /**
- * Attaches the Bearer access token and transparently refreshes an expired
- * session (TOKEN_EXPIRED) with a single-flight refresh shared by all requests.
+ * HTTP pipeline for the whole app:
+ *  - attaches the Bearer access token
+ *  - silently refreshes an expired access token (single-flight) and retries the request
+ *  - graceful session expiry: flushes unsaved work, keeps drafts/cache, redirects to login
+ *  - request timeouts, one retry for transient GET failures, real latency tracking
+ *  - offline fallback: keeps cached GET content on screen when the network drops
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);
+  const network = inject(NetworkService);
+  const cache = inject(CacheService);
 
   const isApi = req.url.startsWith('/api/');
-  const authCall = isAuthCall(req.url);
-  const token = auth.accessToken;
-  const authedReq = isApi && token && !authCall ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+  if (!isApi) return next(req);
 
-  return next(authedReq).pipe(
-    catchError((err: unknown) => {
-      const httpErr = err as HttpErrorResponse;
-      const code = httpErr?.error?.error?.code;
-      if (isApi && !authCall && httpErr.status === 401 && code === 'TOKEN_EXPIRED') {
-        return auth.refreshTokens().pipe(
-          switchMap((tokens) => next(req.clone({ setHeaders: { Authorization: `Bearer ${tokens.accessToken}` } }))),
-          catchError((refreshErr) => {
-            auth.clearSession();
-            if (isAppRoute(router.url)) {
-              router.navigate(['/auth'], { queryParams: { returnUrl: router.url, mode: 'login' } });
-            }
-            return throwError(() => refreshErr);
-          })
-        );
-      }
-      // Stale/invalid session (e.g. token signed before a JWT secret change, or a deleted user):
-      // don't leave the page stuck on a 401 — clear the session and send the user to login,
-      // returning them to the same page afterwards.
-      if (isApi && !authCall && httpErr.status === 401 && code === 'UNAUTHORIZED' && token) {
-        auth.clearSession();
-        if (isAppRoute(router.url)) {
-          router.navigate(['/auth'], { queryParams: { returnUrl: router.url, mode: 'login' } });
+  const authCall = isAuthCall(req.url);
+  const isGet = req.method === 'GET';
+  const cacheable =
+    isGet &&
+    !authCall &&
+    !req.url.includes('/users/me/export') &&
+    !req.url.includes('/public/pricing') &&
+    !req.url.includes('/business/media') &&
+    !req.url.includes('/health');
+  const timeoutMs = req.url.includes('/business/media') ? 60000 : 25000;
+
+  const token = auth.accessToken;
+  const authedReq = token && !authCall ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+
+  const goToLogin = (): void => {
+    if (isAppRoute(router.url)) {
+      router.navigate(['/auth'], { queryParams: { returnUrl: router.url, mode: 'login' } });
+    }
+  };
+
+  const run = (request: HttpRequest<unknown>, attempt: number): Observable<HttpEvent<unknown>> => {
+    const startedAt = Date.now();
+    return next(request).pipe(
+      timeout({ each: timeoutMs }),
+      map((event) => {
+        if (event instanceof HttpResponse) {
+          network.markOnline();
+          network.markLatency(Date.now() - startedAt);
+          if (cacheable) {
+            cache.write(request.url, bearerToken(request), event.body);
+            network.clearCacheMark();
+          }
         }
-      }
-      return throwError(() => err);
-    })
-  );
+        return event;
+      }),
+      catchError((rawErr: unknown) => {
+        const err = toHttpError(rawErr);
+        const code = err.error?.error?.code;
+
+        // 1) Expired access token → single-flight refresh, then retry the request once.
+        if (!authCall && err.status === 401 && code === 'TOKEN_EXPIRED') {
+          return auth.refreshTokens().pipe(
+            switchMap((tokens) => run(request.clone({ setHeaders: { Authorization: `Bearer ${tokens.accessToken}` } }), attempt)),
+            catchError((refreshErr) => {
+              auth.expireSession();
+              goToLogin();
+              return throwError(() => refreshErr);
+            })
+          );
+        }
+
+        // 2) Stale/invalid session (token signed before a secret change, deleted user, revoked):
+        //    save work, keep drafts, then send the user to login with a return path.
+        if (!authCall && err.status === 401 && code === 'UNAUTHORIZED' && bearerToken(request)) {
+          auth.expireSession();
+          goToLogin();
+        }
+
+        // 3) Transient failure on a GET → retry once after a short pause (never retry writes).
+        const offlineNow = typeof navigator !== 'undefined' && !navigator.onLine;
+        if (isGet && attempt === 0 && !offlineNow && isTransient(err)) {
+          return timer(700).pipe(switchMap(() => run(request, 1)));
+        }
+
+        // 4) Network failure / timeout on a cacheable GET → keep cached content on screen.
+        if (cacheable && err.status === 0) {
+          const cached = cache.read(request.url, bearerToken(request));
+          if (cached) {
+            network.markUsingCache(cached.at);
+            return of(cached.response);
+          }
+          network.markOffline();
+        } else if (err.status === 0) {
+          network.markOffline();
+        }
+
+        return throwError(() => err);
+      })
+    );
+  };
+
+  // Offline fast path: serve cached GET content immediately without waiting for a timeout.
+  if (cacheable && typeof navigator !== 'undefined' && !navigator.onLine) {
+    const cached = cache.read(authedReq.url, token);
+    if (cached) {
+      network.markUsingCache(cached.at);
+      return of(cached.response);
+    }
+  }
+
+  return run(authedReq, 0);
 };

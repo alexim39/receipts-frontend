@@ -13,20 +13,21 @@
   </div>
 
   @if (loading()) {
-    <div class="card stack">
+    <div class="card stack" aria-busy="true">
       <div class="skeleton" style="height: 28px; width: 40%"></div>
       <div class="skeleton" style="height: 46px"></div>
       <div class="skeleton" style="height: 46px"></div>
       <div class="skeleton" style="height: 120px"></div>
     </div>
   } @else if (loadError()) {
-    <div class="card center-screen">
-      <p class="banner banner-danger">{{ loadError() }}</p>
-      <div class="row">
-        <button type="button" class="btn btn-primary" (click)="loadForEdit(editId!)">Retry</button>
-        <a class="btn btn-outline" routerLink="/dashboard">Back to dashboard</a>
-      </div>
-    </div>
+    <app-error-state
+      [error]="loadError()"
+      title="We couldn't open this invoice"
+      retryLabel="Try again"
+      (retry)="loadForEdit(editId!)"
+    >
+      <a class="btn btn-outline btn-sm" routerLink="/dashboard">Back to dashboard</a>
+    </app-error-state>
   } @else {
     @if (pendingDraft()) {
       <div class="banner banner-warn mb-12 restore-banner no-print" role="status">
@@ -44,7 +45,7 @@
 
     <div class="grid-2 editor-grid">
       <!-- ================= FORM ================= -->
-      <div class="editor-form" [class.mobile-hidden]="mobileTab() === 'preview'">
+      <div class="editor-form" #editorForm [class.mobile-hidden]="mobileTab() === 'preview'">
         <section class="card mb-12">
           <span class="field-label">What are you creating?</span>
           @if (isEdit()) {
@@ -82,8 +83,10 @@
             <label class="field-label" for="ed-cust-name">Customer name *</label>
             <input
               id="ed-cust-name"
+              data-field="customer.name"
               class="plain-input"
               [class.invalid]="!!fieldError('customer.name')"
+              [attr.aria-invalid]="!!fieldError('customer.name')"
               type="text"
               list="saved-customers"
               autocomplete="off"
@@ -105,8 +108,10 @@
               <label class="field-label" for="ed-cust-phone">WhatsApp phone <span class="muted">(optional)</span></label>
               <input
                 id="ed-cust-phone"
+                data-field="customer.phone"
                 class="plain-input"
                 [class.invalid]="!!fieldError('customer.phone')"
+                [attr.aria-invalid]="!!fieldError('customer.phone')"
                 type="tel"
                 inputmode="tel"
                 placeholder="e.g. 08023456789"
@@ -123,8 +128,10 @@
               <label class="field-label" for="ed-cust-email">Email <span class="muted">(optional)</span></label>
               <input
                 id="ed-cust-email"
+                data-field="customer.email"
                 class="plain-input"
                 [class.invalid]="!!fieldError('customer.email')"
+                [attr.aria-invalid]="!!fieldError('customer.email')"
                 type="email"
                 inputmode="email"
                 placeholder="e.g. customer@email.com"
@@ -176,14 +183,16 @@
             <p class="error-text mt-8">{{ fieldError('items') }}</p>
           }
 
-          <div class="item-list mt-8">
+          <div class="item-list mt-8" data-field="items" tabindex="-1">
             @for (item of items(); track item.key; let i = $index) {
               <div class="item-row">
                 <div class="item-top">
                   <span class="item-num" aria-hidden="true">{{ i + 1 }}</span>
                   <input
                     class="plain-input grow"
+                    [attr.data-field]="'items.' + i + '.description'"
                     [class.invalid]="!!fieldError('items.' + i + '.description')"
+                    [attr.aria-invalid]="!!fieldError('items.' + i + '.description')"
                     type="text"
                     [attr.aria-label]="'Description for item ' + (i + 1)"
                     placeholder="Item or service, e.g. Cement (50kg bag) or Haircut"
@@ -197,7 +206,9 @@
                     <button type="button" class="qty-btn" aria-label="Reduce quantity" (click)="changeQty(i, -1)">−</button>
                     <input
                       class="qty-input"
+                      [attr.data-field]="'items.' + i + '.quantity'"
                       [class.invalid]="!!fieldError('items.' + i + '.quantity')"
+                      [attr.aria-invalid]="!!fieldError('items.' + i + '.quantity')"
                       type="text"
                       inputmode="decimal"
                       [attr.aria-label]="'Quantity for item ' + (i + 1)"
@@ -210,7 +221,9 @@
                     <span class="cur" aria-hidden="true">{{ symbol() }}</span>
                     <input
                       class="plain-input price-input"
+                      [attr.data-field]="'items.' + i + '.priceInput'"
                       [class.invalid]="!!fieldError('items.' + i + '.priceInput')"
+                      [attr.aria-invalid]="!!fieldError('items.' + i + '.priceInput')"
                       type="text"
                       inputmode="decimal"
                       placeholder="Unit price"
@@ -256,8 +269,10 @@
               <label class="field-label" for="ed-discount">Discount <span class="muted">(optional, {{ symbol() }})</span></label>
               <input
                 id="ed-discount"
+                data-field="discount"
                 class="plain-input"
                 [class.invalid]="!!fieldError('discount')"
+                [attr.aria-invalid]="!!fieldError('discount')"
                 type="text"
                 inputmode="decimal"
                 placeholder="e.g. 500"
@@ -272,8 +287,10 @@
               <label class="field-label" for="ed-issue">Issue date</label>
               <input
                 id="ed-issue"
+                data-field="issueDate"
                 class="plain-input"
                 [class.invalid]="!!fieldError('issueDate')"
+                [attr.aria-invalid]="!!fieldError('issueDate')"
                 type="date"
                 [ngModel]="issueDate()"
                 (ngModelChange)="issueDate.set($event)"
@@ -293,8 +310,10 @@
             <label class="field-label" for="ed-due">Due date <span class="muted">(optional — used for payment reminders)</span></label>
             <input
               id="ed-due"
+              data-field="dueDate"
               class="plain-input"
               [class.invalid]="!!fieldError('dueDate')"
+              [attr.aria-invalid]="!!fieldError('dueDate')"
               type="date"
               [ngModel]="dueDate()"
               (ngModelChange)="dueDate.set($event)"

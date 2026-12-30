@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { Observable, finalize, shareReplay, tap, throwError } from 'rxjs';
 import { API_BASE } from './config';
 import { AuthResponse, Business, Tokens, User } from './models';
+import { CacheService } from './cache.service';
+import { DraftService } from './draft.service';
 
 interface StoredTokens {
   accessToken: string;
@@ -11,18 +13,30 @@ interface StoredTokens {
 }
 
 const TOKEN_KEY = 'ro_tokens';
+const LAST_USER_KEY = 'ro_last_user';
+const SESSION_MSG_KEY = 'ro_session_msg';
+
+function isAppRoute(url: string): boolean {
+  const clean = (url || '').split('?')[0];
+  return ['/dashboard', '/invoices', '/settings', '/upgrade'].some((p) => clean === p || clean.startsWith(p + '/'));
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
+  private cache = inject(CacheService);
+  private drafts = inject(DraftService);
 
   private _user = signal<User | null>(null);
   private _business = signal<Business | null>(null);
   private _ready = signal(false);
   private _supportWhatsapp = signal('');
+  private _sessionExpired = signal(false);
 
   private refreshInFlight$: Observable<Tokens> | null = null;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private beforeSignOutHooks = new Set<() => void>();
   private readonly readyPromise: Promise<void>;
   private resolveReady!: () => void;
 
@@ -30,6 +44,7 @@ export class AuthService {
   readonly business = this._business.asReadonly();
   readonly ready = this._ready.asReadonly();
   readonly supportWhatsapp = this._supportWhatsapp.asReadonly();
+  readonly sessionExpired = this._sessionExpired.asReadonly();
   readonly isLoggedIn = computed(() => !!this._user());
   readonly isPro = computed(() => this._user()?.plan === 'pro');
 
@@ -43,6 +58,23 @@ export class AuthService {
         document.documentElement.classList.toggle('large-text', large);
       }
     });
+    // Keep sessions in sync across browser tabs: logging out (or expiring) in one tab
+    // signs out the others; logging in in another tab restores this one.
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (event) => {
+        if (event.key !== TOKEN_KEY) return;
+        if (!event.newValue) {
+          this.stopRefreshTimer();
+          this._user.set(null);
+          this._business.set(null);
+          if (isAppRoute(this.router.url)) {
+            this.router.navigate(['/auth'], { queryParams: { mode: 'login', returnUrl: this.router.url } });
+          }
+        } else if (!this._user()) {
+          this.bootstrap();
+        }
+      });
+    }
     // Defer the session restore until after construction: the HTTP interceptor
     // injects AuthService, so calling HttpClient synchronously here would create
     // a circular DI dependency.
@@ -55,6 +87,22 @@ export class AuthService {
         this.resolveReady();
       }
     }, 0);
+  }
+
+  /** Register a callback that runs right before a session-expiry sign-out, so pages can flush unsaved work. */
+  registerBeforeSignOut(hook: () => void): () => void {
+    this.beforeSignOutHooks.add(hook);
+    return () => this.beforeSignOutHooks.delete(hook);
+  }
+
+  private runBeforeSignOut(): void {
+    for (const hook of Array.from(this.beforeSignOutHooks)) {
+      try {
+        hook();
+      } catch {
+        /* keep signing out even if a hook fails */
+      }
+    }
   }
 
   /** Resolves once the initial session restore (stored tokens -> /auth/me) has finished. */
@@ -96,12 +144,17 @@ export class AuthService {
     }
     this.http.get<{ user: User }>(`${API_BASE}/auth/me`).subscribe({
       next: ({ user }) => {
+        if (this.isDifferentUser(user.id)) this.clearPrivateData();
         this._user.set(user);
+        this.rememberUser(user.id);
         this.loadBusiness().subscribe({ error: () => {} });
+        this.scheduleProactiveRefresh();
         this._ready.set(true);
         this.resolveReady();
       },
       error: () => {
+        // When offline at startup the interceptor may serve the cached /auth/me, so a
+        // failure here means the session is genuinely invalid.
         this.clearLocal();
         this._ready.set(true);
         this.resolveReady();
@@ -111,9 +164,100 @@ export class AuthService {
 
   /** Public helper used after login/OTP/password reset responses. */
   applySession(res: AuthResponse): void {
+    if (this.isDifferentUser(res.user.id)) this.clearPrivateData();
     this.saveTokens({ accessToken: res.accessToken, refreshToken: res.refreshToken });
     this._user.set(res.user);
+    this.rememberUser(res.user.id);
+    this._sessionExpired.set(false);
+    try {
+      sessionStorage.removeItem(SESSION_MSG_KEY);
+    } catch {
+      /* ignore */
+    }
     this.loadBusiness().subscribe({ error: () => {} });
+    this.scheduleProactiveRefresh();
+  }
+
+  private isDifferentUser(newUserId: string): boolean {
+    try {
+      const last = localStorage.getItem(LAST_USER_KEY);
+      return !!last && last !== newUserId;
+    } catch {
+      return false;
+    }
+  }
+
+  private rememberUser(userId: string): void {
+    try {
+      localStorage.setItem(LAST_USER_KEY, userId);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Wipe cached API data and private drafts (explicit logout / account switch on this device). */
+  private clearPrivateData(): void {
+    this.cache.clearAll();
+    this.drafts.clearAllPrivate();
+  }
+
+  /* ------------------------- Session expiry & proactive refresh ------------------------- */
+
+  private scheduleProactiveRefresh(): void {
+    this.stopRefreshTimer();
+    const token = this.accessToken;
+    if (!token) return;
+    try {
+      const part = token.split('.')[1] || '';
+      const payload = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+      if (!payload || !payload.exp) return;
+      const msUntilExpiry = payload.exp * 1000 - Date.now();
+      const delay = Math.max(5000, msUntilExpiry - 60000);
+      this.refreshTimer = setTimeout(() => {
+        if (!this.refreshToken) return;
+        this.refreshTokens().subscribe({ error: () => {} });
+      }, delay);
+    } catch {
+      /* non-JWT token — ignore */
+    }
+  }
+
+  private stopRefreshTimer(): void {
+    if (this.refreshTimer) {
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = null;
+    }
+  }
+
+  /**
+   * Graceful session expiry (refresh failed / token revoked): flush unsaved page work
+   * first, keep drafts & cached data so the same user resumes after login, then sign out.
+   */
+  expireSession(): void {
+    this.runBeforeSignOut();
+    this.stopRefreshTimer();
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+      sessionStorage.setItem(SESSION_MSG_KEY, 'expired');
+    } catch {
+      /* ignore */
+    }
+    this._user.set(null);
+    this._business.set(null);
+    this._sessionExpired.set(true);
+  }
+
+  /** Message shown on /auth after an automatic sign-out (read once). */
+  takeSessionMessage(): 'expired' | null {
+    try {
+      if (sessionStorage.getItem(SESSION_MSG_KEY) === 'expired') {
+        sessionStorage.removeItem(SESSION_MSG_KEY);
+        return 'expired';
+      }
+    } catch {
+      /* ignore */
+    }
+    return null;
   }
 
   /* ------------------------- Auth API ------------------------- */
@@ -190,7 +334,10 @@ export class AuthService {
     if (!refreshToken) return throwError(() => new Error('No session'));
     if (!this.refreshInFlight$) {
       this.refreshInFlight$ = this.http.post<Tokens>(`${API_BASE}/auth/refresh`, { refreshToken }).pipe(
-        tap((tokens) => this.saveTokens(tokens)),
+        tap((tokens) => {
+          this.saveTokens(tokens);
+          this.scheduleProactiveRefresh();
+        }),
         finalize(() => {
           this.refreshInFlight$ = null;
         }),
@@ -205,7 +352,11 @@ export class AuthService {
     if (refreshToken) {
       this.http.post(`${API_BASE}/auth/logout`, { refreshToken }).subscribe({ error: () => {} });
     }
+    this.stopRefreshTimer();
+    // Explicit logout on a shared device: remove cached API data and drafts too.
+    this.clearPrivateData();
     this.clearLocal();
+    this._sessionExpired.set(false);
     this.router.navigate(['/']);
   }
 
@@ -237,6 +388,7 @@ export class AuthService {
 
   updateUser(user: User): void {
     this._user.set(user);
+    this.rememberUser(user.id);
   }
 
   setSupportWhatsapp(value: string): void {

@@ -1,17 +1,22 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { InvoiceService } from '../../core/invoice.service';
+import { NetworkService } from '../../core/network.service';
 import { PdfService } from '../../core/pdf.service';
 import { ToastService } from '../../core/toast.service';
-import { extractApiError } from '../../core/http.utils';
+import { ErrorCopy, describeError, extractApiError } from '../../core/http.utils';
 import { formatMoney } from '../../core/money.utils';
 import { normalizePhone } from '../../core/phone.utils';
 import { copyToClipboard, isWhatsAppBrowser, toWaMeLink } from '../../core/share.utils';
 import { randomCustomerRef } from '../../core/signature.utils';
 import { PublicBusiness, PublicInvoice, PublicInvoicePayload, SignatureSnapshot } from '../../core/models';
 import { InvoiceRendererComponent } from '../../shared/invoice-renderer/invoice-renderer';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton';
+import { ErrorStateComponent } from '../../shared/error-state/error-state';
+import { SuccessStateComponent } from '../../shared/success-state/success-state';
 import {
   CustomerSignatureDialogComponent,
   CustomerSignatureDialogData,
@@ -21,7 +26,7 @@ import {
 @Component({
   selector: 'app-public-view',
   standalone: true,
-  imports: [RouterLink, InvoiceRendererComponent],
+  imports: [RouterLink, DatePipe, InvoiceRendererComponent, SkeletonComponent, ErrorStateComponent, SuccessStateComponent],
   templateUrl: './public-view.html',
   styleUrl: './public-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,27 +39,60 @@ export class PublicViewPage implements OnInit {
   private title = inject(Title);
   private meta = inject(Meta);
   private dialog = inject(MatDialog);
+  readonly network = inject(NetworkService);
 
   @ViewChild('paper') paper?: ElementRef<HTMLElement>;
 
   readonly slug = this.route.snapshot.paramMap.get('slug') || '';
 
   readonly loading = signal(true);
+  readonly slowLoad = signal(false);
   readonly goneState = signal<'gone' | 'not_found' | 'error' | null>(null);
   readonly goneMessage = signal('');
+  readonly goneError = signal<unknown>(null);
   readonly payload = signal<PublicInvoicePayload | null>(null);
   readonly claiming = signal(false);
   readonly claimedSuccess = signal(false);
   readonly copied = signal(false);
   readonly downloading = signal(false);
-  readonly downloadError = signal('');
+  readonly downloadStage = signal('');
+  readonly downloadPct = signal(0);
+  readonly downloadError = signal<ErrorCopy | null>(null);
+  /** Lite view: skips logo, stamp & watermark for slow connections / data saver. */
+  readonly lite = signal(false);
   /** Customer signature applied to this session's downloaded/printed copy only (not saved to the receipt). */
   readonly localCustomerSignature = signal<SignatureSnapshot | null>(null);
 
   readonly waBrowser = isWhatsAppBrowser();
+  private slowTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly invoice = computed<PublicInvoice | null>(() => this.payload()?.invoice || null);
   readonly business = computed<PublicBusiness | null>(() => this.payload()?.business || null);
+
+  /** Business view for rendering — in lite mode, heavy branding images/watermark are skipped. */
+  readonly displayBusiness = computed<PublicBusiness | null>(() => {
+    const biz = this.business();
+    if (!biz) return null;
+    if (!this.lite()) return biz;
+    return {
+      ...biz,
+      logoUrl: null,
+      stampOrSignatureUrl: null,
+      templateConfig: { ...biz.templateConfig, showWatermark: false },
+    };
+  });
+
+  readonly goneInfo = computed<unknown>(() => {
+    const state = this.goneState();
+    if (state === 'gone') {
+      return { status: 410, code: 'LINK_UNAVAILABLE', message: this.goneMessage() };
+    }
+    if (state === 'not_found') {
+      return { status: 404, code: 'NOT_FOUND', message: this.goneMessage() || "We couldn't find this invoice. Please check the link and try again." };
+    }
+    return this.goneError() || { status: 0, code: 'UNKNOWN', message: 'We could not load this receipt.' };
+  });
+
   readonly currencyCode = computed(() => this.invoice()?.currencyCode || 'NGN');
   readonly isPaid = computed(() => this.invoice()?.status === 'PAID');
   readonly bank = computed(() => this.business()?.templateConfig?.bankDetails || { bankName: '', accountName: '', accountNumber: '' });
@@ -93,14 +131,27 @@ export class PublicViewPage implements OnInit {
 
   ngOnInit(): void {
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    const liteParam = this.route.snapshot.queryParamMap.get('lite');
+    if (liteParam === '1' || (!liteParam && this.network.saveData)) this.lite.set(true);
     this.load();
+  }
+
+  toggleLite(): void {
+    this.lite.set(!this.lite());
   }
 
   load(): void {
     this.loading.set(true);
+    this.slowLoad.set(false);
     this.goneState.set(null);
+    this.goneError.set(null);
+    if (this.slowTimer) clearTimeout(this.slowTimer);
+    this.slowTimer = setTimeout(() => {
+      if (this.loading()) this.slowLoad.set(true);
+    }, 6000);
     this.invoiceService.getPublic(this.slug).subscribe({
       next: (payload) => {
+        if (this.slowTimer) clearTimeout(this.slowTimer);
         this.payload.set(payload);
         this.loading.set(false);
         const inv = payload.invoice;
@@ -108,12 +159,14 @@ export class PublicViewPage implements OnInit {
         this.title.setTitle(`${label} ${inv.invoiceNumber} — ${payload.business.businessName || 'Receipts.online'}`);
       },
       error: (err) => {
+        if (this.slowTimer) clearTimeout(this.slowTimer);
         this.loading.set(false);
         const info = extractApiError(err);
         if (info.code === 'LINK_UNAVAILABLE') this.goneState.set('gone');
         else if (info.status === 404) this.goneState.set('not_found');
         else this.goneState.set('error');
         this.goneMessage.set(info.message);
+        this.goneError.set(err);
       },
     });
   }
@@ -138,17 +191,37 @@ export class PublicViewPage implements OnInit {
   async downloadPdf(): Promise<void> {
     const inv = this.invoice();
     if (!inv || this.downloading()) return;
-    this.downloadError.set('');
+    this.downloadError.set(null);
     this.downloading.set(true);
+    this.downloadStage.set('Preparing PDF…');
+    this.downloadPct.set(5);
     try {
       const el = this.paper?.nativeElement;
       if (!el) throw new Error('missing');
       const layoutStyle = this.business()?.templateConfig?.layoutStyle || 'classic-booklet';
-      await this.pdf.download(el, { layoutStyle, fileName: this.pdf.fileName(this.docNumber(), inv.customer?.name || 'Customer') });
+      await this.pdf.download(
+        el,
+        { layoutStyle, fileName: this.pdf.fileName(this.docNumber(), inv.customer?.name || 'Customer') },
+        (stage, pct) => {
+          this.downloadStage.set(stage);
+          this.downloadPct.set(Math.min(100, pct));
+        }
+      );
+      this.downloadPct.set(100);
+      this.toast.success('PDF downloaded ✓ Check your Downloads folder.');
     } catch {
-      this.downloadError.set('We could not create the PDF on this device. Try “Print” and choose “Save as PDF”, or open this page in your phone browser.');
+      this.downloadError.set({
+        title: 'We could not create the PDF on this device',
+        what: 'The receipt image could not be captured — usually a low-memory browser tab or a blocked file download.',
+        fault: "It's a limitation of this phone/browser, not your receipt.",
+        fix: 'Tap “Print → Save as PDF” or open this page in your phone browser (Chrome/Safari), then download again.',
+        canRetry: true,
+        code: 'PDF_FAILED',
+        status: 0,
+      });
     } finally {
       this.downloading.set(false);
+      this.downloadStage.set('');
     }
   }
 
@@ -230,7 +303,6 @@ export class PublicViewPage implements OnInit {
         if (current) {
           this.payload.set({ ...current, invoice: { ...current.invoice, paymentClaimed: true } });
         }
-        this.toast.success('Thank you! We let the business know — they will confirm shortly.');
       },
       error: (err) => {
         this.claiming.set(false);
@@ -242,7 +314,8 @@ export class PublicViewPage implements OnInit {
           this.goneState.set(info.code === 'LINK_UNAVAILABLE' ? 'gone' : 'not_found');
           this.goneMessage.set(info.message);
         } else {
-          this.toast.error(info.message);
+          const copy = describeError(err);
+          this.toast.error(copy.fix);
         }
       },
     });

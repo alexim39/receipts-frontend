@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
-import { extractApiError } from '../../core/http.utils';
+import { extractApiError, focusFirstInvalid } from '../../core/http.utils';
 import { normalizePhone } from '../../core/phone.utils';
 import { supportWhatsAppLink } from '../../core/share.utils';
 
@@ -58,6 +58,8 @@ export class AuthPage {
   readonly supportLink = computed(() => supportWhatsAppLink(this.auth.supportWhatsapp()));
   private lastModeParam: string | null = null;
 
+  @ViewChild('authCard') authCard?: ElementRef<HTMLElement>;
+
   constructor() {
     const qp = this.route.snapshot.queryParamMap;
     const requested = qp.get('mode');
@@ -66,6 +68,22 @@ export class AuthPage {
     const ret = qp.get('returnUrl') || '';
     this.returnUrl = ret.startsWith('/') && !ret.startsWith('//') ? ret : '';
     this.destroyRef.onDestroy(() => this.stopCooldown());
+
+    // Explain why the user was sent here (session expired / login required) and reassure them.
+    const sessionMsg = this.auth.takeSessionMessage();
+    if (sessionMsg === 'expired') {
+      this.info.set('Your session expired — we saved your work on this device. Log in to continue where you left off.');
+    } else if (this.returnUrl && this.mode() === 'login') {
+      this.info.set('Please log in to continue — we’ll take you right back to where you were.');
+    }
+
+    // Validation state: jump straight to the exact field that needs fixing.
+    effect(() => {
+      const fields = this.fields();
+      if (Object.keys(fields).length && this.authCard) {
+        focusFirstInvalid(this.authCard.nativeElement, fields);
+      }
+    });
 
     // The router reuses this component when only the ?mode= query param changes
     // (e.g. tapping "Login" / "Get Started Free" in the top bar while already on /auth),
@@ -159,8 +177,12 @@ export class AuthPage {
   /* --------------------------- Login --------------------------- */
   submitLogin(): void {
     const identifier = this.identifier().trim();
-    if (!identifier || !this.password()) {
-      this.error.set('Enter your phone number (or email) and password.');
+    const fields: Record<string, string> = {};
+    if (!identifier) fields['identifier'] = 'Enter your phone number or email, e.g. 08031234567';
+    if (!this.password()) fields['password'] = 'Enter your password';
+    if (Object.keys(fields).length) {
+      this.fields.set(fields);
+      this.error.set('Please check the highlighted fields.');
       return;
     }
     this.error.set('');

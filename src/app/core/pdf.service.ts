@@ -44,10 +44,20 @@ export class PdfService {
    * - classic-booklet / modern-corporate: A4, multi-page sliced vertically
    * - thermal-pos: single tall 80mm-wide receipt page
    */
-  async download(element: HTMLElement, opts: PdfOptions): Promise<void> {
+  async download(element: HTMLElement, opts: PdfOptions, onProgress?: (stage: string, pct: number) => void): Promise<void> {
+    const notify = (stage: string, pct: number) => {
+      try {
+        onProgress?.(stage, pct);
+      } catch {
+        /* ignore */
+      }
+    };
+    notify('Preparing images…', 15);
     await this.waitForAssets(element);
+    notify('Loading PDF tools…', 35);
     const html2canvas = (await import('html2canvas-pro')).default;
     const { jsPDF } = await import('jspdf');
+    notify('Rendering receipt…', 55);
 
     const canvas = await html2canvas(element, {
       scale: 2,
@@ -56,6 +66,7 @@ export class PdfService {
       logging: false,
     } as any);
     const imgData = canvas.toDataURL('image/jpeg', 0.95);
+    notify('Saving PDF…', 85);
 
     if (opts.layoutStyle === 'thermal-pos') {
       const pageWidth = 80;

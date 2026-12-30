@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs';
 import { AuthService } from './core/auth.service';
+import { NetworkService } from './core/network.service';
 import { PlanService } from './core/plan.service';
 import { PrintService } from './core/print.service';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav';
@@ -14,13 +16,14 @@ import { InvoiceRendererComponent } from './shared/invoice-renderer/invoice-rend
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, BottomNavComponent, HelpWidgetComponent, InvoiceRendererComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BottomNavComponent, HelpWidgetComponent, InvoiceRendererComponent, DatePipe],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
   readonly auth = inject(AuthService);
+  readonly network = inject(NetworkService);
   private router = inject(Router);
   private plan = inject(PlanService);
   private snack = inject(MatSnackBar);
@@ -29,7 +32,6 @@ export class App {
   readonly print = inject(PrintService);
 
   private readonly url = signal(this.router.url);
-  readonly offline = signal(typeof navigator !== 'undefined' ? !navigator.onLine : false);
 
   readonly isPublicView = computed(() => this.url().startsWith('/v/'));
   // Logged-in pages already have Help in the top/bottom navigation, so the floating
@@ -47,16 +49,6 @@ export class App {
       )
       .subscribe((event) => this.url.set(event.urlAfterRedirects));
 
-    if (typeof window !== 'undefined') {
-      const setOnline = () => this.offline.set(!navigator.onLine);
-      window.addEventListener('online', setOnline);
-      window.addEventListener('offline', setOnline);
-      this.destroyRef.onDestroy(() => {
-        window.removeEventListener('online', setOnline);
-        window.removeEventListener('offline', setOnline);
-      });
-    }
-
     if (this.swUpdate && this.swUpdate.isEnabled) {
       this.swUpdate.versionUpdates
         .pipe(
@@ -72,5 +64,9 @@ export class App {
           ref.onAction().subscribe(() => window.location.reload());
         });
     }
+  }
+
+  retryConnection(): void {
+    this.network.ping();
   }
 }

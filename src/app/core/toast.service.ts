@@ -31,4 +31,18 @@ export class ToastService {
     });
     ref.onAction().subscribe(() => onUndo());
   }
+
+  /**
+   * Success state: confirm, reassure and offer the next step as a tappable action
+   * (e.g. "Receipt RCT-0001 is ready — share it with your customer" [Share]).
+   */
+  successNext(message: string, actionLabel: string, onAction: () => void): void {
+    const ref = this.snack.open(message, actionLabel, {
+      duration: 8000,
+      horizontalPosition: 'center',
+      verticalPosition: 'bottom',
+      panelClass: 'ro-snack-success',
+    });
+    ref.onAction().subscribe(() => onAction());
+  }
 }

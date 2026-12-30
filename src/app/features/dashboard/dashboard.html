@@ -22,6 +22,13 @@
     </div>
   </div>
 
+  @if (network.usingCacheAt(); as at) {
+    <p class="cached-note mb-12" role="status">
+      📦 You're offline — showing your dashboard as saved on this device at {{ at | date: 'h:mm a' }}. Viewing works;
+      sharing, uploading and recording payments need internet.
+    </p>
+  }
+
   @if (showChecklist()) {
     <section class="card checklist-card mb-16" aria-label="Getting started checklist">
       <div class="row-between wrap">
@@ -46,19 +53,20 @@
   }
 
   @if (statsError()) {
-    <p class="banner banner-danger mb-8" role="alert">
-      <span class="grow">{{ statsError() }}</span>
-      <button type="button" class="btn btn-outline btn-sm" (click)="retry()">Retry</button>
-    </p>
+    <div class="mb-8">
+      <app-error-state
+        [compact]="true"
+        [error]="statsError()"
+        title="We couldn't load your monthly summary"
+        retryLabel="Reload summary"
+        (retry)="retry()"
+      />
+    </div>
   }
 
   <!-- Summary cards -->
   @if (loading() && !stats()) {
-    <div class="stats-grid">
-      @for (i of [1, 2, 3, 4]; track i) {
-        <div class="card stat-card"><div class="skeleton" style="height: 14px; width: 60%"></div><div class="skeleton mt-8" style="height: 26px; width: 75%"></div></div>
-      }
-    </div>
+    <app-skeleton variant="stat" label="Loading your monthly summary" />
   } @else if (stats(); as s) {
     <div class="stats-grid">
       <div class="card stat-card">
@@ -147,31 +155,37 @@
   </div>
 
   @if (listError()) {
-    <div class="card center-screen">
-      <p class="banner banner-danger">{{ listError() }}</p>
-      <button type="button" class="btn btn-primary" (click)="loadList()">Retry</button>
+    <div class="mt-12">
+      <app-error-state [error]="listError()" title="We couldn't load your invoices" retryLabel="Reload invoices" (retry)="loadList()" />
     </div>
   } @else if (loading()) {
-    <div class="stack mt-12">
-      @for (i of [1, 2, 3]; track i) {
-        <div class="card"><div class="skeleton" style="height: 16px; width: 45%"></div><div class="skeleton mt-8" style="height: 12px; width: 30%"></div></div>
-      }
+    <div class="mt-12">
+      <app-skeleton variant="invoice-row" [items]="[1, 2, 3]" label="Loading your invoices" />
     </div>
   } @else if (items().length === 0) {
     <div class="card mt-12">
-      @if (search().trim() || filter() !== 'ALL') {
+      @if (search().trim()) {
+        <app-search-empty
+          [query]="search().trim()"
+          [suggestions]="suggestions()"
+          (pick)="pickSuggestion($event)"
+          (clear)="clearFilters()"
+        />
+      } @else if (filter() !== 'ALL') {
         <app-empty-state
-          icon="🔍"
-          title="No invoices match"
-          message="Try a different name or number, or clear the filters to see everything."
-          actionLabel="Clear filters"
+          icon="🗂️"
+          [title]="'No ' + (filter() === 'PAID' ? 'paid' : filter() === 'PARTIAL' ? 'partly paid' : 'unpaid') + ' invoices this month'"
+          [reason]="'None of the invoices you issued this month are marked as ' + (filter() === 'PAID' ? 'Paid' : filter() === 'PARTIAL' ? 'Partly paid' : 'Not paid yet') + '.'"
+          nextStep="Switch back to “All” to see everything, or record a payment to mark an invoice as paid."
+          actionLabel="Show all invoices"
           (action)="clearFilters()"
         />
       } @else {
         <app-empty-state
           icon="🧾"
           title="You haven't created any invoice yet"
-          message="Create your first invoice and share it on WhatsApp in seconds — your customers don't need an account."
+          reason="No invoice or receipt has been issued from this account yet."
+          nextStep="Create your first invoice and share it on WhatsApp in seconds — your customers don't need an account."
           actionLabel="＋ Create your first invoice"
           (action)="goNew()"
         >

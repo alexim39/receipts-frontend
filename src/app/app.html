@@ -1,6 +1,19 @@
-@if (offline()) {
+@if (network.offline()) {
   <div class="offline-banner no-print" role="status">
-    <span aria-hidden="true">📴</span> You're offline — changes are saved on this device and will sync when you reconnect.
+    <span aria-hidden="true">📴</span>
+    <span class="grow">
+      <strong>You're offline.</strong>
+      @if (network.usingCacheAt(); as at) {
+        Showing your last saved content from {{ at | date: 'h:mm a' }}.
+      }
+      Still working: viewing saved pages, editing invoices (drafts stay on this device).
+      Needs internet: sharing links, uploading images, recording payments.
+    </span>
+    <button type="button" class="offline-retry" (click)="retryConnection()">Retry</button>
+  </div>
+} @else if (network.slow()) {
+  <div class="slow-banner no-print" role="status">
+    <span aria-hidden="true">🐢</span> Slow connection — showing lighter content where possible. Things may take a little longer.
   </div>
 }
 

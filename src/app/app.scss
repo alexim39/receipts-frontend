@@ -26,12 +26,40 @@
   position: sticky;
   top: 0;
   z-index: 80;
-  background: #78350f;
+  background: #6b3a12;
   color: #ffffff;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.offline-retry {
+  flex: 0 0 auto;
+  min-height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.slow-banner {
+  position: sticky;
+  top: 0;
+  z-index: 79;
+  background: #e8e2cd;
+  color: #4c4014;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 14px;
   text-align: center;
+  border-bottom: 1px solid #d6cda6;
 }
 
 .topbar {

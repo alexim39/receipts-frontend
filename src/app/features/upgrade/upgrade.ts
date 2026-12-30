@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton';
 import { PlanService } from '../../core/plan.service';
 import { ToastService } from '../../core/toast.service';
 import { extractApiError } from '../../core/http.utils';
@@ -10,7 +11,7 @@ import { supportWhatsAppLink } from '../../core/share.utils';
 @Component({
   selector: 'app-upgrade',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, SkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page page-narrow">
@@ -19,7 +20,10 @@ import { supportWhatsAppLink } from '../../core/share.utils';
       <p class="muted">More invoices, your custom stamp and payment reminders — simple monthly pricing in Naira.</p>
 
       @if (verifying()) {
-        <p class="banner banner-info mt-12" role="status"><span class="spinner"></span> Confirming your payment…</p>
+        <p class="banner banner-info mt-12" role="status">⏳ Confirming your payment with Paystack… please keep this page open.</p>
+        <div class="mt-12" aria-busy="true">
+          <app-skeleton variant="plan-card" label="Confirming your payment" />
+        </div>
       }
       @if (error()) {
         <p class="banner banner-danger mt-12" role="alert">{{ error() }}</p>

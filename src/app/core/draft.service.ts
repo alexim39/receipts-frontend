@@ -9,6 +9,26 @@ export interface LocalDraft {
 const PREFIX = 'ro_draft_';
 const PREFILL_KEY = 'ro_prefill';
 const ACTIVE_NEW_KEY = 'ro_new_draft_key';
+const MIRROR_KEY = 'ro_mirror_draft';
+const ACCOUNT_SIG_KEY = 'ro_account_sig_draft';
+
+function readJson<T>(storage: Storage, key: string): T | null {
+  try {
+    const raw = storage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJson(storage: Storage, key: string, value: unknown): boolean {
+  try {
+    storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class DraftService {
@@ -71,6 +91,63 @@ export class DraftService {
   clearActiveNewKey(): void {
     try {
       localStorage.removeItem(ACTIVE_NEW_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Mirror setup form draft (survives session expiry / accidental navigation). */
+  readMirrorDraft(): any | null {
+    return readJson(sessionStorage, MIRROR_KEY);
+  }
+
+  writeMirrorDraft(data: any): void {
+    writeJson(sessionStorage, MIRROR_KEY, { data, updatedAt: new Date().toISOString() });
+  }
+
+  clearMirrorDraft(): void {
+    try {
+      sessionStorage.removeItem(MIRROR_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** Account → digital signature unsaved edits (restored after session expiry). */
+  readAccountSigDraft(): any | null {
+    return readJson(sessionStorage, ACCOUNT_SIG_KEY);
+  }
+
+  writeAccountSigDraft(data: any): void {
+    writeJson(sessionStorage, ACCOUNT_SIG_KEY, data);
+  }
+
+  clearAccountSigDraft(): void {
+    try {
+      sessionStorage.removeItem(ACCOUNT_SIG_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /**
+   * Remove every private draft/cache key from this device — called on explicit logout
+   * and when a different account signs in (shared-device privacy). Session-expiry keeps
+   * drafts so the same user can resume after logging back in.
+   */
+  clearAllPrivate(): void {
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith(PREFIX) || key === ACTIVE_NEW_KEY || key === PREFILL_KEY) localStorage.removeItem(key);
+      }
+    } catch {
+      /* ignore */
+    }
+    try {
+      sessionStorage.removeItem(MIRROR_KEY);
+      sessionStorage.removeItem(ACCOUNT_SIG_KEY);
+      sessionStorage.removeItem(PREFILL_KEY);
+      sessionStorage.removeItem('ro_session_msg');
     } catch {
       /* ignore */
     }

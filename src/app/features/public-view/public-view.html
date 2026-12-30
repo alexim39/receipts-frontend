@@ -1,28 +1,31 @@
 @if (loading()) {
-  <div class="public-page center-screen">
-    <div class="spinner spinner-lg" aria-hidden="true"></div>
-    <p class="muted">Opening your document…</p>
+  <div class="public-page">
+    <div class="pub-wrap" aria-busy="true">
+      <p class="muted small text-center" role="status">Opening your document…</p>
+      <app-skeleton variant="receipt-paper" label="Opening your document" />
+      @if (slowLoad()) {
+        <div class="banner banner-warn small no-print row wrap" role="status">
+          <span class="grow">Still loading — your connection seems slow. You can keep waiting, or try again.</span>
+          <button type="button" class="btn btn-outline btn-sm" (click)="load()">Try again</button>
+        </div>
+      }
+    </div>
   </div>
 } @else if (goneState()) {
   <div class="public-page">
-    <div class="pub-gone card">
-      <div class="gone-emoji" aria-hidden="true">{{ goneState() === 'gone' ? '🔗' : goneState() === 'not_found' ? '🔍' : '⚠️' }}</div>
-      <h1 class="h2">
-        {{ goneState() === 'gone' ? 'This link is no longer available' : goneState() === 'not_found' ? "We couldn't find this invoice" : 'Something went wrong' }}
-      </h1>
-      <p class="muted">
-        {{ goneState() === 'gone' ? 'The business may have stopped sharing this link or replaced it with a new one. Please contact the business for a fresh link.' : goneMessage() || 'Check the link and try again.' }}
-      </p>
-      @if (goneState() === 'error') {
-        <button type="button" class="btn btn-primary" (click)="load()">Retry</button>
-      }
+    <div class="pub-gone">
+      <app-error-state
+        [error]="goneInfo()"
+        [retryLabel]="goneState() === 'error' ? 'Try again' : ''"
+        (retry)="load()"
+      />
       <a class="btn btn-outline" routerLink="/">What is Receipts.online?</a>
     </div>
     <p class="pub-footer muted small">Powered by Receipts.online</p>
   </div>
 } @else if (payload(); as p) {
   @let inv = p.invoice;
-  @let biz = p.business;
+  @let biz = displayBusiness() || p.business;
 
   <div class="pub-top no-print">
     <img class="pub-logo" src="logo.png" alt="Receipts.online" />
@@ -30,6 +33,24 @@
   </div>
 
   <div class="pub-wrap">
+    @if (network.usingCacheAt(); as at) {
+      <p class="cached-note no-print" role="status">
+        📦 You're offline — showing this receipt as saved on this device at {{ at | date: 'h:mm a' }}.
+      </p>
+    }
+
+    @if (lite()) {
+      <div class="banner banner-info small no-print row wrap" role="status">
+        <span class="grow">⚡ Lite view is on for a faster load (logo, stamp and watermark are hidden).</span>
+        <button type="button" class="btn btn-outline btn-sm" (click)="toggleLite()">Load full receipt</button>
+      </div>
+    } @else if (network.slow() || network.saveData) {
+      <div class="banner banner-warn small no-print row wrap" role="status">
+        <span class="grow">🐢 Slow connection detected.</span>
+        <button type="button" class="btn btn-outline btn-sm" (click)="toggleLite()">Switch to lite view</button>
+      </div>
+    }
+
     @if (inv.status === 'PAID') {
       <div class="banner banner-success no-print" role="status">✅ This receipt is fully paid. Thank you!</div>
     } @else if (inv.status === 'PARTIAL') {
@@ -38,6 +59,15 @@
       </div>
     } @else {
       <div class="banner banner-info no-print" role="status">Amount due: <strong>{{ money(inv.grandTotalMinor) }}</strong></div>
+    }
+
+    @if (paymentClaimed() && !isPaid()) {
+      <app-success-state
+        class="no-print"
+        title="Payment reported ✓"
+        [message]="'We told ' + (biz.businessName || 'the business') + ' that you have sent your payment.'"
+        next="They will confirm it in their account and this receipt will show PAID. Keep this link to check the status."
+      />
     }
 
     <div id="print-area" class="pub-paper" #paper>
@@ -86,13 +116,15 @@
         📱 You're viewing inside WhatsApp. If a download or print doesn't start, tap ⋮ → <strong>Open in browser</strong>.
       </p>
     }
-    @if (downloadError()) {
-      <p class="banner banner-danger no-print" role="alert">{{ downloadError() }}</p>
+    @if (downloadError(); as derr) {
+      <app-error-state class="no-print" [compact]="true" [error]="derr" retryLabel="Try PDF again" (retry)="downloadPdf()">
+        <button type="button" class="btn btn-outline btn-sm" (click)="print()">Print → Save as PDF</button>
+      </app-error-state>
     }
 
     <div class="pub-actions no-print">
       <button type="button" class="btn btn-primary" [disabled]="downloading()" (click)="downloadPdf()">
-        <span aria-hidden="true">⬇️</span> {{ downloading() ? 'Preparing PDF…' : 'Download PDF' }}
+        <span aria-hidden="true">⬇️</span> {{ downloading() ? (downloadStage() || 'Preparing PDF…') : 'Download PDF' }}
       </button>
       <button type="button" class="btn btn-outline" (click)="print()"><span aria-hidden="true">🖨️</span> Print</button>
       <button type="button" class="btn btn-outline" (click)="openSignatureDialog()">

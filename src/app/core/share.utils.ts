@@ -1,6 +1,8 @@
-import { waDigitsSafe } from './share-helpers';
-
 export function waDigits(phone: string | null | undefined): string {
+  return String(phone || '').replace(/\D/g, '');
+}
+
+function waDigitsSafe(phone: string | null | undefined): string {
   return String(phone || '').replace(/\D/g, '');
 }
 

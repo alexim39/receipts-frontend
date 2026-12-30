@@ -1,5 +1,5 @@
 <div class="page page-auth">
-  <div class="card auth-card">
+  <div class="card auth-card" #authCard>
     <img class="auth-logo" src="logo.png" alt="Receipts.online" />
     @switch (mode()) {
       @case ('login') {
@@ -17,8 +17,10 @@
             <input
               id="login-id"
               name="identifier"
+              data-field="identifier"
               class="plain-input"
               [class.invalid]="!!fieldError('identifier')"
+              [attr.aria-invalid]="!!fieldError('identifier')"
               type="text"
               autocomplete="username"
               placeholder="e.g. 08031234567"
@@ -35,8 +37,10 @@
               <input
                 id="login-password"
                 name="password"
+                data-field="password"
                 class="plain-input"
                 [class.invalid]="!!fieldError('password')"
+                [attr.aria-invalid]="!!fieldError('password')"
                 [type]="showPassword() ? 'text' : 'password'"
                 autocomplete="current-password"
                 placeholder="Your password"
@@ -47,6 +51,9 @@
                 {{ showPassword() ? 'Hide' : 'Show' }}
               </button>
             </div>
+            @if (fieldError('password')) {
+              <p class="error-text">{{ fieldError('password') }}</p>
+            }
           </div>
           <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="busy()">
             {{ busy() ? 'Logging in…' : 'Log in' }}
@@ -74,8 +81,10 @@
             <input
               id="reg-name"
               name="fullName"
+              data-field="fullName"
               class="plain-input"
               [class.invalid]="!!fieldError('fullName')"
+              [attr.aria-invalid]="!!fieldError('fullName')"
               type="text"
               autocomplete="name"
               placeholder="e.g. Chinedu Okafor"
@@ -91,8 +100,10 @@
             <input
               id="reg-phone"
               name="phone"
+              data-field="phone"
               class="plain-input"
               [class.invalid]="!!fieldError('phone')"
+              [attr.aria-invalid]="!!fieldError('phone')"
               type="tel"
               inputmode="tel"
               autocomplete="tel"
@@ -111,8 +122,10 @@
               <input
                 id="reg-password"
                 name="password"
+                data-field="password"
                 class="plain-input"
                 [class.invalid]="!!fieldError('password')"
+                [attr.aria-invalid]="!!fieldError('password')"
                 [type]="showPassword() ? 'text' : 'password'"
                 autocomplete="new-password"
                 placeholder="At least 8 characters"
@@ -134,8 +147,10 @@
             <input
               id="reg-email"
               name="email"
+              data-field="email"
               class="plain-input"
               [class.invalid]="!!fieldError('email')"
+              [attr.aria-invalid]="!!fieldError('email')"
               type="email"
               inputmode="email"
               autocomplete="email"
@@ -174,8 +189,10 @@
             <input
               id="otp-phone"
               name="phone"
+              data-field="phone"
               class="plain-input"
               [class.invalid]="!!fieldError('phone')"
+              [attr.aria-invalid]="!!fieldError('phone')"
               type="tel"
               inputmode="tel"
               autocomplete="tel"
@@ -222,8 +239,10 @@
             <input
               id="otp-code"
               name="code"
+              data-field="code"
               class="plain-input otp-input"
               [class.invalid]="!!fieldError('code')"
+              [attr.aria-invalid]="!!fieldError('code')"
               type="tel"
               inputmode="numeric"
               maxlength="6"
@@ -265,8 +284,10 @@
             <input
               id="forgot-id"
               name="identifier"
+              data-field="identifier"
               class="plain-input"
               [class.invalid]="!!fieldError('identifier')"
+              [attr.aria-invalid]="!!fieldError('identifier')"
               type="text"
               autocomplete="username"
               placeholder="e.g. 08031234567"
@@ -299,8 +320,10 @@
               <input
                 id="reset-pw"
                 name="newPassword"
+                data-field="password"
                 class="plain-input"
                 [class.invalid]="!!fieldError('password')"
+                [attr.aria-invalid]="!!fieldError('password')"
                 [type]="showPassword() ? 'text' : 'password'"
                 autocomplete="new-password"
                 [ngModel]="newPassword()"
@@ -319,8 +342,10 @@
             <input
               id="reset-confirm"
               name="confirmPassword"
+              data-field="confirmPassword"
               class="plain-input"
               [class.invalid]="!!fieldError('confirmPassword')"
+              [attr.aria-invalid]="!!fieldError('confirmPassword')"
               [type]="showPassword() ? 'text' : 'password'"
               autocomplete="new-password"
               [ngModel]="confirmPassword()"

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API_BASE } from './config';
 import { AuthService } from './auth.service';
@@ -47,6 +47,18 @@ export class BusinessService {
 
   uploadMedia(kind: 'logo' | 'stamp', dataUrl: string): Observable<{ kind: string; url: string; size: number }> {
     return this.http.post<{ kind: string; url: string; size: number }>(`${API_BASE}/business/media`, { kind, dataUrl });
+  }
+
+  /** Same upload with real byte-level progress events (slow-network friendly). */
+  uploadMediaProgress(
+    kind: 'logo' | 'stamp',
+    dataUrl: string
+  ): Observable<HttpEvent<{ kind: string; url: string; size: number; provider?: string }>> {
+    return this.http.post<{ kind: string; url: string; size: number; provider?: string }>(
+      `${API_BASE}/business/media`,
+      { kind, dataUrl },
+      { reportProgress: true, observe: 'events' }
+    );
   }
 
   deleteMedia(kind: 'logo' | 'stamp'): Observable<{ business: Business }> {

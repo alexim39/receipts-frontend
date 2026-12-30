@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../core/auth.service';
 import { BusinessService } from '../../core/business.service';
+import { DraftService } from '../../core/draft.service';
 import { ToastService } from '../../core/toast.service';
 import { extractApiError } from '../../core/http.utils';
 import { normalizePhone } from '../../core/phone.utils';
@@ -404,12 +405,39 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
 export class AccountPage implements OnInit {
   readonly auth = inject(AuthService);
   private businessService = inject(BusinessService);
+  private drafts = inject(DraftService);
   private toast = inject(ToastService);
   private dialog = inject(MatDialog);
   private router = inject(Router);
 
   readonly user = this.auth.user;
   readonly isPro = this.auth.isPro;
+
+  constructor() {
+    this.auth.registerBeforeSignOut(() => this.persistSigDraftIfDirty());
+  }
+
+  private currentSigForm(): SignatureConfig {
+    return {
+      enabled: this.sigEnabled(),
+      displayName: this.sigName(),
+      title: this.sigTitle(),
+      email: this.sigEmail(),
+      phone: this.sigPhone(),
+      showEmail: this.sigShowEmail(),
+      showPhone: this.sigShowPhone(),
+      style: this.sigStyle(),
+      imagePlacement: this.sigImagePlacement(),
+    };
+  }
+
+  private persistSigDraftIfDirty(): void {
+    const saved = resolveSignatureConfig(this.auth.user(), this.auth.business());
+    const current = this.currentSigForm();
+    if (JSON.stringify(saved) !== JSON.stringify(current)) {
+      this.drafts.writeAccountSigDraft(current);
+    }
+  }
 
   // Digital signature settings
   readonly sigStyles = SIGNATURE_STYLES;
@@ -512,6 +540,22 @@ export class AccountPage implements OnInit {
     this.sigShowPhone.set(cfg.showPhone);
     this.sigStyle.set(cfg.style);
     this.sigImagePlacement.set(cfg.imagePlacement);
+
+    // Restore unsaved signature edits saved before a session-expiry sign-out.
+    const draft = this.drafts.readAccountSigDraft() as Partial<SignatureConfig> | null;
+    if (draft && typeof draft === 'object') {
+      if (typeof draft.enabled === 'boolean') this.sigEnabled.set(draft.enabled);
+      if (typeof draft.displayName === 'string') this.sigName.set(draft.displayName);
+      if (typeof draft.title === 'string') this.sigTitle.set(draft.title);
+      if (typeof draft.email === 'string') this.sigEmail.set(draft.email);
+      if (typeof draft.phone === 'string') this.sigPhone.set(draft.phone);
+      if (typeof draft.showEmail === 'boolean') this.sigShowEmail.set(draft.showEmail);
+      if (typeof draft.showPhone === 'boolean') this.sigShowPhone.set(draft.showPhone);
+      if (draft.style) this.sigStyle.set(draft.style);
+      if (draft.imagePlacement) this.sigImagePlacement.set(draft.imagePlacement);
+      this.drafts.clearAccountSigDraft();
+      this.toast.info('We restored your unsaved signature details — tap “Save signature settings” to keep them.');
+    }
   }
 
   saveSignature(): void {
@@ -568,8 +612,11 @@ export class AccountPage implements OnInit {
       .subscribe({
         next: ({ business: saved }) => {
           this.sigSaving.set(false);
+          this.drafts.clearAccountSigDraft();
           this.initSignatureForm(saved);
-          this.toast.success('Digital signature saved ✓ Applies to new invoices & receipts.');
+          this.toast.success(
+            'Digital signature saved ✓ New invoices will show it. Receipts already issued keep their original signature.'
+          );
         },
         error: (err) => {
           this.sigSaving.set(false);

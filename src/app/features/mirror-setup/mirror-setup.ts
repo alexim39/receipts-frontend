@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { BusinessService } from '../../core/business.service';
 import { ToastService } from '../../core/toast.service';
 import { DraftService } from '../../core/draft.service';
-import { extractApiError } from '../../core/http.utils';
+import { describeError, extractApiError, focusFirstInvalid } from '../../core/http.utils';
 import { compressImageFile } from '../../core/image-compress';
 import { normalizePhone } from '../../core/phone.utils';
 import { formatMoney, parseAmountToMinor, minorToInput } from '../../core/money.utils';
@@ -23,11 +24,13 @@ import {
 import { LayoutStyle, SavedItem } from '../../core/models';
 import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
+import { ErrorStateComponent } from '../../shared/error-state/error-state';
+import { PermissionDeniedComponent } from '../../shared/permission-denied/permission-denied';
 
 @Component({
   selector: 'app-mirror-setup',
   standalone: true,
-  imports: [FormsModule, RouterLink, InvoiceRendererComponent],
+  imports: [FormsModule, RouterLink, InvoiceRendererComponent, ErrorStateComponent, PermissionDeniedComponent],
   templateUrl: './mirror-setup.html',
   styleUrl: './mirror-setup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +41,9 @@ export class MirrorSetupPage implements OnInit {
   private toast = inject(ToastService);
   private router = inject(Router);
   private drafts = inject(DraftService);
+  private destroyRef = inject(DestroyRef);
+
+  @ViewChild('mirrorForm') mirrorForm?: ElementRef<HTMLElement>;
 
   readonly layouts = LAYOUTS;
   readonly presets = PRESETS;
@@ -48,7 +54,7 @@ export class MirrorSetupPage implements OnInit {
   readonly money = formatMoney;
 
   readonly loading = signal(true);
-  readonly loadError = signal('');
+  readonly loadError = signal<unknown>(null);
   readonly saving = signal(false);
   readonly error = signal('');
   readonly fields = signal<Record<string, string>>({});
@@ -56,6 +62,12 @@ export class MirrorSetupPage implements OnInit {
   readonly mobileTab = signal<'form' | 'preview'>('form');
   readonly previewMode = signal<'invoice' | 'public'>('invoice');
   readonly uploading = signal<'logo' | 'stamp' | null>(null);
+  readonly uploadProgress = signal(0);
+  readonly pendingDraft = signal<any | null>(null);
+  readonly restorePending = signal(false);
+  private formReady = signal(false);
+  private savedOnce = false;
+  private autosaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly businessName = signal('');
   readonly tagline = signal('');
@@ -139,13 +151,98 @@ export class MirrorSetupPage implements OnInit {
     };
   });
 
+  constructor() {
+    // Autosave the setup form on this device (sessionStorage) so session expiry or an
+    // accidental navigation never loses what the user typed.
+    effect((onCleanup) => {
+      const snap = this.formSnapshot();
+      if (!this.formReady() || this.loading() || this.restorePending() || this.savedOnce) return;
+      if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
+      this.autosaveTimer = setTimeout(() => this.drafts.writeMirrorDraft(snap), 600);
+      onCleanup(() => {
+        if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
+      });
+    });
+    this.destroyRef.onDestroy(() => {
+      if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
+    });
+  }
+
   ngOnInit(): void {
+    // Flush the form synchronously before a session-expiry sign-out.
+    this.auth.registerBeforeSignOut(() => {
+      if (this.formReady() && !this.savedOnce) this.drafts.writeMirrorDraft(this.formSnapshot());
+    });
     this.load();
+  }
+
+  private formSnapshot(): any {
+    return {
+      businessName: this.businessName(),
+      tagline: this.tagline(),
+      address: this.address(),
+      phones: [...this.phones()],
+      email: this.email(),
+      rcNumber: this.rcNumber(),
+      currencyCode: this.currencyCode(),
+      layoutStyle: this.layoutStyle(),
+      primaryColor: this.primaryColor(),
+      headerAlignment: this.headerAlignment(),
+      showBorderGrid: this.showBorderGrid(),
+      showWatermark: this.showWatermark(),
+      bankName: this.bankName(),
+      accountName: this.accountName(),
+      accountNumber: this.accountNumber(),
+      footerNote: this.footerNote(),
+      savedItems: this.savedItems().map((i) => ({ ...i })),
+    };
+  }
+
+  private applySnapshot(data: any): void {
+    if (!data || typeof data !== 'object') return;
+    if (typeof data.businessName === 'string') this.businessName.set(data.businessName);
+    if (typeof data.tagline === 'string') this.tagline.set(data.tagline);
+    if (typeof data.address === 'string') this.address.set(data.address);
+    if (Array.isArray(data.phones)) this.phones.set(data.phones.length ? [...data.phones] : ['']);
+    if (typeof data.email === 'string') this.email.set(data.email);
+    if (typeof data.rcNumber === 'string') this.rcNumber.set(data.rcNumber);
+    if (typeof data.currencyCode === 'string') this.currencyCode.set(data.currencyCode);
+    if (['classic-booklet', 'modern-corporate', 'thermal-pos'].includes(data.layoutStyle)) this.layoutStyle.set(data.layoutStyle);
+    if (typeof data.primaryColor === 'string') this.primaryColor.set(data.primaryColor);
+    if (data.headerAlignment === 'left' || data.headerAlignment === 'center') this.headerAlignment.set(data.headerAlignment);
+    if (typeof data.showBorderGrid === 'boolean') this.showBorderGrid.set(data.showBorderGrid);
+    if (typeof data.showWatermark === 'boolean') this.showWatermark.set(data.showWatermark);
+    if (typeof data.bankName === 'string') this.bankName.set(data.bankName);
+    if (typeof data.accountName === 'string') this.accountName.set(data.accountName);
+    if (typeof data.accountNumber === 'string') this.accountNumber.set(data.accountNumber);
+    if (typeof data.footerNote === 'string') this.footerNote.set(data.footerNote);
+    if (Array.isArray(data.savedItems)) {
+      this.savedItems.set(
+        data.savedItems
+          .filter((i: any) => i && typeof i.description === 'string' && Number.isInteger(i.defaultUnitPriceMinor))
+          .map((i: any) => ({ description: i.description, defaultUnitPriceMinor: i.defaultUnitPriceMinor }))
+      );
+    }
+  }
+
+  restoreMirrorDraft(): void {
+    const draft = this.pendingDraft();
+    if (!draft) return;
+    this.applySnapshot(draft);
+    this.pendingDraft.set(null);
+    this.restorePending.set(false);
+    this.toast.success('Draft restored ✓');
+  }
+
+  discardMirrorDraft(): void {
+    this.drafts.clearMirrorDraft();
+    this.pendingDraft.set(null);
+    this.restorePending.set(false);
   }
 
   load(): void {
     this.loading.set(true);
-    this.loadError.set('');
+    this.loadError.set(null);
     this.businessService.get().subscribe({
       next: ({ business }) => {
         if (business) {
@@ -171,10 +268,20 @@ export class MirrorSetupPage implements OnInit {
           this.savedItems.set([...(business.savedItems || [])]);
         }
         this.loading.set(false);
+        this.formReady.set(true);
+        const draft = this.drafts.readMirrorDraft();
+        if (draft && draft.data && typeof draft.data === 'object') {
+          const savedJson = JSON.stringify(this.formSnapshot());
+          const draftJson = JSON.stringify({ ...this.formSnapshot(), ...draft.data });
+          if (savedJson !== draftJson) {
+            this.pendingDraft.set(draft.data);
+            this.restorePending.set(true);
+          }
+        }
       },
       error: (err) => {
         this.loading.set(false);
-        this.loadError.set(extractApiError(err).message);
+        this.loadError.set(err);
       },
     });
   }
@@ -265,21 +372,34 @@ export class MirrorSetupPage implements OnInit {
         this.uploading.set(null);
         return;
       }
-      this.businessService.uploadMedia(kind, compressed.dataUrl).subscribe({
-        next: ({ url }) => {
-          this.uploading.set(null);
-          if (kind === 'logo') this.logoUrl.set(url);
-          else this.stampUrl.set(url);
-          this.toast.success(kind === 'logo' ? 'Logo added ✓' : 'Stamp or signature added ✓');
-          this.businessService.get().subscribe({ error: () => {} });
+      this.uploadProgress.set(0);
+      this.businessService.uploadMediaProgress(kind, compressed.dataUrl).subscribe({
+        next: (event) => {
+          if (event.type === HttpEventType.UploadProgress && event.total) {
+            this.uploadProgress.set(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+          } else if (event.type === HttpEventType.Response && event.body) {
+            this.uploadProgress.set(100);
+            this.uploading.set(null);
+            if (kind === 'logo') this.logoUrl.set(event.body.url);
+            else this.stampUrl.set(event.body.url);
+            this.toast.success(
+              kind === 'logo'
+                ? 'Logo added ✓ Saved on your profile — new invoices will show it.'
+                : 'Stamp or signature added ✓ Saved on your profile — new invoices will show it.'
+            );
+            this.businessService.get().subscribe({ error: () => {} });
+          }
         },
         error: (err) => {
           this.uploading.set(null);
-          this.toast.error(extractApiError(err).message);
+          this.uploadProgress.set(0);
+          const copy = describeError(err);
+          this.toast.error(copy.fix || copy.what);
         },
       });
     } catch (err) {
       this.uploading.set(null);
+      this.uploadProgress.set(0);
       this.toast.error(err instanceof Error ? err.message : 'That image could not be processed. Please try another photo.');
     }
   }
@@ -339,12 +459,18 @@ export class MirrorSetupPage implements OnInit {
       else if (!normalized.includes(n)) normalized.push(n);
     });
     const errs: Record<string, string> = { ...phoneErrors };
-    if (!this.businessName().trim()) errs['businessName'] = 'Enter your business name';
-    if (!this.address().trim()) errs['address'] = 'Enter your business address';
+    if (!this.businessName().trim()) errs['businessName'] = 'Enter your business name, e.g. Chinedu & Sons Building Materials';
+    if (!this.address().trim()) errs['address'] = 'Enter your business address, e.g. 14 Market Road, Aba';
+    const emailRaw = this.email().trim();
+    if (emailRaw && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailRaw)) {
+      errs['email'] = 'Enter a valid email address like sales@myshop.ng, or leave it blank';
+    }
     if (Object.keys(errs).length) {
       this.fields.set(errs);
       this.error.set(Object.values(errs)[0]);
       this.step.set(1);
+      // Point at the exact field that needs fixing.
+      setTimeout(() => focusFirstInvalid(this.mirrorForm?.nativeElement, errs), 80);
       return null;
     }
     this.fields.set({});
@@ -410,15 +536,20 @@ export class MirrorSetupPage implements OnInit {
     const ok = await this.saveInternal(complete);
     this.saving.set(false);
     if (!ok) return;
+    this.savedOnce = true;
+    this.drafts.clearMirrorDraft();
+    this.restorePending.set(false);
+    this.pendingDraft.set(null);
     if (complete) {
-      this.toast.success(complete && this.auth.business() ? 'Template saved — your invoice will look like this ✓' : 'Saved ✓');
+      this.toast.success('Template saved ✓ Every new invoice will use this design — it’s live now.');
       this.router.navigate(['/dashboard']);
     } else {
-      this.toast.success('Saved ✓ Your receipt style is up to date.');
+      this.toast.success('Saved ✓ Your receipt style is up to date. New invoices will use it.');
     }
   }
 
   skip(): void {
+    this.drafts.clearMirrorDraft();
     this.router.navigate(['/dashboard']);
   }
 

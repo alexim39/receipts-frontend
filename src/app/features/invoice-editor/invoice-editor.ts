@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  HostListener,
+  OnInit,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -6,7 +18,7 @@ import { AuthService } from '../../core/auth.service';
 import { DraftService } from '../../core/draft.service';
 import { InvoiceSaveBody, InvoiceService } from '../../core/invoice.service';
 import { ToastService } from '../../core/toast.service';
-import { extractApiError } from '../../core/http.utils';
+import { extractApiError, focusFirstInvalid } from '../../core/http.utils';
 import { addDays, formatDateReadable, todayWAT } from '../../core/date.utils';
 import { computeTotalsClient, formatMoney, minorToInput, parseAmountToMinor } from '../../core/money.utils';
 import { normalizePhone } from '../../core/phone.utils';
@@ -14,6 +26,7 @@ import { currencySymbol, defaultTemplateConfig } from '../../core/constants';
 import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { DocumentType, Invoice, SavedCustomer, SavedItem } from '../../core/models';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
+import { ErrorStateComponent } from '../../shared/error-state/error-state';
 import { ShareModalComponent } from '../../shared/share-modal/share-modal';
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
 import { CustomerPreviewDialogComponent } from './customer-preview-dialog';
@@ -51,7 +64,7 @@ function validDateOnly(value: string): boolean {
 @Component({
   selector: 'app-invoice-editor',
   standalone: true,
-  imports: [FormsModule, RouterLink, InvoiceRendererComponent],
+  imports: [FormsModule, RouterLink, InvoiceRendererComponent, ErrorStateComponent],
   templateUrl: './invoice-editor.html',
   styleUrl: './invoice-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,9 +82,12 @@ export class InvoiceEditorPage implements OnInit {
   readonly editId: string | null = this.route.snapshot.paramMap.get('id');
   readonly isEdit = signal(!!this.editId);
 
+  @ViewChild('editorForm') editorForm?: ElementRef<HTMLElement>;
+
   // Remote / draft state
   readonly loading = signal(false);
-  readonly loadError = signal('');
+  readonly loadError = signal<unknown>(null);
+  private unregisterSignOut: (() => void) | null = null;
   readonly saving = signal(false);
   readonly error = signal('');
   readonly fields = signal<Record<string, string>>({});
@@ -210,6 +226,7 @@ export class InvoiceEditorPage implements OnInit {
 
     this.destroyRef.onDestroy(() => {
       if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
+      this.unregisterSignOut?.();
     });
   }
 
@@ -218,8 +235,39 @@ export class InvoiceEditorPage implements OnInit {
     // so the live preview reflects the latest saved changes — even if they were updated in
     // Account settings or another tab after login.
     this.auth.loadBusiness().subscribe({ error: () => {} });
+    // Session expiry: save the work in progress on this device BEFORE signing out, so the
+    // user can continue right where they left off after logging back in.
+    this.unregisterSignOut = this.auth.registerBeforeSignOut(() => {
+      this.flushDraftLocal();
+    });
     if (this.editId) this.loadForEdit(this.editId);
     else this.initNew();
+  }
+
+  /** Save the current form to this device immediately (used on session expiry and page close). */
+  flushDraftLocal(): boolean {
+    if (this.saved || this.loading() || this.restorePending()) return true;
+    const snapshot = this.formSnapshot();
+    if (!this.isMeaningful(snapshot)) return true;
+    const key = this.isEdit() ? `edit_${this.editId}` : this.draftKey();
+    const local = this.drafts.writeLocal(key, snapshot);
+    if (!local) {
+      this.hasDraftError.set(true);
+      return false;
+    }
+    this.hasDraftError.set(false);
+    this.draftSavedAt.set(new Date());
+    this.lastPersistedJson = JSON.stringify(snapshot);
+    return true;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    this.flushDraftLocal();
+    if (this.hasDraftError()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
   }
 
   private blankItem(): EditorItem {
@@ -269,7 +317,7 @@ export class InvoiceEditorPage implements OnInit {
 
   loadForEdit(id: string): void {
     this.loading.set(true);
-    this.loadError.set('');
+    this.loadError.set(null);
     this.invoiceService.get(id).subscribe({
       next: ({ invoice }) => {
         this.applyInvoice(invoice);
@@ -285,7 +333,7 @@ export class InvoiceEditorPage implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
-        this.loadError.set(extractApiError(err).message);
+        this.loadError.set(err);
       },
     });
   }
@@ -579,6 +627,8 @@ export class InvoiceEditorPage implements OnInit {
     if (!this.validate()) {
       this.toast.error(this.error() || 'Please check the highlighted fields.');
       this.mobileTab.set('form');
+      // Point the user straight at the exact field that needs fixing.
+      setTimeout(() => focusFirstInvalid(this.editorForm?.nativeElement, this.fields()), 60);
       return;
     }
     this.saving.set(true);
@@ -612,7 +662,8 @@ export class InvoiceEditorPage implements OnInit {
         this.drafts.clearLocal(key);
         this.drafts.clearActiveNewKey();
         const number = invoice.documentType === 'RECEIPT' ? invoice.receiptNumber || invoice.invoiceNumber : invoice.invoiceNumber;
-        this.toast.success(`${number} saved — it's live ✓`);
+        // Success state: confirm, reassure, say what happens next (Share modal opens for "Save & Share").
+        this.toast.success(`${number} saved — it's live ✓ ${andShare ? 'Now send it to your customer.' : 'Customers can open the link without an account.'}`);
         this.afterSaved(invoice, andShare);
       },
       error: (err) => this.handleSaveError(err),

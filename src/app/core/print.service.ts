@@ -39,7 +39,7 @@ export class PrintService {
     return new Promise((resolve) => setTimeout(resolve, 80));
   }
 
-  async downloadPdf(doc: PrintableDoc, business: any): Promise<void> {
+  async downloadPdf(doc: PrintableDoc, business: any, onProgress?: (stage: string, pct: number) => void): Promise<void> {
     const { number, customer } = this.numberOrName(doc);
     const layoutStyle = this.layoutOf(business, doc);
     const fileName = this.pdf.fileName(number, customer);
@@ -48,7 +48,7 @@ export class PrintService {
     const el = document.getElementById('print-area');
     try {
       if (el) {
-        await this.pdf.download(el, { layoutStyle, fileName });
+        await this.pdf.download(el, { layoutStyle, fileName }, onProgress);
       }
     } finally {
       this.job.set(null);
