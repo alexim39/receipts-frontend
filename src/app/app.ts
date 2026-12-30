@@ -34,10 +34,12 @@ export class App {
   private readonly url = signal(this.router.url);
 
   readonly isPublicView = computed(() => this.url().startsWith('/v/'));
+  /** Internal receipt-only route rendered by the server-side PDF renderer — no app chrome. */
+  readonly isPrintView = computed(() => this.url().startsWith('/print/'));
   // Logged-in pages already have Help in the top/bottom navigation, so the floating
   // widget is only shown on public marketing/auth pages to avoid overlapping save bars.
-  readonly showHelpWidget = computed(() => !this.isPublicView() && !this.auth.isLoggedIn());
-  readonly showBottomNav = computed(() => this.auth.isLoggedIn() && !this.isPublicView());
+  readonly showHelpWidget = computed(() => !this.isPublicView() && !this.isPrintView() && !this.auth.isLoggedIn());
+  readonly showBottomNav = computed(() => this.auth.isLoggedIn() && !this.isPublicView() && !this.isPrintView());
 
   constructor() {
     this.plan.loadPricing();

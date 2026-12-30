@@ -154,7 +154,7 @@ export class LandingPage {
 
   get faqs(): { q: string; a: string }[] {
     return [
-      { q: 'How does the free trial work?', a: `Every new account gets full Pro access free for ${this.trialDays()} days — it starts when you create your first invoice (or tap “Start free trial”). No card is needed. When it ends you move to the Free plan and everything stays available.` },
+      { q: 'How does the free trial work?', a: `Every new account gets full Pro access free for ${this.trialDays()} days — it starts the moment you create your account. No card is needed. When it ends you move to the Free plan automatically and everything stays available.` },
       { q: 'Do my customers need an account or an app?', a: 'No. They just tap the link you send and view the receipt in their phone browser. They can download the PDF, print it or copy your account number.' },
       { q: 'What happens after 10 free invoices?', a: `On the Free plan you can create up to ${this.freeLimit()} invoices each month. When you reach the limit, your existing invoices stay available — upgrade to Starter or Pro for more, or wait until the 1st of next month.` },
       { q: 'Can I keep my current receipt design?', a: 'Yes — that is the whole point. Pro lets you add your logo, stamp or signature, choose your colour and one of 3 layouts that mirrors your paper booklet.' },

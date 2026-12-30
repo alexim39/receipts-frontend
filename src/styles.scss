@@ -671,3 +671,28 @@ textarea.plain-input {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- Server-side PDF print route (/print/invoice) ---------- */
+/*
+ * The root @media print block above hides everything except #print-area. The print route is
+ * loaded in headless Chromium by the backend PDF renderer, so keep #print-area in normal flow
+ * (reliable multi-page pagination) and remove body margins for full-bleed thermal receipts.
+ */
+@media print {
+  html.print-route,
+  html.print-route body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  html.print-route #print-area {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  html.print-route #print-area .invoice-paper {
+    box-shadow: none !important;
+  }
+}

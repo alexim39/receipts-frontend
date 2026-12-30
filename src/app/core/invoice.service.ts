@@ -60,6 +60,23 @@ export class InvoiceService {
     return this.http.get(`${API_BASE}/invoices/export.csv`, { responseType: 'blob' });
   }
 
+  /** Owner PDF: rendered server-side with headless Chromium (falls back to on-device PDF in the UI on error). */
+  downloadInvoicePdf(id: string): Observable<Blob> {
+    return this.http.post(`${API_BASE}/invoices/${encodeURIComponent(id)}/pdf`, {}, { responseType: 'blob' });
+  }
+
+  /**
+   * Public receipt PDF: rendered server-side with headless Chromium.
+   * `customerSignature` (when provided) is applied to this download only and never stored.
+   */
+  downloadPublicInvoicePdf(
+    slug: string,
+    customerSignature?: { displayName: string; email?: string; phone?: string; style?: string }
+  ): Observable<Blob> {
+    const body = customerSignature ? { customerSignature } : {};
+    return this.http.post(`${API_BASE}/public/invoices/${encodeURIComponent(slug)}/pdf`, body, { responseType: 'blob' });
+  }
+
   /** Typo-tolerant search suggestions ("Did you mean …?") for an empty search result. */
   suggestions(q: string): Observable<{ suggestions: string[] }> {
     const params = new HttpParams().set('q', q);

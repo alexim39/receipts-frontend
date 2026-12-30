@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { firstValueFrom } from 'rxjs';
 import { InvoiceService } from '../../core/invoice.service';
 import { NetworkService } from '../../core/network.service';
 import { PdfService } from '../../core/pdf.service';
@@ -303,6 +304,33 @@ export class PublicViewPage implements OnInit {
     if (!inv || this.downloading()) return;
     this.downloadError.set(null);
     this.downloading.set(true);
+    this.downloadStage.set('Preparing your PDF…');
+    this.downloadPct.set(8);
+    const fileName = this.pdf.fileName(this.docNumber(), inv.customer?.name || 'Customer');
+
+    // 1) Server-rendered PDF (headless Chromium): selectable text, reliable on any device.
+    //    A download-only customer signature (never saved to the receipt) is sent along with the request.
+    try {
+      const localSig = !inv.customerSignature ? this.localCustomerSignature() : null;
+      const blob = await firstValueFrom(
+        this.invoiceService.downloadPublicInvoicePdf(
+          this.slug,
+          localSig
+            ? { displayName: localSig.displayName, email: localSig.email || '', phone: localSig.phone || '', style: localSig.style || 'classic' }
+            : undefined
+        )
+      );
+      this.downloadPct.set(100);
+      this.pdf.saveBlob(blob, fileName);
+      this.toast.success('PDF downloaded ✓ Check your Downloads folder.');
+      this.downloading.set(false);
+      this.downloadStage.set('');
+      return;
+    } catch {
+      /* server renderer unavailable or failed → fall back to on-device generation below */
+    }
+
+    // 2) On-device fallback (html2canvas-pro + jsPDF).
     this.downloadStage.set('Preparing PDF…');
     this.downloadPct.set(5);
     try {
@@ -311,7 +339,7 @@ export class PublicViewPage implements OnInit {
       const layoutStyle = this.business()?.templateConfig?.layoutStyle || 'classic-booklet';
       await this.pdf.download(
         el,
-        { layoutStyle, fileName: this.pdf.fileName(this.docNumber(), inv.customer?.name || 'Customer') },
+        { layoutStyle, fileName },
         (stage, pct) => {
           this.downloadStage.set(stage);
           this.downloadPct.set(Math.min(100, pct));

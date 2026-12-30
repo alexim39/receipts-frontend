@@ -95,7 +95,7 @@ const FALLBACK_TIERS: PricingTier[] = [
     <div class="page">
       <a class="muted back" routerLink="/dashboard">← Dashboard</a>
       <h1 class="h2">Plans &amp; pricing</h1>
-      <p class="muted">Start with a free 14-day Pro trial. Upgrade when you're ready — simple Naira pricing, no hidden charges.</p>
+      <p class="muted">Every new account starts with a free 14-day Pro trial — full access from day one. Upgrade when you're ready — simple Naira pricing, no hidden charges.</p>
 
       @if (verifying()) {
         <p class="banner banner-info mt-12" role="status">⏳ Confirming your payment with Paystack… please keep this page open.</p>
@@ -208,9 +208,10 @@ const FALLBACK_TIERS: PricingTier[] = [
         <details open>
           <summary>How does the 14-day Pro trial work?</summary>
           <p class="muted">
-            Every new account gets full Pro access for 14 days — it starts when you create your first invoice (or when you tap
-            “Start free trial”). You get unlimited invoices, your own logo &amp; stamp, SMS sharing, automatic reminders and no
-            footer. When the trial ends you move to Free automatically — all your invoices, links and data stay available.
+            Every new account gets full Pro access for 14 days from the moment you sign up — no card needed. You get
+            unlimited invoices, your own logo &amp; stamp, SMS sharing, automatic reminders and no footer. When the trial
+            ends you move to Free automatically unless you choose a paid plan — all your invoices, links and data stay
+            available.
           </p>
         </details>
         <details>

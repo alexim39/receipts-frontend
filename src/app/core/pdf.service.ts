@@ -7,6 +7,20 @@ export interface PdfOptions {
 
 @Injectable({ providedIn: 'root' })
 export class PdfService {
+  /** Trigger a browser download for a PDF blob (e.g. the server-rendered PDF). */
+  saveBlob(blob: Blob, fileName: string): void {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || 'invoice.pdf';
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
   /** Build a meaningful, filesystem-safe filename like INV-0001-Adeola-Furniture-Stores.pdf */
   fileName(invoiceNumber: string, customerName: string): string {
     const num = String(invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9-]/g, '') || 'invoice';

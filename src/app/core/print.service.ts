@@ -1,5 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { PdfService } from './pdf.service';
+import { InvoiceService } from './invoice.service';
 import { Invoice, PublicInvoice, PublicBusiness, BusinessSnapshot } from './models';
 
 export interface PrintJob {
@@ -16,10 +18,15 @@ type PrintableDoc = Invoice | PublicInvoice;
  * Central off-screen print host (rendered by AppComponent) used for PDF download
  * and printing from the dashboard / dialogs. The public view page prints its own
  * in-flow #print-area.
+ *
+ * PDF downloads try the server-rendered PDF first (headless Chromium → selectable text,
+ * reliable pagination on any device) and silently fall back to on-device capture
+ * (html2canvas-pro + jsPDF) when the server renderer is unavailable.
  */
 @Injectable({ providedIn: 'root' })
 export class PrintService {
   private pdf = inject(PdfService);
+  private invoiceService = inject(InvoiceService);
   readonly job = signal<PrintJob | null>(null);
 
   private layoutOf(business: any, doc: any): string {
@@ -43,6 +50,22 @@ export class PrintService {
     const { number, customer } = this.numberOrName(doc);
     const layoutStyle = this.layoutOf(business, doc);
     const fileName = this.pdf.fileName(number, customer);
+
+    // 1) Server-rendered PDF (owner invoices have an id).
+    const id = (doc as any)?.id;
+    if (id) {
+      try {
+        onProgress?.('Preparing PDF…', 15);
+        const blob = await firstValueFrom(this.invoiceService.downloadInvoicePdf(String(id)));
+        onProgress?.('Saving PDF…', 90);
+        this.pdf.saveBlob(blob, fileName);
+        return;
+      } catch {
+        /* fall back to on-device capture below */
+      }
+    }
+
+    // 2) On-device fallback: capture the off-screen rendered receipt.
     this.job.set({ doc, business, layoutStyle, fileName, print: false });
     await this.waitFrames();
     const el = document.getElementById('print-area');

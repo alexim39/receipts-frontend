@@ -38,7 +38,7 @@ export class PlanService {
     );
   }
 
-  /** Start the one-time 14-day Pro trial (also starts automatically on the first finalized invoice). */
+  /** Start the one-time 14-day Pro trial (new accounts get it automatically at sign-up; kept for legacy accounts). */
   startTrial(): Observable<{ started: boolean; user: User }> {
     return this.http.post<{ started: boolean; user: User }>(`${API_BASE}/payments/trial`, {}).pipe(
       tap(({ user }) => this.auth.updateUser(user))

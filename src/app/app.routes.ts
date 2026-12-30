@@ -38,6 +38,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/public-view/public-view').then((m) => m.PublicViewPage),
   },
   {
+    // Internal print route used by the backend's server-side PDF renderer (token-gated).
+    path: 'print/invoice',
+    title: 'Print invoice',
+    loadComponent: () => import('./features/print/print-invoice').then((m) => m.PrintInvoicePage),
+  },
+  {
     path: 'settings/mirror',
     title: 'Receipt style & business profile — Receipts.online',
     canActivate: [authGuard],
