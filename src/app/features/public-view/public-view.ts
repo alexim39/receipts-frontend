@@ -11,7 +11,8 @@ import { ToastService } from '../../core/toast.service';
 import { ErrorCopy, describeError, extractApiError } from '../../core/http.utils';
 import { formatMoney } from '../../core/money.utils';
 import { normalizePhone } from '../../core/phone.utils';
-import { copyToClipboard, isWhatsAppBrowser, toWaMeLink } from '../../core/share.utils';
+import { copyToClipboard, isWhatsAppBrowser, toWaMeLink, whatsappShareLink } from '../../core/share.utils';
+import { appLink } from '../../shared/share-modal/share-messages';
 import { randomCustomerRef } from '../../core/signature.utils';
 import { InvoiceStatus, PublicBusiness, PublicInvoice, PublicInvoicePayload, SignatureSnapshot } from '../../core/models';
 import { InvoiceRendererComponent } from '../../shared/invoice-renderer/invoice-renderer';
@@ -284,6 +285,32 @@ export class PublicViewPage implements OnInit {
     } catch {
       /* ignore */
     }
+  }
+
+  /** Let the customer forward the receipt: native share sheet where available, else WhatsApp share. */
+  async shareReceipt(): Promise<void> {
+    const p = this.payload();
+    if (!p) return;
+    const inv = p.invoice;
+    const bizName = p.business?.businessName || this.business()?.businessName || 'Receipts.online';
+    const label = inv.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice';
+    const number = this.docNumber();
+    const total = this.money(inv.grandTotalMinor);
+    const statusLine =
+      inv.status === 'PAID' ? 'Paid ✓' : inv.status === 'PARTIAL' ? `Balance due ${this.money(inv.balanceDueMinor)}` : 'Unpaid';
+    const text = `${label} ${number} from ${bizName} — ${total} · ${statusLine}`;
+    const url = appLink(this.slug);
+    const nav = navigator as any;
+    if (typeof nav?.share === 'function') {
+      try {
+        await nav.share({ title: `${label} ${number} — ${bizName}`, text, url });
+        return;
+      } catch (err: any) {
+        // User dismissed the share sheet → stop. Any other failure → fall back to WhatsApp.
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    window.open(whatsappShareLink(`${text}\n\n${url}`), '_blank', 'noopener');
   }
 
   async copyAccount(): Promise<void> {

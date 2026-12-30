@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { SITE_URL } from '../../core/seo.service';
 import { supportWhatsAppLink } from '../../core/share.utils';
+import { ShareBarComponent } from '../../shared/share-bar/share-bar';
 
 @Component({
   selector: 'app-about',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ShareBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page page-narrow about-page">
@@ -96,6 +98,15 @@ import { supportWhatsAppLink } from '../../core/share.utils';
           Privacy questions? See our <a routerLink="/privacy">Privacy Policy</a>. Using the service is governed by our
           <a routerLink="/terms">Terms of Service</a>.
         </p>
+        <div class="share-cta">
+          <app-share-bar
+            [url]="shareUrl"
+            [text]="shareText"
+            title="About Receipts.online"
+            campaign="about"
+            label="Share Receipts.online"
+          />
+        </div>
       </section>
     </div>
   `,
@@ -165,6 +176,9 @@ import { supportWhatsAppLink } from '../../core/share.utils';
       .about-feature h3 {
         margin: 0 0 4px;
       }
+      .share-cta {
+        margin-top: 6px;
+      }
       @media (max-width: 600px) {
         .about-grid {
           grid-template-columns: 1fr;
@@ -175,6 +189,9 @@ import { supportWhatsAppLink } from '../../core/share.utils';
 })
 export class AboutPage {
   private auth = inject(AuthService);
+  readonly shareUrl = `${SITE_URL}/about`;
+  readonly shareText =
+    'Receipts.online — branded digital invoices & receipts for Nigerian businesses, built by Async Solutions. Share on WhatsApp, get paid online and track payments.';
   readonly waLink = computed(() =>
     supportWhatsAppLink(this.auth.supportWhatsapp(), 'Hello Receipts.online support, I have a question about Receipts.online.')
   );

@@ -7,9 +7,16 @@ import { ToastService } from '../../core/toast.service';
 import { Invoice } from '../../core/models';
 import { formatMoney } from '../../core/money.utils';
 import { formatLocalPhone, normalizePhone } from '../../core/phone.utils';
-import { copyToClipboard, smsHref, toWaMeLink } from '../../core/share.utils';
+import { copyToClipboard, smsHref, toWaMeLink, whatsappShareLink } from '../../core/share.utils';
 import { extractApiError } from '../../core/http.utils';
-import { appLink, docNumberClient, reminderMessageClient, whatsappMessageClient } from './share-messages';
+import {
+  appLink,
+  docNumberClient,
+  docOgDescriptionClient,
+  messageWithLink,
+  reminderMessageClient,
+  whatsappMessageClient,
+} from './share-messages';
 
 export interface ShareModalData {
   invoice: Invoice;
@@ -71,6 +78,18 @@ export interface ShareModalResult {
         <span class="link-text">{{ link() }}</span>
       </div>
 
+      <div class="wa-preview" aria-label="How the link preview looks on WhatsApp">
+        <span class="wa-preview-label">WhatsApp preview</span>
+        <div class="wa-preview-card">
+          <img class="wa-preview-img" [src]="previewImage()" [alt]="previewTitle()" loading="lazy" />
+          <div class="wa-preview-body">
+            <strong class="wa-preview-title">{{ previewTitle() }}</strong>
+            <span class="wa-preview-desc">{{ previewDesc() }}</span>
+            <span class="wa-preview-domain">receipts.online</span>
+          </div>
+        </div>
+      </div>
+
       @if (error()) {
         <p class="error-text" role="alert">{{ error() }}</p>
       }
@@ -78,6 +97,14 @@ export interface ShareModalResult {
       <div class="share-actions">
         <button type="button" class="btn btn-whatsapp btn-block" (click)="openWhatsApp()">
           <span aria-hidden="true">💬</span> {{ isReminder ? 'Send reminder on WhatsApp' : 'Send via WhatsApp' }}
+        </button>
+        @if (!phone()) {
+          <p class="hint" style="margin: 0; text-align: center">
+            No customer number saved — WhatsApp will let you pick any chat.
+          </p>
+        }
+        <button type="button" class="btn btn-ghost btn-block" (click)="openWhatsAppAny()">
+          <span aria-hidden="true">💬</span> Choose another WhatsApp chat
         </button>
 
         <div class="share-grid">
@@ -93,6 +120,11 @@ export interface ShareModalResult {
           <button type="button" class="btn btn-outline" (click)="copyLink()"><span aria-hidden="true">🔗</span> Copy link</button>
           <button type="button" class="btn btn-outline" (click)="copyMessage()"><span aria-hidden="true">📋</span> Copy message</button>
         </div>
+
+        <button type="button" class="btn btn-outline btn-block" [disabled]="sharingImage()" (click)="shareImage()">
+          <span aria-hidden="true">🖼️</span>
+          {{ sharingImage() ? 'Preparing image…' : 'Share receipt as image' }}
+        </button>
 
         @if (!canShareSms()) {
           <p class="hint" style="margin: 0; text-align: center">
@@ -149,6 +181,61 @@ export interface ShareModalResult {
         white-space: nowrap;
         color: #334155;
       }
+      .wa-preview {
+        margin-top: 10px;
+      }
+      .wa-preview-label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .wa-preview-card {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        background: #e7f6ea;
+        border: 1px solid #cfe7d4;
+        border-radius: 10px;
+        padding: 8px;
+        overflow: hidden;
+      }
+      .wa-preview-img {
+        width: 64px;
+        height: 34px;
+        object-fit: cover;
+        border-radius: 6px;
+        background: #fff;
+        border: 1px solid #d6ded8;
+        flex: 0 0 auto;
+      }
+      .wa-preview-body {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        min-width: 0;
+      }
+      .wa-preview-title {
+        font-size: 12.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: #1f2933;
+      }
+      .wa-preview-desc {
+        font-size: 11.5px;
+        color: #52606d;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .wa-preview-domain {
+        font-size: 10.5px;
+        color: #7b8794;
+      }
       .share-actions {
         margin-top: 14px;
         display: flex;
@@ -199,16 +286,26 @@ export class ShareModalComponent {
   readonly savingPhone = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
+  readonly sharingImage = signal(false);
 
   readonly nativeShareAvailable = typeof navigator !== 'undefined' && typeof (navigator as any).share === 'function';
   readonly link = computed(() => appLink(this.invoice().publicSlug));
   readonly docNumber = computed(() => docNumberClient(this.invoice()));
   readonly docLabel = computed(() => (this.invoice().documentType === 'RECEIPT' ? 'Receipt' : 'Invoice'));
+  readonly businessName = computed(() => this.invoice().businessSnapshot?.businessName || 'our business');
   readonly phone = computed(() => normalizePhone(this.invoice().customer?.phone || ''));
   readonly displayPhone = computed(() => formatLocalPhone(this.invoice().customer?.phone || ''));
+  readonly previewImage = computed(() => `/og/invoice/${this.invoice().publicSlug}.png`);
+  readonly previewTitle = computed(() => `${this.docLabel()} ${this.docNumber()} — ${this.businessName()}`);
+  readonly previewDesc = computed(() => docOgDescriptionClient(this.invoice()));
 
   money(minor: number): string {
     return formatMoney(minor, this.invoice().currencyCode || 'NGN');
+  }
+
+  /** Message + link, ensuring the link appears exactly once (needed for the WhatsApp preview to unfurl). */
+  private composedMessage(): string {
+    return messageWithLink(this.message(), this.link());
   }
 
   private markReminderSent(): void {
@@ -221,14 +318,20 @@ export class ShareModalComponent {
 
   openWhatsApp(): void {
     const phone = this.phone();
-    if (!phone) {
-      this.error.set("Add the customer's phone number first, or copy the link and send it yourself.");
-      return;
-    }
     this.error.set('');
-    window.open(toWaMeLink(phone, this.message()), '_blank', 'noopener');
+    const text = this.composedMessage();
+    // With a saved number → open that customer's chat directly. Without one → let WhatsApp pick any chat.
+    const url = phone ? toWaMeLink(phone, text) : whatsappShareLink(text);
+    window.open(url, '_blank', 'noopener');
     this.markReminderSent();
-    this.toast.info('Opening WhatsApp…');
+    this.toast.info(phone ? 'Opening WhatsApp…' : 'Opening WhatsApp — choose a chat');
+  }
+
+  openWhatsAppAny(): void {
+    this.error.set('');
+    window.open(whatsappShareLink(this.composedMessage()), '_blank', 'noopener');
+    this.markReminderSent();
+    this.toast.info('Opening WhatsApp — choose a chat');
   }
 
   openSms(): void {
@@ -248,14 +351,55 @@ export class ShareModalComponent {
 
   async nativeShare(): Promise<void> {
     try {
+      // Text already carries the link exactly once (composedMessage), so omit `url` to avoid duplicates.
       await (navigator as any).share({
-        title: `${this.docLabel()} ${this.docNumber()}`,
-        text: this.message(),
-        url: this.link(),
+        title: this.previewTitle(),
+        text: this.composedMessage(),
       });
       this.markReminderSent();
     } catch {
       /* user cancelled or unsupported */
+    }
+  }
+
+  /** Share the branded 1200×630 receipt card as an image (Web Share files) — falls back to downloading it. */
+  async shareImage(): Promise<void> {
+    if (this.sharingImage()) return;
+    const inv = this.invoice();
+    const fileName = `${(this.docNumber() || 'receipt').replace(/[^A-Za-z0-9_-]/g, '')}.png`;
+    this.sharingImage.set(true);
+    this.error.set('');
+    try {
+      const res = await fetch(this.previewImage());
+      if (!res.ok) throw new Error('image ' + res.status);
+      const blob = await res.blob();
+      const nav = navigator as any;
+      const file = typeof File !== 'undefined' ? new File([blob], fileName, { type: blob.type || 'image/png' }) : null;
+      if (file && typeof nav.share === 'function' && typeof nav.canShare === 'function' && nav.canShare({ files: [file] })) {
+        await nav.share({ files: [file], title: this.previewTitle(), text: this.composedMessage() });
+        this.markReminderSent();
+      } else {
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+        a.download = fileName;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+        this.toast.success('Receipt image saved — attach it in WhatsApp (caption already copied from the message).');
+        try {
+          await copyToClipboard(this.composedMessage());
+        } catch {
+          /* best effort */
+        }
+        this.markReminderSent();
+      }
+    } catch {
+      this.error.set('Could not prepare the receipt image. Try “Send via WhatsApp” or “Copy link” instead.');
+    } finally {
+      this.sharingImage.set(false);
     }
   }
 
@@ -270,9 +414,9 @@ export class ShareModalComponent {
   }
 
   async copyMessage(): Promise<void> {
-    const ok = await copyToClipboard(`${this.message()}\n${this.link()}`);
+    const ok = await copyToClipboard(this.composedMessage());
     if (ok) {
-      this.toast.success('Message copied');
+      this.toast.success('Message copied — link included once');
       this.markReminderSent();
     } else {
       this.error.set('Could not copy automatically. Press and hold the message above to copy it.');

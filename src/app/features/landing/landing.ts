@@ -8,13 +8,14 @@ import { supportWhatsAppLink } from '../../core/share.utils';
 import { formatMoney } from '../../core/money.utils';
 import { PlanPeriod, PricingTier } from '../../core/models';
 import { FALLBACK_TIERS, FALLBACK_FREE_LIMIT, FALLBACK_TRIAL_DAYS, homeSeo, landingFaqs } from '../../core/seo-content';
-import { SeoService } from '../../core/seo.service';
+import { SeoService, SITE_URL } from '../../core/seo.service';
+import { ShareBarComponent } from '../../shared/share-bar/share-bar';
 import { GUIDE_META } from '../guides/guides.meta';
 
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, InvoiceRendererComponent],
+  imports: [RouterLink, InvoiceRendererComponent, ShareBarComponent],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,6 +96,9 @@ export class LandingPage {
   }
 
   readonly featuredGuides = GUIDE_META.slice(0, 3);
+  readonly shareUrl = `${SITE_URL}/`;
+  readonly shareText =
+    'Receipts.online — turn your paper receipt booklet into a smart digital link. Share branded invoices & receipts on WhatsApp, get paid online and track payments. Every new account gets a 14-day Pro trial.';
 
   readonly gallery = [
     {

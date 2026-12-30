@@ -28,7 +28,7 @@
   @let biz = displayBusiness() || p.business;
 
   <div class="pub-top no-print">
-    <img class="pub-logo" src="logo.png" alt="Receipts.online" />
+    <img class="pub-logo" src="logo.webp" alt="Receipts.online" width="170" height="31" />
     <span class="badge badge-muted">Private link</span>
   </div>
 
@@ -164,6 +164,7 @@
         <span aria-hidden="true">⬇️</span> {{ downloading() ? (downloadStage() || 'Preparing PDF…') : 'Download PDF' }}
       </button>
       <button type="button" class="btn btn-outline" (click)="print()"><span aria-hidden="true">🖨️</span> Print</button>
+      <button type="button" class="btn btn-outline" (click)="shareReceipt()"><span aria-hidden="true">📤</span> Share receipt</button>
       <button type="button" class="btn btn-outline" (click)="openSignatureDialog()">
         <span aria-hidden="true">✍️</span> {{ customerSignatureView() ? 'Edit signature' : 'Add signature' }}
       </button>
@@ -192,6 +193,6 @@
         </span>
       </a>
     }
-    <p class="pub-footer muted small no-print">This link is private — please don't forward it.</p>
+    <p class="pub-footer muted small no-print">This link is private — anyone with the link can view it, so share it only with people you trust.</p>
   </div>
 }

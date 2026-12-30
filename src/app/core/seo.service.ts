@@ -11,6 +11,14 @@ export const DEFAULT_OG_IMAGE_ALT = 'Receipts.online — digital invoices and re
 export const DEFAULT_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 export const NOINDEX_ROBOTS = 'noindex, nofollow';
 
+/**
+ * Optional social profile / app identifiers. Fill these in when the profiles exist —
+ * tags are emitted automatically once non-empty (same env-style hooks as the backend /v/ tags).
+ */
+export const TWITTER_SITE = '';
+export const TWITTER_CREATOR = '';
+export const FB_APP_ID = '';
+
 export interface SeoConfig {
   title: string;
   description: string;
@@ -26,6 +34,8 @@ export interface SeoConfig {
   jsonLd?: Record<string, unknown>[];
   publishedTime?: string;
   modifiedTime?: string;
+  articleSection?: string;
+  articleAuthor?: string;
 }
 
 /**
@@ -95,6 +105,8 @@ export class SeoService {
     this.meta.updateTag({ property: 'og:description', content: config.description });
     this.meta.updateTag({ property: 'og:url', content: canonical });
     this.meta.updateTag({ property: 'og:image', content: image });
+    // LinkedIn/Facebook also read og:image:secure_url when the image is served over HTTPS.
+    this.meta.updateTag({ property: 'og:image:secure_url', content: image });
     this.meta.updateTag({ property: 'og:image:alt', content: imageAlt });
     if (config.imageWidth) this.meta.updateTag({ property: 'og:image:width', content: String(config.imageWidth) });
     else this.meta.removeTag('property="og:image:width"');
@@ -102,8 +114,14 @@ export class SeoService {
     else this.meta.removeTag('property="og:image:height"');
     if (config.imageType) this.meta.updateTag({ property: 'og:image:type', content: config.imageType });
     else this.meta.removeTag('property="og:image:type"');
+    if (FB_APP_ID) this.meta.updateTag({ property: 'fb:app_id', content: FB_APP_ID });
+    else this.meta.removeTag('property="fb:app_id"');
 
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
+    if (TWITTER_SITE) this.meta.updateTag({ name: 'twitter:site', content: TWITTER_SITE });
+    else this.meta.removeTag('name="twitter:site"');
+    if (TWITTER_CREATOR) this.meta.updateTag({ name: 'twitter:creator', content: TWITTER_CREATOR });
+    else this.meta.removeTag('name="twitter:creator"');
     this.meta.updateTag({ name: 'twitter:title', content: config.title });
     this.meta.updateTag({ name: 'twitter:description', content: config.description });
     this.meta.updateTag({ name: 'twitter:image', content: image });
@@ -118,6 +136,16 @@ export class SeoService {
       this.meta.updateTag({ property: 'article:modified_time', content: config.modifiedTime });
     } else {
       this.meta.removeTag('property="article:modified_time"');
+    }
+    if (type === 'article' && config.articleSection) {
+      this.meta.updateTag({ property: 'article:section', content: config.articleSection });
+    } else {
+      this.meta.removeTag('property="article:section"');
+    }
+    if (type === 'article' && config.articleAuthor) {
+      this.meta.updateTag({ property: 'article:author', content: config.articleAuthor });
+    } else {
+      this.meta.removeTag('property="article:author"');
     }
 
     this.setCanonical(canonical);

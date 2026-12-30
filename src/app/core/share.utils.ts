@@ -8,8 +8,30 @@ function waDigitsSafe(phone: string | null | undefined): string {
 
 export function toWaMeLink(phone: string | null | undefined, text?: string): string {
   const digits = waDigits(phone);
+  if (!digits) return whatsappShareLink(text || '');
   const base = `https://wa.me/${digits}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}
+
+/**
+ * Open WhatsApp with a ready-made message and let the sender pick any chat/contact.
+ * Works when the customer has no saved phone number (and for sharing marketing pages/receipts).
+ */
+export function whatsappShareLink(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text || '')}`;
+}
+
+/** Append UTM parameters so shared marketing/guide links are tracked by signup attribution. */
+export function withUtm(url: string, source: string, campaign: string, medium = 'social'): string {
+  try {
+    const u = new URL(url);
+    u.searchParams.set('utm_source', source);
+    u.searchParams.set('utm_medium', medium);
+    u.searchParams.set('utm_campaign', campaign);
+    return u.toString();
+  } catch {
+    return url;
+  }
 }
 
 export function isIos(): boolean {

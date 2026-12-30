@@ -778,6 +778,8 @@ export function guideSeo(guide: Guide): SeoConfig {
     type: 'article',
     publishedTime: guide.published,
     modifiedTime: guide.updated,
+    articleSection: guide.category,
+    articleAuthor: 'Async Solutions',
     jsonLd: guideJsonLd(guide),
   };
 }

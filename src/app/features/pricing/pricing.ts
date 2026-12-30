@@ -3,12 +3,14 @@ import { RouterLink } from '@angular/router';
 import { PlanService } from '../../core/plan.service';
 import { PlanPeriod, PricingTier } from '../../core/models';
 import { FALLBACK_FREE_LIMIT, FALLBACK_TIERS, FALLBACK_TRIAL_DAYS, PRICING_COMPARISON, PRICING_FAQS } from '../../core/seo-content';
+import { SITE_URL } from '../../core/seo.service';
+import { ShareBarComponent } from '../../shared/share-bar/share-bar';
 import { formatNairaFallback } from '../landing/landing.helpers';
 
 @Component({
   selector: 'app-pricing',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ShareBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page pricing-page">
@@ -125,6 +127,16 @@ import { formatNairaFallback } from '../landing/landing.helpers';
           <a class="btn btn-outline" routerLink="/help">Help &amp; FAQ</a>
         </div>
       </section>
+
+      <div class="share-cta card">
+        <app-share-bar
+          [url]="shareUrl"
+          [text]="shareText"
+          title="Receipts.online pricing"
+          campaign="pricing"
+          label="Share these plans"
+        />
+      </div>
     </div>
   `,
   styles: [
@@ -323,6 +335,9 @@ import { formatNairaFallback } from '../landing/landing.helpers';
       .cta-card p {
         margin: 0;
       }
+      .share-cta {
+        margin-top: 14px;
+      }
       @media (max-width: 960px) {
         .pricing-grid {
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -345,6 +360,9 @@ export class PricingPage {
   readonly tiers = computed<PricingTier[]>(() => this.plan.pricing()?.tiers ?? FALLBACK_TIERS);
   readonly comparison = PRICING_COMPARISON;
   readonly faqs = PRICING_FAQS;
+  readonly shareUrl = `${SITE_URL}/pricing`;
+  readonly shareText =
+    'Simple Naira pricing for Nigerian businesses from Receipts.online — Free up to 10 invoices a month, Starter ₦1,000, Pro ₦2,500, Business ₦7,500, with a 14-day Pro trial at sign-up.';
 
   setBilling(period: PlanPeriod): void {
     this.billing.set(period);

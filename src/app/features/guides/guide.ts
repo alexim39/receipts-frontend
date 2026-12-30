@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { SITE_URL } from '../../core/seo.service';
+import { ShareBarComponent } from '../../shared/share-bar/share-bar';
 import { formatGuideDate, getGuide, Guide } from './guides.data';
 
 @Component({
   selector: 'app-guide',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ShareBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page guide-page">
@@ -108,6 +110,10 @@ import { formatGuideDate, getGuide, Guide } from './guides.data';
               <a class="btn btn-primary" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start free</a>
               <a class="btn btn-outline" routerLink="/pricing">See pricing</a>
             </div>
+          </section>
+
+          <section class="share-block">
+            <app-share-bar [url]="shareUrl()" [text]="shareText()" [title]="g.h1" campaign="guides" label="Share this guide" />
           </section>
 
           @if (related().length) {
@@ -280,6 +286,9 @@ import { formatGuideDate, getGuide, Guide } from './guides.data';
         gap: 10px;
         margin: 22px 0;
       }
+      .share-block {
+        margin: 0 0 22px;
+      }
       .related h2 {
         margin: 0 0 8px;
       }
@@ -325,6 +334,15 @@ export class GuidePage {
       this.slug.set(params.get('slug') || '');
     });
   }
+
+  readonly shareUrl = computed(() => {
+    const g = this.guide();
+    return g ? `${SITE_URL}/guides/${g.slug}` : `${SITE_URL}/guides`;
+  });
+  readonly shareText = computed(() => {
+    const g = this.guide();
+    return g ? `${g.h1} — ${g.description}` : 'Practical guides for Nigerian businesses from Receipts.online.';
+  });
 
   formatDate(iso: string): string {
     return formatGuideDate(iso);
