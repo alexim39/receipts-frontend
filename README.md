@@ -29,7 +29,10 @@ The backend must be running (`receipts-backend`: `npm run dev`, port 5000). Demo
 
 | Route | Screen |
 |---|---|
-| `/` | Landing page — hero, live branded invoice demo, pricing from API, FAQ, footer with “Receipts.online is powered by Async Solutions” |
+| `/` | Landing page (prerendered) — hero, live branded invoice demo, screenshot gallery, pricing from API, FAQ, featured guides, footer links |
+| `/pricing` | Public pricing page (prerendered) — billing toggle, 4 tier cards, comparison table, pricing FAQs |
+| `/about` | Public About page (prerendered) — what Receipts.online does, who it is for, Async Solutions, contact/support |
+| `/guides`, `/guides/:slug` | Guides hub + 8 prerendered cornerstone articles (answer-first TL;DR, tables, FAQs, related guides, Article/HowTo/FAQ schema) |
 | `/auth` | Login / Register / OTP / Forgot / Reset (mode by query param) |
 | `/privacy`, `/terms`, `/help` | Legal pages, FAQ + WhatsApp support |
 | `/v/:slug` | Public customer view (no login, `noindex`, PDF/print, copy bank account, optional “Add signature” for download/print or save-to-receipt, WhatsApp chat, “I’ve sent payment”, 410/404 states) |
@@ -44,15 +47,24 @@ The backend must be running (`receipts-backend`: `npm run dev`, port 5000). Demo
 
 ```text
 frontend/
-├── public/                 # logo.jpg / logo.png, favicon.png, apple-touch-icon.png, icons/icon-{192,512,maskable-512}.png, manifest.webmanifest, robots.txt
-├── ngsw-config.json        # PWA service worker asset groups
+├── public/                 # logo.webp/.png, favicon.svg/32x32/png, apple-touch-icon.png, icons/, og/ (1200x630 cards), images/ (product screenshots), manifest.webmanifest
+├── ngsw-config.json        # PWA service worker asset groups (navigation index: /index.csr.html)
+├── src/main.server.ts, src/app/app.config.server.ts, src/app/app.routes.server.ts  # Angular SSG/prerender setup
 ├── proxy.conf.json         # Dev proxy: /api, /uploads, /assets, /og-default.png → :5000
 ├── angular.json
 └── src/app/
-    ├── core/               # auth, invoice, business, plan, draft, print, pdf, toast services; money/words/phone/date/share utils; guards; interceptor; constants; models
-    ├── shared/             # invoice-renderer (classic-booklet, modern-corporate, thermal-pos), share-modal (WhatsApp-first; SMS = Pro), record-payment-sheet, status-badge, confirm-dialog, empty-state, bottom-nav, help-widget
-    └── features/           # landing, auth, mirror-setup, dashboard, invoice-editor, public-view, upgrade, account, help, legal, not-found
+    ├── core/               # auth, invoice, business, plan, draft, print, pdf, toast, seo services; seo-content (FAQ/pricing/JSON-LD); money/words/phone/date/share utils; guards; interceptor; constants; models
+    ├── shared/             # invoice-renderer (classic-booklet, modern-corporate, thermal-pos), ui-icon, share-modal (WhatsApp-first; SMS = Pro), record-payment-sheet, status-badge, confirm-dialog, empty-state, bottom-nav, help-widget
+    └── features/           # landing, pricing, about, guides (hub + article + guides.meta/data), auth, mirror-setup, dashboard, invoice-editor, public-view, upgrade, account, help, legal, not-found, print
 ```
+
+## SEO & prerendering (SSG)
+
+- **SSG:** `angular.json` build uses `"server": "src/main.server.ts"`, `"outputMode": "static"` with `@angular/ssr` (`app.config.server.ts` + `app.routes.server.ts`). Public routes are prerendered at build time (15 routes: `/`, `/pricing`, `/about`, `/guides`, `/guides/:slug` × 8, `/help`, `/privacy`, `/terms`) into `dist/frontend/browser/<route>/index.html`; the SPA fallback shell is `dist/frontend/browser/index.csr.html`. The app hydrates via `provideClientHydration(withEventReplay())`; `ngsw-config.json` uses `/index.csr.html` as the service-worker navigation index. SSR guards: `PlanService.loadPricing()` skips HTTP on the server (pages render `FALLBACK_TIERS`), service worker registration is browser-only, `NetworkService`/`AttributionService` already guard `window`/`localStorage`.
+- **Head management:** `core/seo.service.ts` (`SeoService.applyFromRoute` on `NavigationEnd`) sets title, description, robots, canonical (`https://receipts.online/...`), Open Graph, Twitter card, article times and one `#seo-jsonld` graph per route. Route `data.seo`/`resolve.seo` come from `core/seo-content.ts` (`homeSeo`, `pricingSeo`, `aboutSeo`, `helpSeo`, `privacySeo`, `termsSeo`, `authSeo`, `privateSeo`, `notFoundSeo`) and `features/guides/guides.data.ts` (`guideSeo` — lazy-loaded via async resolver so full guide content stays out of the initial bundle). Private routes + `/v/:slug` use `noindex, nofollow`; `landing.ts` refreshes the home JSON-LD with live pricing when it loads in the browser.
+- **JSON-LD:** Organization, WebSite, SoftwareApplication (+ NGN Offers monthly/annual, screenshots, featureList), FAQPage, BreadcrumbList, Article, HowTo, AboutPage, CollectionPage/ItemList, WebPage — validated shapes on every public page.
+- **Static SEO assets:** `public/og/*.png` (1200×630 branded cards for home, pricing, about, guides, help, legal and each guide), `public/images/*.webp` (900×640 real product screenshots: sample-receipt, invoice-editor, dashboard — used on the landing gallery, manifest screenshots and schema), `public/logo.webp`, `public/favicon.svg`, `public/favicon-32x32.png`, enriched `manifest.webmanifest` (screenshots, shortcuts, categories), `src/index.html` default head (canonical, robots, OG/Twitter, noscript fallback, `lang="en-NG"`). `public/robots.txt` was removed — the backend serves dynamic `robots.txt`/`sitemap.xml`/`llms.txt`.
+- **Content data:** light metadata lives in `features/guides/guides.meta.ts` (`GUIDE_META`, `guidesHubSeo`, `formatGuideDate`) for the hub/landing/route resolution; full articles live in `features/guides/guides.data.ts` (lazy chunk for `/guides/:slug`). Keep metadata in the two files in sync when adding a guide (and add its slug to `app.routes.server.ts` prerender params + an OG image).
 
 ## Key behaviours
 

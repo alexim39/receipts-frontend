@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { PlanService } from '../../core/plan.service';
@@ -7,82 +7,9 @@ import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../
 import { supportWhatsAppLink } from '../../core/share.utils';
 import { formatMoney } from '../../core/money.utils';
 import { PlanPeriod, PricingTier } from '../../core/models';
-
-const FALLBACK_TIERS: PricingTier[] = [
-  {
-    id: 'free',
-    name: 'Free',
-    tagline: 'Perfect for trying it out with your first customers.',
-    priceNgn: 0,
-    priceMinor: 0,
-    annualPriceNgn: 0,
-    annualPriceMinor: 0,
-    currency: 'NGN',
-    currencySymbol: '₦',
-    period: 'month',
-    limit: 10,
-    features: ['Up to 10 invoices or receipts each month', 'All 3 receipt designs', 'Share by WhatsApp, email or link', 'Public customer view with PDF download'],
-    onlineFeeBps: 150,
-    reminderSmsPerMonth: 0,
-  },
-  {
-    id: 'starter',
-    name: 'Starter',
-    tagline: 'For a growing shop that invoices every week.',
-    priceNgn: 1000,
-    priceMinor: 100000,
-    annualPriceNgn: 10000,
-    annualPriceMinor: 1000000,
-    currency: 'NGN',
-    currencySymbol: '₦',
-    period: 'month',
-    limit: 50,
-    features: ['All free tier features', 'Up to 50 invoices or receipts each month', 'Share by SMS too', 'Automatic payment reminders by email & SMS', 'Online payments on invoice links (1.25% fee)'],
-    onlineFeeBps: 125,
-    reminderSmsPerMonth: 30,
-  },
-  {
-    id: 'pro',
-    name: 'Pro',
-    tagline: 'For busy businesses that invoice every day.',
-    priceNgn: 2500,
-    priceMinor: 250000,
-    annualPriceNgn: 25000,
-    annualPriceMinor: 2500000,
-    currency: 'NGN',
-    currencySymbol: '₦',
-    period: 'month',
-    limit: null,
-    features: [
-      'All free tier features',
-      'Unlimited invoices & receipts',
-      'Share by SMS too',
-      'Your custom logo, stamp or signature image',
-      'Payment reminders',
-      'Priority WhatsApp support',
-      'No “Powered by Receipts.online” footer on your receipts',
-      'Lower online payment fee (1%)',
-    ],
-    onlineFeeBps: 100,
-    reminderSmsPerMonth: 100,
-  },
-  {
-    id: 'business',
-    name: 'Business',
-    tagline: 'For high-volume businesses with regular customers.',
-    priceNgn: 7500,
-    priceMinor: 750000,
-    annualPriceNgn: 75000,
-    annualPriceMinor: 7500000,
-    currency: 'NGN',
-    currencySymbol: '₦',
-    period: 'month',
-    limit: null,
-    features: ['All Pro features', 'CSV export of invoices & payments', 'Higher reminder SMS allowance (300 a month)', 'Lowest online payment fee (0.75%)', 'Priority WhatsApp support'],
-    onlineFeeBps: 75,
-    reminderSmsPerMonth: 300,
-  },
-];
+import { FALLBACK_TIERS, FALLBACK_FREE_LIMIT, FALLBACK_TRIAL_DAYS, homeSeo, landingFaqs } from '../../core/seo-content';
+import { SeoService } from '../../core/seo.service';
+import { GUIDE_META } from '../guides/guides.meta';
 
 @Component({
   selector: 'app-landing',
@@ -95,6 +22,17 @@ const FALLBACK_TIERS: PricingTier[] = [
 export class LandingPage {
   private auth = inject(AuthService);
   private plan = inject(PlanService);
+  private seo = inject(SeoService);
+
+  constructor() {
+    // Once live pricing loads in the browser, refresh the home page JSON-LD/meta with the
+    // real tiers (during prerender the identical fallback tiers are used).
+    effect(() => {
+      const p = this.pricing();
+      if (!p) return;
+      this.seo.apply(homeSeo(p.tiers, p.trial?.days ?? FALLBACK_TRIAL_DAYS, p.free?.limit ?? FALLBACK_FREE_LIMIT));
+    });
+  }
 
   readonly year = new Date().getFullYear();
   readonly pricing = this.plan.pricing;
@@ -153,15 +91,37 @@ export class LandingPage {
   ];
 
   get faqs(): { q: string; a: string }[] {
-    return [
-      { q: 'How does the free trial work?', a: `Every new account gets full Pro access free for ${this.trialDays()} days — it starts the moment you create your account. No card is needed. When it ends you move to the Free plan automatically and everything stays available.` },
-      { q: 'Do my customers need an account or an app?', a: 'No. They just tap the link you send and view the receipt in their phone browser. They can download the PDF, print it or copy your account number.' },
-      { q: 'What happens after 10 free invoices?', a: `On the Free plan you can create up to ${this.freeLimit()} invoices each month. When you reach the limit, your existing invoices stay available — upgrade to Starter or Pro for more, or wait until the 1st of next month.` },
-      { q: 'Can I keep my current receipt design?', a: 'Yes — that is the whole point. Pro lets you add your logo, stamp or signature, choose your colour and one of 3 layouts that mirrors your paper booklet.' },
-      { q: 'Can my customers pay me online?', a: 'Yes. Connect your bank account once in Account → Get paid online. Every unpaid Naira invoice then shows a “Pay online” button (card, bank transfer, USSD or QR via Paystack). The money settles straight to your bank account and the receipt updates to PAID automatically. A small platform fee applies per online payment: 1.5% on Free, 1.25% on Starter, 1% on Pro, 0.75% on Business.' },
-      { q: 'How do plan payments work?', a: 'Plans are billed in Naira through Paystack (monthly or yearly — yearly gives you 2 months free). If card payment is unavailable, our support team on WhatsApp can activate your plan.' },
-    ];
+    return landingFaqs(this.trialDays(), this.freeLimit());
   }
+
+  readonly featuredGuides = GUIDE_META.slice(0, 3);
+
+  readonly gallery = [
+    {
+      src: '/images/sample-receipt.webp',
+      width: 900,
+      height: 640,
+      alt: 'Branded digital receipt from Async Solutions Limited showing logo, paid status, line items and digital signature',
+      title: 'A receipt your customer can open on any phone',
+      caption: 'Your logo, stamp or signature, line items, VAT and amount in words — on a link they can view, download and keep.',
+    },
+    {
+      src: '/images/invoice-editor.webp',
+      width: 900,
+      height: 640,
+      alt: 'Receipts.online invoice editor with saved items, quantity, price, discount, VAT and amount in words calculated automatically',
+      title: 'Create an invoice in seconds',
+      caption: 'Pick saved items or type once — totals, 7.5% VAT, discounts and amount in words are calculated automatically.',
+    },
+    {
+      src: '/images/dashboard.webp',
+      width: 900,
+      height: 640,
+      alt: 'Receipts.online dashboard showing invoices, payment status, quota and Pro trial status',
+      title: 'Track who has paid at a glance',
+      caption: 'See unpaid, partly paid and paid invoices, record payments, send reminders and convert invoices to receipts automatically.',
+    },
+  ];
 
   setBilling(period: PlanPeriod): void {
     this.billing.set(period);

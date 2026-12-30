@@ -19,7 +19,9 @@ export function addDays(dateStr: string, days: number): string {
 /** Format YYYY-MM-DD for display, e.g. "29 Dec 2026" (timezone-safe). */
 export function formatDateReadable(dateStr: string | null | undefined): string {
   if (!dateStr) return '';
-  const dt = new Date(`${dateStr}T00:00:00Z`);
+  // Accept both plain dates ('2026-12-30') and full ISO timestamps ('2026-12-30T10:15:00.000Z').
+  const text = String(dateStr);
+  const dt = text.includes('T') ? new Date(text) : new Date(`${text}T00:00:00Z`);
   if (Number.isNaN(dt.getTime())) return dateStr;
   try {
     return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(dt);

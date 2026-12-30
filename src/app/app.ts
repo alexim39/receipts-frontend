@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs';
@@ -9,6 +9,7 @@ import { AuthService } from './core/auth.service';
 import { NetworkService } from './core/network.service';
 import { PlanService } from './core/plan.service';
 import { PrintService } from './core/print.service';
+import { SeoService } from './core/seo.service';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav';
 import { HelpWidgetComponent } from './shared/help-widget/help-widget';
 import { InvoiceRendererComponent } from './shared/invoice-renderer/invoice-renderer';
@@ -25,6 +26,8 @@ export class App {
   readonly auth = inject(AuthService);
   readonly network = inject(NetworkService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private seo = inject(SeoService);
   private plan = inject(PlanService);
   private snack = inject(MatSnackBar);
   private destroyRef = inject(DestroyRef);
@@ -49,7 +52,12 @@ export class App {
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe((event) => this.url.set(event.urlAfterRedirects));
+      .subscribe((event) => {
+        this.url.set(event.urlAfterRedirects);
+        // Keeps title, description, canonical, robots, OG/Twitter tags and JSON-LD in sync
+        // with the active route (also runs during Angular prerendering).
+        this.seo.applyFromRoute(this.route.snapshot, event.urlAfterRedirects);
+      });
 
     if (this.swUpdate && this.swUpdate.isEnabled) {
       this.swUpdate.versionUpdates

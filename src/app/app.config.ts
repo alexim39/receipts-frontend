@@ -1,4 +1,5 @@
 import { ApplicationConfig, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withNavigationErrorHandler } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -36,13 +37,16 @@ export const appConfig: ApplicationConfig = {
       withNavigationErrorHandler(handleNavigationError)
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
+    // Hydrate prerendered public pages instead of re-rendering them (no content flash, keeps SEO HTML).
+    provideClientHydration(withEventReplay()),
     // Capture ?ref= / UTM / external referrer before the first route renders so signup attribution
     // is ready even when a visitor lands on /?ref=<slug> and navigates straight to /auth.
     provideAppInitializer(() => {
       inject(AttributionService).init();
     }),
     provideServiceWorker('ngsw-worker.js', {
-      enabled: !isDevMode(),
+      // Never register during server-side prerendering (no navigator/serviceWorker in Node).
+      enabled: !isDevMode() && typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
       registrationStrategy: 'registerWhenStable:30000',
     }),
   ],

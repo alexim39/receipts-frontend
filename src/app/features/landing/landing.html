@@ -67,6 +67,29 @@
   </div>
 </section>
 
+<section class="section" id="see-it-in-action">
+  <h2 class="h2 text-center">See what your customers receive</h2>
+  <p class="muted text-center section-sub">Real screens from Receipts.online — branded receipts, fast invoicing and a clear view of who has paid.</p>
+  <div class="gallery-grid">
+    @for (shot of gallery; track shot.src) {
+      <figure class="card gallery-card">
+        <img
+          [src]="shot.src"
+          [alt]="shot.alt"
+          [attr.width]="shot.width"
+          [attr.height]="shot.height"
+          loading="lazy"
+          decoding="async"
+        />
+        <figcaption>
+          <strong>{{ shot.title }}</strong>
+          <span class="muted small">{{ shot.caption }}</span>
+        </figcaption>
+      </figure>
+    }
+  </div>
+</section>
+
 <section class="section" id="pricing">
   <h2 class="h2 text-center">Simple, honest pricing</h2>
   <p class="muted text-center section-sub">
@@ -120,13 +143,34 @@
   </div>
 </section>
 
+<section class="section" id="guides">
+  <h2 class="h2 text-center">Guides for Nigerian businesses</h2>
+  <p class="muted text-center section-sub">Practical advice on invoicing, receipts, VAT and getting paid online.</p>
+  <div class="grid-3">
+    @for (guide of featuredGuides; track guide.slug) {
+      <article class="card feature-card guide-teaser">
+        <span class="badge badge-muted">{{ guide.category }}</span>
+        <h3 class="h3"><a [routerLink]="'/guides/' + guide.slug">{{ guide.h1 }}</a></h3>
+        <p class="muted">{{ guide.description }}</p>
+        <a class="read-link" [routerLink]="'/guides/' + guide.slug">Read guide →</a>
+      </article>
+    }
+  </div>
+  <div class="text-center" style="margin-top: 14px">
+    <a class="btn btn-outline" routerLink="/guides">View all guides</a>
+  </div>
+</section>
+
 <footer class="landing-footer">
   <div class="footer-inner">
     <div>
-      <img class="footer-logo" src="logo.png" alt="Receipts.online" />
+      <img class="footer-logo" src="logo.webp" alt="Receipts.online" width="189" height="34" loading="lazy" decoding="async" />
       <p class="muted small">Digital invoices &amp; receipts that mirror your paper booklet. Built for Nigeria and beyond.</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
+      <a routerLink="/pricing">Pricing</a>
+      <a routerLink="/guides">Guides</a>
+      <a routerLink="/about">About</a>
       <a routerLink="/help">Help &amp; FAQ</a>
       <a routerLink="/privacy">Privacy Policy</a>
       <a routerLink="/terms">Terms of Service</a>

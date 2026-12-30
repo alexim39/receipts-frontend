@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { supportWhatsAppLink } from '../../core/share.utils';
+import { HELP_FAQS } from '../../core/seo-content';
 
 @Component({
   selector: 'app-help',
@@ -134,14 +135,5 @@ export class HelpPage {
     },
   ];
 
-  readonly faqs = [
-    { q: 'The customer says the link is not opening', a: 'Ask them to tap ⋮ in WhatsApp and choose “Open in browser”. The link works on any phone browser without an account.' },
-    { q: 'My OTP code did not arrive', a: 'Wait 30 seconds and tap “Resend code”. In local development mode the code is shown on screen instead of being sent by SMS.' },
-    { q: 'How do I stop a link from working?', a: 'Open the invoice from the dashboard and choose “Stop sharing link”. The old link will show “This link is no longer available”. You can regenerate a fresh link at any time.' },
-    { q: 'Can I edit an invoice after sharing it?', a: 'Yes — open it from the dashboard, make your changes and save. The customer link stays the same and shows the updated details.' },
-    { q: 'My customer paid in two parts', a: 'Record the first amount as a partial payment. The balance due updates automatically. Record the rest later and the invoice becomes a receipt.' },
-    { q: 'Can I add my own logo, stamp or signature?', a: 'Yes — custom logo, stamp and signature uploads are Pro features. Every new account gets full Pro access free for 14 days from sign-up, so you can upload both right away in Receipt style & business profile → Logo & stamp. After the trial (or on the free plan) your receipts show a neat monogram with your business initials, and paid receipts get an automatic “PAID — your business name” stamp. Upgrade to Pro anytime to keep your custom branding.' },
-    { q: 'Can I share receipts by SMS?', a: 'Sharing by WhatsApp, email or link is free. SMS sharing is available on the Pro plan, together with unlimited invoices, your custom logo, stamp or signature image and payment reminders.' },
-    { q: 'Who built Receipts.online?', a: 'Receipts.online is powered by Async Solutions.' },
-  ];
+  readonly faqs = HELP_FAQS;
 }

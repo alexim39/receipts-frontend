@@ -1,5 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { PLATFORM_ID } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { API_BASE } from './config';
 import { AuthService } from './auth.service';
@@ -9,12 +11,16 @@ import { Plan, PlanPeriod, Pricing, User } from './models';
 export class PlanService {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private _pricing = signal<Pricing | null>(null);
   readonly pricing = this._pricing.asReadonly();
 
   loadPricing(force = false): void {
     if (this._pricing() && !force) return;
+    // During prerendering there is no backend origin — pages render their static fallback
+    // pricing (identical to the backend defaults) and refresh once hydrated in the browser.
+    if (!this.isBrowser) return;
     this.http.get<Pricing>(`${API_BASE}/public/pricing`).subscribe({
       next: (pricing) => {
         this._pricing.set(pricing);

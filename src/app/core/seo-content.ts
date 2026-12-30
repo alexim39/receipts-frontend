@@ -1,0 +1,566 @@
+import { PricingTier } from './models';
+import { DEFAULT_OG_IMAGE, NOINDEX_ROBOTS, SeoConfig, SITE_NAME, SITE_URL } from './seo.service';
+
+/**
+ * Single source of truth for public marketing copy used by both the pages and their
+ * structured data / meta tags. Keep FAQ strings identical to what the page renders.
+ */
+
+export const ORG_ID = `${SITE_URL}/#organization`;
+export const WEBSITE_ID = `${SITE_URL}/#website`;
+export const APP_ID = `${SITE_URL}/#software`;
+
+export const FALLBACK_TRIAL_DAYS = 14;
+export const FALLBACK_FREE_LIMIT = 10;
+
+/** Used during prerender and as the first paint while /public/pricing is loading. */
+export const FALLBACK_TIERS: PricingTier[] = [
+  {
+    id: 'free',
+    name: 'Free',
+    tagline: 'Perfect for trying it out with your first customers.',
+    priceNgn: 0,
+    priceMinor: 0,
+    annualPriceNgn: 0,
+    annualPriceMinor: 0,
+    currency: 'NGN',
+    currencySymbol: '₦',
+    period: 'month',
+    limit: 10,
+    features: [
+      'Up to 10 invoices or receipts each month',
+      'All 3 receipt designs',
+      'Share by WhatsApp, email or link',
+      'Public customer view with PDF download',
+    ],
+    onlineFeeBps: 150,
+    reminderSmsPerMonth: 0,
+  },
+  {
+    id: 'starter',
+    name: 'Starter',
+    tagline: 'For a growing shop that invoices every week.',
+    priceNgn: 1000,
+    priceMinor: 100000,
+    annualPriceNgn: 10000,
+    annualPriceMinor: 1000000,
+    currency: 'NGN',
+    currencySymbol: '₦',
+    period: 'month',
+    limit: 50,
+    features: [
+      'All free tier features',
+      'Up to 50 invoices or receipts each month',
+      'Share by SMS too',
+      'Automatic payment reminders by email & SMS',
+      'Online payments on invoice links (1.25% fee)',
+    ],
+    onlineFeeBps: 125,
+    reminderSmsPerMonth: 30,
+  },
+  {
+    id: 'pro',
+    name: 'Pro',
+    tagline: 'For busy businesses that invoice every day.',
+    priceNgn: 2500,
+    priceMinor: 250000,
+    annualPriceNgn: 25000,
+    annualPriceMinor: 2500000,
+    currency: 'NGN',
+    currencySymbol: '₦',
+    period: 'month',
+    limit: null,
+    features: [
+      'All free tier features',
+      'Unlimited invoices & receipts',
+      'Share by SMS too',
+      'Your custom logo, stamp or signature image',
+      'Payment reminders',
+      'Priority WhatsApp support',
+      'No “Powered by Receipts.online” footer on your receipts',
+      'Lower online payment fee (1%)',
+    ],
+    onlineFeeBps: 100,
+    reminderSmsPerMonth: 100,
+  },
+  {
+    id: 'business',
+    name: 'Business',
+    tagline: 'For high-volume businesses with regular customers.',
+    priceNgn: 7500,
+    priceMinor: 750000,
+    annualPriceNgn: 75000,
+    annualPriceMinor: 7500000,
+    currency: 'NGN',
+    currencySymbol: '₦',
+    period: 'month',
+    limit: null,
+    features: [
+      'All Pro features',
+      'CSV export of invoices & payments',
+      'Higher reminder SMS allowance (300 a month)',
+      'Lowest online payment fee (0.75%)',
+      'Priority WhatsApp support',
+    ],
+    onlineFeeBps: 75,
+    reminderSmsPerMonth: 300,
+  },
+];
+
+export function landingFaqs(trialDays: number = FALLBACK_TRIAL_DAYS, freeLimit: number = FALLBACK_FREE_LIMIT): { q: string; a: string }[] {
+  return [
+    {
+      q: 'How does the free trial work?',
+      a: `Every new account gets full Pro access free for ${trialDays} days — it starts the moment you create your account. No card is needed. When it ends you move to the Free plan automatically and everything stays available.`,
+    },
+    {
+      q: 'Do my customers need an account or an app?',
+      a: 'No. They just tap the link you send and view the receipt in their phone browser. They can download the PDF, print it or copy your account number.',
+    },
+    {
+      q: 'What happens after 10 free invoices?',
+      a: `On the Free plan you can create up to ${freeLimit} invoices each month. When you reach the limit, your existing invoices stay available — upgrade to Starter or Pro for more, or wait until the 1st of next month.`,
+    },
+    {
+      q: 'Can I keep my current receipt design?',
+      a: 'Yes — that is the whole point. Pro lets you add your logo, stamp or signature, choose your colour and one of 3 layouts that mirrors your paper booklet.',
+    },
+    {
+      q: 'Can my customers pay me online?',
+      a: 'Yes. Connect your bank account once in Account → Get paid online. Every unpaid Naira invoice then shows a “Pay online” button (card, bank transfer, USSD or QR via Paystack). The money settles straight to your bank account and the receipt updates to PAID automatically. A small platform fee applies per online payment: 1.5% on Free, 1.25% on Starter, 1% on Pro, 0.75% on Business.',
+    },
+    {
+      q: 'How do plan payments work?',
+      a: 'Plans are billed in Naira through Paystack (monthly or yearly — yearly gives you 2 months free). If card payment is unavailable, our support team on WhatsApp can activate your plan.',
+    },
+  ];
+}
+
+export const PRICING_FAQS: { q: string; a: string }[] = [
+  {
+    q: 'Is there a free plan?',
+    a: 'Yes. The Free plan lets you create up to 10 invoices or receipts each month, with all 3 receipt designs and sharing by WhatsApp, email or link — no card needed.',
+  },
+  {
+    q: 'How does the 14-day Pro trial work?',
+    a: 'Every new account gets full Pro access free for 14 days from sign-up — no card needed. It unlocks unlimited invoices, your custom logo & stamp, SMS sharing, automatic reminders and no footer. When it ends you move to Free automatically unless you choose a paid plan.',
+  },
+  {
+    q: 'What payment methods can I use?',
+    a: 'Plans are billed in Naira (₦) through Paystack — card, bank transfer, USSD or QR. If card payment is unavailable, our support team on WhatsApp can activate your plan manually.',
+  },
+  {
+    q: 'Can I pay yearly?',
+    a: 'Yes. Annual billing gives you 2 months free: Starter ₦10,000/year, Pro ₦25,000/year and Business ₦75,000/year.',
+  },
+  {
+    q: 'What happens if I do not renew?',
+    a: 'Your account returns to the Free plan and all your invoices, receipts and links stay available — nothing is deleted.',
+  },
+  {
+    q: 'Can I switch plans later?',
+    a: 'Yes. Upgrading adds the new period on top of any time you have left, so you never lose days you already paid for.',
+  },
+  {
+    q: 'What are the online payment fees?',
+    a: 'When customers pay an invoice online, a small platform fee applies per payment: 1.5% on Free, 1.25% on Starter, 1% on Pro and 0.75% on Business. Paystack’s fee comes out of your share.',
+  },
+];
+
+/** Rows for the pricing comparison table: [feature, free, starter, pro, business]. */
+export const PRICING_COMPARISON: { feature: string; values: [string, string, string, string] }[] = [
+  { feature: 'Invoices / receipts per month', values: ['10', '50', 'Unlimited', 'Unlimited'] },
+  { feature: 'All 3 receipt designs', values: ['✓', '✓', '✓', '✓'] },
+  { feature: 'Share by WhatsApp, email or link', values: ['✓', '✓', '✓', '✓'] },
+  { feature: 'Share by SMS', values: ['—', '✓', '✓', '✓'] },
+  { feature: 'Custom logo, stamp or signature image', values: ['—', '—', '✓', '✓'] },
+  { feature: 'Automatic payment reminders', values: ['—', '✓', '✓', '✓'] },
+  { feature: 'Reminder SMS allowance', values: ['—', '30 / month', '100 / month', '300 / month'] },
+  { feature: 'Remove “Powered by Receipts.online” footer', values: ['—', '—', '✓', '✓'] },
+  { feature: 'Online payments on invoice links', values: ['1.5% fee', '1.25% fee', '1% fee', '0.75% fee'] },
+  { feature: 'CSV export of invoices & payments', values: ['—', '—', '—', '✓'] },
+  { feature: 'Priority WhatsApp support', values: ['—', '—', '✓', '✓'] },
+];
+
+export const HELP_FAQS: { q: string; a: string }[] = [
+  {
+    q: 'The customer says the link is not opening',
+    a: 'Ask them to tap ⋮ in WhatsApp and choose “Open in browser”. The link works on any phone browser without an account.',
+  },
+  {
+    q: 'My OTP code did not arrive',
+    a: 'Wait 30 seconds and tap “Resend code”. In local development mode the code is shown on screen instead of being sent by SMS.',
+  },
+  {
+    q: 'How do I stop a link from working?',
+    a: 'Open the invoice from the dashboard and choose “Stop sharing link”. The old link will show “This link is no longer available”. You can regenerate a fresh link at any time.',
+  },
+  {
+    q: 'Can I edit an invoice after sharing it?',
+    a: 'Yes — open it from the dashboard, make your changes and save. The customer link stays the same and shows the updated details.',
+  },
+  {
+    q: 'My customer paid in two parts',
+    a: 'Record the first amount as a partial payment. The balance due updates automatically. Record the rest later and the invoice becomes a receipt.',
+  },
+  {
+    q: 'Can I add my own logo, stamp or signature?',
+    a: 'Yes — custom logo, stamp and signature uploads are Pro features. Every new account gets full Pro access free for 14 days from sign-up, so you can upload both right away in Receipt style & business profile → Logo & stamp. After the trial (or on the free plan) your receipts show a neat monogram with your business initials, and paid receipts get an automatic “PAID — your business name” stamp. Upgrade to Pro anytime to keep your custom branding.',
+  },
+  {
+    q: 'Can I share receipts by SMS?',
+    a: 'Sharing by WhatsApp, email or link is free. SMS sharing is available on the Pro plan, together with unlimited invoices, your custom logo, stamp or signature image and payment reminders.',
+  },
+  {
+    q: 'Who built Receipts.online?',
+    a: 'Receipts.online is powered by Async Solutions.',
+  },
+];
+
+/* ------------------------------ JSON-LD builders ------------------------------ */
+
+export function organizationNode(): Record<string, unknown> {
+  return {
+    '@type': 'Organization',
+    '@id': ORG_ID,
+    name: SITE_NAME,
+    alternateName: 'Receipts Online',
+    url: `${SITE_URL}/`,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${SITE_URL}/logo.png`,
+      width: 811,
+      height: 146,
+    },
+    description:
+      'Receipts.online is a Nigerian digital invoicing and receipt platform that turns paper receipt booklets into branded links businesses share on WhatsApp.',
+    parentOrganization: {
+      '@type': 'Organization',
+      name: 'Async Solutions',
+      url: `${SITE_URL}/about`,
+    },
+    areaServed: {
+      '@type': 'Country',
+      name: 'Nigeria',
+    },
+    knowsLanguage: ['en', 'en-NG'],
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        url: `${SITE_URL}/help`,
+        availableLanguage: ['English'],
+      },
+    ],
+  };
+}
+
+export function websiteNode(): Record<string, unknown> {
+  return {
+    '@type': 'WebSite',
+    '@id': WEBSITE_ID,
+    name: SITE_NAME,
+    alternateName: 'Receipts Online',
+    url: `${SITE_URL}/`,
+    inLanguage: 'en-NG',
+    publisher: { '@id': ORG_ID },
+  };
+}
+
+export function softwareApplicationNode(tiers: PricingTier[] = FALLBACK_TIERS): Record<string, unknown> {
+  const offers: Record<string, unknown>[] = [];
+  for (const tier of tiers) {
+    offers.push({
+      '@type': 'Offer',
+      name: `${tier.name} plan (monthly)`,
+      description: tier.tagline,
+      price: tier.priceNgn,
+      priceCurrency: 'NGN',
+      url: `${SITE_URL}/pricing`,
+      availability: 'https://schema.org/InStock',
+      priceSpecification: {
+        '@type': 'UnitPriceSpecification',
+        price: tier.priceNgn,
+        priceCurrency: 'NGN',
+        billingDuration: 'P1M',
+        unitCode: 'MON',
+      },
+    });
+    if (tier.id !== 'free') {
+      offers.push({
+        '@type': 'Offer',
+        name: `${tier.name} plan (annual)`,
+        description: `${tier.name} plan billed yearly — 2 months free.`,
+        price: tier.annualPriceNgn,
+        priceCurrency: 'NGN',
+        url: `${SITE_URL}/pricing`,
+        availability: 'https://schema.org/InStock',
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price: tier.annualPriceNgn,
+          priceCurrency: 'NGN',
+          billingDuration: 'P1Y',
+          unitCode: 'ANN',
+        },
+      });
+    }
+  }
+  return {
+    '@type': 'SoftwareApplication',
+    '@id': APP_ID,
+    name: SITE_NAME,
+    applicationCategory: 'BusinessApplication',
+    applicationSubCategory: 'Invoicing and receipt software',
+    operatingSystem: 'Web, Android, iOS (PWA)',
+    browserRequirements: 'Works in any modern mobile or desktop browser. No app download required.',
+    url: `${SITE_URL}/`,
+    description:
+      'Create branded digital invoices and receipts for your Nigerian business. Share on WhatsApp in seconds, calculate VAT and amount in words automatically, get paid online and track payments.',
+    image: [
+      `${SITE_URL}/og/home.png`,
+      `${SITE_URL}/images/sample-receipt.webp`,
+      `${SITE_URL}/images/invoice-editor.webp`,
+      `${SITE_URL}/images/dashboard.webp`,
+    ],
+    screenshot: [
+      `${SITE_URL}/images/sample-receipt.webp`,
+      `${SITE_URL}/images/invoice-editor.webp`,
+      `${SITE_URL}/images/dashboard.webp`,
+    ],
+    featureList: [
+      'Digital invoices and receipts that mirror your paper booklet',
+      '3 receipt designs: classic booklet, modern corporate and thermal POS',
+      'Share by WhatsApp, email or link (SMS on paid plans)',
+      'Automatic VAT (7.5%) and amount in words in 6 currencies',
+      'Custom logo, stamp or signature image (Pro)',
+      'Online payments on invoice links via Paystack',
+      'Automatic payment reminders by email and SMS',
+      'Partial payments, reversals and automatic receipt conversion',
+      'Works on any phone as an installable web app',
+    ],
+    publisher: { '@id': ORG_ID },
+    inLanguage: 'en-NG',
+    offers,
+  };
+}
+
+export function faqPageNode(faqs: { q: string; a: string }[], path: string): Record<string, unknown> {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${SITE_URL}${path === '/' ? '/' : path}#faq`,
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: f.a,
+      },
+    })),
+  };
+}
+
+export function breadcrumbNode(items: { name: string; path: string }[]): Record<string, unknown> {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${item.path}`,
+    })),
+  };
+}
+
+export function webPageNode(opts: {
+  type?: string;
+  path: string;
+  title: string;
+  description: string;
+  image?: string;
+  modified?: string;
+}): Record<string, unknown> {
+  const url = opts.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${opts.path}`;
+  return {
+    '@type': opts.type || 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: opts.title,
+    description: opts.description,
+    inLanguage: 'en-NG',
+    isPartOf: { '@id': WEBSITE_ID },
+    about: { '@id': ORG_ID },
+    publisher: { '@id': ORG_ID },
+    primaryImageOfPage: {
+      '@type': 'ImageObject',
+      url: `${SITE_URL}${opts.image || DEFAULT_OG_IMAGE}`,
+    },
+    ...(opts.modified ? { dateModified: opts.modified } : {}),
+  };
+}
+
+/* ------------------------------ Page SEO configs ------------------------------ */
+
+export function homeSeo(
+  tiers: PricingTier[] = FALLBACK_TIERS,
+  trialDays: number = FALLBACK_TRIAL_DAYS,
+  freeLimit: number = FALLBACK_FREE_LIMIT
+): SeoConfig {
+  return {
+    title: 'Receipts.online — Digital Invoices & Receipts for Nigerian Businesses',
+    description:
+      'Create branded digital invoices and receipts for your Nigerian business. Share on WhatsApp in seconds, get paid online and track payments — free to start.',
+    path: '/',
+    image: '/og/home.png',
+    imageAlt: 'Receipts.online — digital invoices and receipts for Nigerian businesses',
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageType: 'image/png',
+    jsonLd: [organizationNode(), websiteNode(), softwareApplicationNode(tiers), faqPageNode(landingFaqs(trialDays, freeLimit), '/')],
+  };
+}
+
+export function pricingSeo(tiers: PricingTier[] = FALLBACK_TIERS): SeoConfig {
+  const title = 'Pricing — Free, Starter, Pro & Business Plans | Receipts.online';
+  const description =
+    'Simple Naira pricing for Nigerian businesses: Free up to 10 invoices a month, Starter ₦1,000, Pro ₦2,500, Business ₦7,500. 14-day Pro trial at sign-up.';
+  return {
+    title,
+    description,
+    path: '/pricing',
+    image: '/og/pricing.png',
+    imageAlt: 'Receipts.online pricing — Free, Starter, Pro and Business plans in Naira',
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageType: 'image/png',
+    jsonLd: [
+      webPageNode({ type: 'WebPage', path: '/pricing', title, description, image: '/og/pricing.png' }),
+      breadcrumbNode([
+        { name: 'Home', path: '/' },
+        { name: 'Pricing', path: '/pricing' },
+      ]),
+      softwareApplicationNode(tiers),
+      faqPageNode(PRICING_FAQS, '/pricing'),
+    ],
+  };
+}
+
+export function aboutSeo(): SeoConfig {
+  const title = 'About Receipts.online — Built by Async Solutions for Nigerian Businesses';
+  const description =
+    'Receipts.online is a Nigerian invoicing and receipt platform by Async Solutions, helping shops, traders and service providers invoice and get paid on WhatsApp.';
+  return {
+    title,
+    description,
+    path: '/about',
+    image: '/og/about.png',
+    imageAlt: 'About Receipts.online — powered by Async Solutions',
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageType: 'image/png',
+    jsonLd: [
+      organizationNode(),
+      webPageNode({ type: 'AboutPage', path: '/about', title, description, image: '/og/about.png' }),
+      breadcrumbNode([
+        { name: 'Home', path: '/' },
+        { name: 'About', path: '/about' },
+      ]),
+    ],
+  };
+}
+
+export function helpSeo(): SeoConfig {
+  const title = 'Help & FAQ — Using Receipts.online';
+  const description =
+    'Answers to common questions about Receipts.online: setting up receipt styles, sharing invoices on WhatsApp, recording payments, OTP codes, logos and plans.';
+  return {
+    title,
+    description,
+    path: '/help',
+    image: '/og/help.png',
+    imageAlt: 'Receipts.online Help & FAQ',
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageType: 'image/png',
+    jsonLd: [
+      webPageNode({ type: 'WebPage', path: '/help', title, description, image: '/og/help.png' }),
+      breadcrumbNode([
+        { name: 'Home', path: '/' },
+        { name: 'Help & FAQ', path: '/help' },
+      ]),
+      faqPageNode(HELP_FAQS, '/help'),
+    ],
+  };
+}
+
+export function privacySeo(): SeoConfig {
+  const title = 'Privacy Policy — Receipts.online';
+  const description =
+    'How Receipts.online collects, uses, shares and protects your data — including what customers see on public invoice links, retention and your privacy rights.';
+  return {
+    title,
+    description,
+    path: '/privacy',
+    image: '/og/page.png',
+    imageAlt: 'Receipts.online Privacy Policy',
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageType: 'image/png',
+    jsonLd: [
+      webPageNode({ type: 'WebPage', path: '/privacy', title, description, image: '/og/page.png' }),
+      breadcrumbNode([
+        { name: 'Home', path: '/' },
+        { name: 'Privacy Policy', path: '/privacy' },
+      ]),
+    ],
+  };
+}
+
+export function termsSeo(): SeoConfig {
+  const title = 'Terms of Service — Receipts.online';
+  const description =
+    'The terms for using Receipts.online: your responsibilities, Pro billing and renewal, availability, data and how to reach support.';
+  return {
+    title,
+    description,
+    path: '/terms',
+    image: '/og/page.png',
+    imageAlt: 'Receipts.online Terms of Service',
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageType: 'image/png',
+    jsonLd: [
+      webPageNode({ type: 'WebPage', path: '/terms', title, description, image: '/og/page.png' }),
+      breadcrumbNode([
+        { name: 'Home', path: '/' },
+        { name: 'Terms of Service', path: '/terms' },
+      ]),
+    ],
+  };
+}
+
+export function authSeo(): SeoConfig {
+  return {
+    title: 'Login or create your free account — Receipts.online',
+    description:
+      'Log in to Receipts.online or create a free account to start sending branded invoices and receipts on WhatsApp. Every new account gets a 14-day Pro trial.',
+    path: '/auth',
+    robots: NOINDEX_ROBOTS,
+  };
+}
+
+export function privateSeo(title: string, path: string): SeoConfig {
+  return {
+    title,
+    description: 'Sign in to your Receipts.online account to manage invoices, receipts, customers and settings.',
+    path,
+    robots: NOINDEX_ROBOTS,
+  };
+}
+
+export function notFoundSeo(): SeoConfig {
+  return {
+    title: 'Page not found — Receipts.online',
+    description: 'The page you are looking for could not be found. Return to Receipts.online to create and share invoices and receipts.',
+    robots: NOINDEX_ROBOTS,
+  };
+}

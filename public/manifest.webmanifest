@@ -1,13 +1,17 @@
 {
-  "name": "Receipts.online",
+  "id": "/",
+  "name": "Receipts.online — Digital Invoices & Receipts",
   "short_name": "Receipts.online",
-  "description": "Turn your paper receipt booklet into a smart digital link you can share on WhatsApp.",
+  "description": "Create branded digital invoices and receipts for your Nigerian business. Share on WhatsApp in seconds, get paid online and track payments.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F8FAFC",
+  "orientation": "portrait-primary",
+  "background_color": "#E9EEEA",
   "theme_color": "#008751",
   "lang": "en-NG",
+  "dir": "ltr",
+  "categories": ["business", "finance", "productivity"],
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -26,6 +30,49 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "images/sample-receipt.webp",
+      "sizes": "900x640",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "A branded digital receipt customers can view, download and pay from"
+    },
+    {
+      "src": "images/invoice-editor.webp",
+      "sizes": "900x640",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Create an invoice with automatic VAT and amount in words"
+    },
+    {
+      "src": "images/dashboard.webp",
+      "sizes": "900x640",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Track paid, partly paid and unpaid invoices"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New invoice",
+      "short_name": "New invoice",
+      "url": "/invoices/new",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "/dashboard",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Help & FAQ",
+      "short_name": "Help",
+      "url": "/help",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

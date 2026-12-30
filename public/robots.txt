@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /v/
-Disallow: /api/
-Disallow: /dashboard
-Disallow: /invoices
-Disallow: /settings
