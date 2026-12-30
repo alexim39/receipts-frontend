@@ -345,7 +345,11 @@
         <div class="preview-frame">
           <app-invoice-renderer [doc]="previewDoc()" [business]="previewBusiness()" [printable]="false" />
         </div>
-        <p class="hint text-center mt-8">Updates as you type. Amount in words is added automatically.</p>
+        <p class="hint text-center mt-8">
+          Updates as you type — including your digital signature from
+          <a routerLink="/settings/account">Account → Digital signature</a>. The official signature ref is generated when
+          you save.
+        </p>
       </aside>
     </div>
 

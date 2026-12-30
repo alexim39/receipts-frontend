@@ -214,7 +214,10 @@ export class InvoiceEditorPage implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.auth.business()) this.auth.loadBusiness().subscribe({ error: () => {} });
+    // Always refresh the business profile (signature settings, logo, template, saved items)
+    // so the live preview reflects the latest saved changes — even if they were updated in
+    // Account settings or another tab after login.
+    this.auth.loadBusiness().subscribe({ error: () => {} });
     if (this.editId) this.loadForEdit(this.editId);
     else this.initNew();
   }

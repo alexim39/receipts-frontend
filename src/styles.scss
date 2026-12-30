@@ -509,12 +509,14 @@ textarea.plain-input {
 .banner-danger { background: #f7e6e6; border-color: #e9b9b9; color: #991b1b; }
 
 /* ---------- Digital signature block (owner auto-signature + optional customer signature) ---------- */
+/* Compact, print-friendly signature block: the script name + 3 tiny caption lines
+   stay within a small footprint so signature areas never dominate the receipt. */
 .sig-script {
   font-family: 'Segoe Script', 'Brush Script MT', 'Snell Roundhand', 'Dancing Script', cursive;
-  font-size: 25px;
-  line-height: 1.15;
+  font-size: 18px;
+  line-height: 1.05;
   color: #1b2432;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.1px;
   word-break: break-word;
 }
 .sig-script.sig-classic {
@@ -522,50 +524,59 @@ textarea.plain-input {
 }
 .sig-script.sig-casual {
   font-family: 'Brush Script MT', 'Segoe Script', 'Snell Roundhand', 'Dancing Script', cursive;
-  font-size: 27px;
+  font-size: 19px;
 }
 .sig-script.sig-minimal {
   font-family: Georgia, 'Times New Roman', serif;
   font-style: italic;
   font-weight: 600;
-  font-size: 19px;
-  letter-spacing: 0.3px;
+  font-size: 13.5px;
+  letter-spacing: 0.2px;
 }
 .sig-script.sig-compact {
-  font-size: 20px;
+  font-size: 13.5px;
 }
 .sig-caption {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin-top: 3px;
-  line-height: 1.4;
+  gap: 0;
+  margin-top: 1px;
+  line-height: 1.28;
 }
 .sig-line {
-  font-size: 9.5px;
+  font-size: 8px;
   color: #475569;
   word-break: break-word;
 }
 .sig-role {
   font-weight: 700;
   color: #33414b;
-  font-size: 10px;
+  font-size: 8.2px;
 }
 .sig-meta {
   color: #64748b;
 }
 .sig-caption.sig-compact .sig-line {
-  font-size: 8.5px;
+  font-size: 7.2px;
 }
 .sig-preview {
   background: #eef3ef;
   border: 1px dashed #c3cec6;
   border-radius: 12px;
-  padding: 14px;
+  padding: 12px;
   text-align: center;
 }
 .sig-preview .sig-caption {
   align-items: center;
+}
+.sig-preview .sig-script {
+  font-size: 21px;
+}
+.sig-preview .sig-line {
+  font-size: 9px;
+}
+.sig-preview .sig-role {
+  font-size: 9.2px;
 }
 .sig-preview.sig-disabled {
   opacity: 0.6;

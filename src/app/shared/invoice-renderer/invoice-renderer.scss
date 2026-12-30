@@ -433,7 +433,7 @@
 
 /* ---------- Footer / signatures ---------- */
 .inv-footer {
-  margin-top: 20px;
+  margin-top: 14px;
 }
 .sign-area {
   display: flex;
@@ -443,16 +443,16 @@
 }
 .sign-box {
   flex: 1;
-  font-size: 11px;
+  font-size: 10px;
   color: #475569;
   text-align: center;
-  min-height: 34px;
+  min-height: 28px;
 }
 .stamp-img {
-  max-height: 72px;
-  max-width: 170px;
+  max-height: 48px;
+  max-width: 120px;
   display: block;
-  margin: 0 auto 4px;
+  margin: 0 auto 2px;
   object-fit: contain;
 }
 .auto-stamp {
@@ -533,25 +533,25 @@
   display: block;
   width: 100%;
   border-top: 1.5px solid #0f172a;
-  padding-top: 5px;
-  margin-top: 4px;
-  font-size: 11px;
+  padding-top: 4px;
+  margin-top: 2px;
+  font-size: 10px;
   color: #475569;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 .sign-box .sig-script {
-  margin-bottom: 2px;
+  margin-bottom: 1px;
 }
 .sign-box .sig-caption {
   align-items: center;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 .sign-box .stamp-img {
   margin-bottom: 2px;
 }
 .stamp-img.stamp-compact {
-  max-height: 54px;
-  max-width: 130px;
+  max-height: 38px;
+  max-width: 96px;
 }
 .sign-area-split {
   align-items: flex-end;
@@ -570,17 +570,17 @@
   text-align: right;
 }
 .sign-col .sign-line {
-  margin-top: 4px;
+  margin-top: 2px;
 }
 .sign-col-label {
   display: block;
   width: 100%;
   border-top: 1.5px solid #0f172a;
-  padding-top: 5px;
-  margin-top: 6px;
-  font-size: 11px;
+  padding-top: 4px;
+  margin-top: 4px;
+  font-size: 10px;
   color: #475569;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 .layout-thermal-pos .sign-col-label {
   border-top: 1px dashed #475569;

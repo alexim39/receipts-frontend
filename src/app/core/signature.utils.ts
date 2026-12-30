@@ -28,8 +28,9 @@ export function resolveSignatureConfig(
 }
 
 /**
- * Preview signature used in live previews/editor (no official ref yet — the server
- * generates the DS-XXXXXXXX reference and freezes the signature at finalize).
+ * Preview signature used in live previews/editor. The masked reference shows where the
+ * official DS-XXXXXXXX reference will appear — the server generates the real one and
+ * freezes the signature at finalize.
  */
 export function previewSignature(config: SignatureConfig, when: string | Date = new Date()): SignatureSnapshot {
   const at = when instanceof Date ? when.toISOString() : when;
@@ -42,7 +43,7 @@ export function previewSignature(config: SignatureConfig, when: string | Date = 
     style: config.style,
     imagePlacement: config.imagePlacement,
     signedAt: at,
-    ref: '',
+    ref: 'DS-••••••••',
   };
 }
 
