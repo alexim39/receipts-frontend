@@ -542,6 +542,7 @@ export interface BuyerReceiptItem {
   status: InvoiceStatus;
   issueDate: string;
   dueDate: string | null;
+  dueState?: 'overdue' | 'due-soon' | null;
   grandTotalMinor: number;
   amountPaidMinor: number;
   balanceDueMinor: number;
@@ -549,6 +550,8 @@ export interface BuyerReceiptItem {
   currencySymbol: string;
   businessName: string;
   businessLogoUrl: string | null;
+  /** Frozen seller branding/layout summary for My receipts grid thumbnails. */
+  preview?: InvoicePreviewInfo;
   autoMatched: boolean;
   savedManually: boolean;
   source: 'phone' | 'email' | 'saved';

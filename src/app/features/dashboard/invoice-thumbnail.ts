@@ -1,7 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { formatDateReadable } from '../../core/date.utils';
 import { formatMoney } from '../../core/money.utils';
-import { InvoiceListItem } from '../../core/models';
+import { DocumentType, InvoicePreviewInfo, InvoiceStatus } from '../../core/models';
+
+/** Minimal document data needed to draw a paper thumbnail (owner dashboard + buyer wallet). */
+export interface InvoiceThumbnailDoc {
+  documentType: DocumentType;
+  invoiceNumber: string;
+  receiptNumber: string | null;
+  customerName?: string;
+  grandTotalMinor: number;
+  amountPaidMinor: number;
+  balanceDueMinor: number;
+  status: InvoiceStatus;
+  issueDate: string;
+  dueDate: string | null;
+  dueState?: 'overdue' | 'due-soon' | null;
+  currencyCode: string;
+  preview?: InvoicePreviewInfo;
+}
 
 const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SERIF_LAYOUTS = new Set(['classic-booklet', 'executive-letterhead', 'heritage-booklet', 'studio-serif', 'noir-prestige']);
@@ -65,7 +82,7 @@ function readableInkOn(hex: string): '#ffffff' | '#0f172a' {
 
           <section class="p-to">
             <span class="p-eyebrow">Billed to</span>
-            <strong class="p-customer">{{ item().customerName || 'Customer' }}</strong>
+            <strong class="p-customer">{{ customer() }}</strong>
           </section>
 
           <div class="p-meta">
@@ -591,9 +608,12 @@ function readableInkOn(hex: string): '#ffffff' | '#0f172a' {
   ],
 })
 export class InvoiceThumbnailComponent {
-  readonly item = input.required<InvoiceListItem>();
+  readonly item = input.required<InvoiceThumbnailDoc>();
+  /** Optional override for the "Billed to" name (e.g. the signed-in buyer on My receipts). */
+  readonly billedTo = input<string>('');
   readonly logoFailed = signal(false);
 
+  readonly customer = computed(() => this.billedTo() || this.item().customerName || 'Customer');
   readonly preview = computed(() => this.item().preview || null);
   readonly layout = computed(() => this.preview()?.layoutStyle || 'classic-booklet');
   readonly isThermal = computed(() => this.layout() === THERMAL_LAYOUT);
