@@ -467,17 +467,17 @@
               <hr class="soft-hr" />
 
               <div>
-                <h2 class="h3">Bank account for payments <span class="muted">(manual transfers)</span></h2>
-                <p class="hint">
+                <h2 class="h3">Bank account for payments <!-- <span class="muted">(manual transfers)</span> --></h2>
+                <!-- <p class="hint">
                   These details are <strong>printed on unpaid invoices</strong> and shown on the payment link so customers can pay you by
                   manual bank transfer, then tap “I've sent payment” — you confirm the money in your bank app yourself.
-                </p>
+                </p> -->
                 <p class="hint">
-                  This is separate from <strong>Get paid online</strong> in Account, where you connect a Paystack payout account so
+                  <strong>Get paid online</strong> is where you connect your business account so
                   customers can pay instantly by card, bank transfer, USSD or QR and the receipt marks itself PAID.
                   <a routerLink="/settings/account">Set up Get paid online →</a>
                 </p>
-                <div class="form-grid mt-8">
+                <!-- <div class="form-grid mt-8">
                   <div>
                     <label class="field-label" for="ms-bank">Bank name</label>
                     <input id="ms-bank" class="plain-input" type="text" placeholder="e.g. Zenith Bank" [ngModel]="bankName()" (ngModelChange)="bankName.set($event)" />
@@ -498,7 +498,7 @@
                       (ngModelChange)="accountNumber.set($event)"
                     />
                   </div>
-                </div>
+                </div> -->
               </div>
 
               <div>
