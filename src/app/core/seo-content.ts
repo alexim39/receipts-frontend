@@ -99,6 +99,7 @@ export const FALLBACK_TIERS: PricingTier[] = [
     limit: null,
     features: [
       'All Pro features',
+      'Staff logins & multiple locations (up to 5 staff, 3 locations)',
       'All 10 receipt designs incl. exclusive Heritage Booklet & Noir Prestige',
       'CSV export of invoices & payments',
       'Higher reminder SMS allowance (300 a month)',
@@ -146,7 +147,7 @@ export const PRICING_FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'How does the 14-day Pro trial work?',
-    a: 'Every new account gets full Pro access free for 14 days from sign-up — no card needed. It unlocks unlimited invoices, your custom logo & stamp, 8 receipt designs (including Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif), SMS sharing, automatic reminders and no footer. When it ends you move to Free automatically unless you choose a paid plan.',
+    a: 'Every new account gets full Pro access free for 14 days from sign-up — no card needed. It unlocks unlimited invoices, your custom logo & stamp, 8 receipt designs (including Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif), SMS sharing, automatic reminders, no footer, and team & locations (up to 5 staff logins across 3 branches). When it ends you move to Free automatically unless you choose a paid plan.',
   },
   {
     q: 'Which receipt designs can I use on each plan?',
@@ -188,6 +189,7 @@ export const PRICING_COMPARISON: { feature: string; values: [string, string, str
   { feature: 'Remove “Powered by Receipts.online” footer', values: ['—', '—', '✓', '✓'] },
   { feature: 'Online payments on invoice links', values: ['1.25% fee', '1% fee', '0.75% fee', '0.55% fee'] },
   { feature: 'CSV export of invoices & payments', values: ['—', '—', '—', '✓'] },
+  { feature: 'Staff logins & multiple locations (5 staff, 3 locations)', values: ['—', '—', '—', '✓'] },
   { feature: 'Priority WhatsApp support', values: ['—', '—', '✓', '✓'] },
 ];
 
@@ -223,6 +225,10 @@ export const HELP_FAQS: { q: string; a: string }[] = [
   {
     q: 'Can I share receipts by SMS?',
     a: 'Sharing by WhatsApp, email or link is free. SMS sharing, automatic payment reminders and your custom logo & stamp are available from the Starter plan; Pro adds unlimited invoices, no footer and priority support.',
+  },
+  {
+    q: 'Can I add staff logins and multiple office locations?',
+    a: 'Yes — on the Business plan and during the 14-day Pro trial. Open Account → Team & locations to add up to 3 locations and 5 receptionist logins. Each staff member signs in with their own email and temporary password, chooses a new password on first login, and can issue receipts/invoices, record payments and share receipts at their assigned location. Every receipt stays in your account with who issued it and from which branch; only the owner can edit, delete, void, export or change business settings.',
   },
   {
     q: 'Who built Receipts.online?',

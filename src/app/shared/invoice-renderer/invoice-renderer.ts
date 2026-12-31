@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { SignatureSnapshot, TemplateConfig } from '../../core/models';
+import { LocationSnapshot, SignatureSnapshot, TemplateConfig } from '../../core/models';
 import { defaultTemplateConfig, FOOTER_DEFAULT, isThermalLayout } from '../../core/constants';
 import { formatMoney } from '../../core/money.utils';
 import { computeTotalsClient } from '../../core/money.utils';
@@ -50,6 +50,8 @@ export interface RenderableBusiness {
   templateConfig?: Partial<TemplateConfig>;
   /** Frozen (or preview) owner digital signature. When missing, a legacy fallback is derived. */
   signature?: SignatureSnapshot | null;
+  /** Frozen branch/office details when the receipt was issued from a Business location. */
+  location?: LocationSnapshot | null;
 }
 
 /**
@@ -112,6 +114,18 @@ export class InvoiceRendererComponent {
   readonly showStamp = computed(() => {
     const url = this.business().stampOrSignatureUrl;
     return !!url && !this.failedImages().has(url);
+  });
+
+  /** Branch details override the business address/phone on the header (falling back when blank). */
+  readonly locationName = computed(() => String(this.business().location?.name || '').trim());
+  readonly displayAddress = computed(
+    () => String(this.business().location?.address || '').trim() || this.business().address || ''
+  );
+  readonly displayPhones = computed<string[]>(() => {
+    const branchPhone = String(this.business().location?.phone || '').trim();
+    if (branchPhone) return [branchPhone];
+    const phones = this.business().phones;
+    return Array.isArray(phones) ? phones : [];
   });
 
   markImageFailed(url: string | null | undefined): void {

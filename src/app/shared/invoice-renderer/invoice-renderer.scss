@@ -129,6 +129,10 @@
   color: #475569;
   word-break: break-word;
 }
+/* Branch/location name shown above the branch address/phone on receipts issued from a location. */
+.branch-name {
+  font-weight: 700;
+}
 
 /* ---------- Document banner ---------- */
 .doc-banner {

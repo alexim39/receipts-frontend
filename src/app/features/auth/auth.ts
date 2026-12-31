@@ -166,7 +166,16 @@ export class AuthPage {
   }
 
   private navigateAfterAuth(): void {
+    if (this.auth.mustChangePassword()) {
+      this.router.navigateByUrl('/change-password');
+      return;
+    }
     const user = this.auth.user();
+    if (this.auth.isStaff()) {
+      const target = this.returnUrl.startsWith('/invoices/new') ? this.returnUrl : '/staff';
+      this.router.navigateByUrl(target);
+      return;
+    }
     const target =
       this.returnUrl && !this.returnUrl.startsWith('/auth')
         ? this.returnUrl

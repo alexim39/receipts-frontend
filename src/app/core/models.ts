@@ -66,6 +66,8 @@ export interface EntitlementFeatures {
   premiumTemplates: boolean;
   /** Heritage Booklet & Noir Prestige (Business only). */
   businessTemplates: boolean;
+  /** Staff logins & multiple locations (Business plan, plus the active 14-day Pro trial). */
+  teamManagement: boolean;
   onlinePayments: boolean;
   onlineFeeBps: number;
 }
@@ -113,12 +115,76 @@ export interface User {
   emailVerified?: boolean;
   role?: 'user' | 'admin';
   isAdmin?: boolean;
+  /** 'owner' = normal business account; 'staff' = receptionist login created by a Business owner/trial. */
+  accountType?: 'owner' | 'staff';
+  /** True when a staff member must choose a new password before using the workspace. */
+  mustChangePassword?: boolean;
+  /** Staff accounts only: business they work for + assigned locations (inherits the owner's plan). */
+  staff?: {
+    businessId: string | null;
+    businessName: string;
+    role: string;
+    locationIds: string[];
+    status: 'active' | 'disabled';
+  } | null;
   plan: Plan;
   planRenewsAt: string | null;
   onboardingCompleted: boolean;
   largeTextMode: boolean;
   entitlements?: EntitlementState;
   createdAt?: string;
+}
+
+/** A branch/office of the business (Business plan + 14-day trial, max 3). */
+export interface BusinessLocation {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+}
+
+/** Frozen branch details shown on a receipt issued from a location. */
+export interface LocationSnapshot {
+  name: string;
+  address: string;
+  phone: string;
+}
+
+/** Internal attribution of who issued a receipt (never shown to customers). */
+export interface IssuedByInfo {
+  userId: string | null;
+  fullName: string;
+  role: 'owner' | 'receptionist';
+}
+
+export interface TeamLimits {
+  staff: number;
+  locations: number;
+}
+
+export interface TeamStaffMember {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  role: string;
+  locationIds: string[];
+  locationNames: string[];
+  status: 'active' | 'disabled';
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+  createdAt: string | null;
+}
+
+export interface TeamOverview {
+  enabled: boolean;
+  isTrial: boolean;
+  effectivePlan: Plan;
+  planName: string;
+  limits: TeamLimits;
+  usage: { staff: number; locations: number };
+  locations: BusinessLocation[];
+  staff: TeamStaffMember[];
 }
 
 export interface BankDetails {
@@ -168,6 +234,8 @@ export interface Business {
   automatedReminders?: boolean;
   /** Whether invoice links show a Pay online button when a payout account is active. */
   onlinePaymentsEnabled?: boolean;
+  /** Branches/offices (owner sees all; staff only their assigned locations). */
+  locations?: BusinessLocation[];
 }
 
 /** Owner-visible payout account for online invoice payments (settles via Paystack subaccount). */
@@ -249,6 +317,8 @@ export interface BusinessSnapshot {
   stampOrSignatureUrl: string | null;
   templateConfig: TemplateConfig;
   signature?: SignatureSnapshot | null;
+  /** Branch/office details frozen at issue time (null for main-office receipts). */
+  location?: LocationSnapshot | null;
   capturedAt?: string;
 }
 
@@ -259,6 +329,10 @@ export interface Invoice {
   receiptNumber: string | null;
   publicSlug: string;
   shareRevoked: boolean;
+  /** Branch/location + internal issuer attribution (owner/staff only — never in the public payload). */
+  locationId?: string | null;
+  locationName?: string;
+  issuedBy?: IssuedByInfo | null;
   customer: Customer;
   issueDate: string;
   dueDate: string | null;
@@ -287,6 +361,18 @@ export interface Invoice {
   isOverdue?: boolean;
 }
 
+/** Compact frozen branding/layout summary for dashboard grid thumbnails. */
+export interface InvoicePreviewInfo {
+  businessName: string;
+  tagline: string;
+  logoUrl: string | null;
+  layoutStyle: string;
+  primaryColor: string;
+  headerAlignment: 'left' | 'center';
+  showWatermark: boolean;
+  showBorderGrid: boolean;
+}
+
 export interface InvoiceListItem {
   id: string;
   documentType: DocumentType;
@@ -307,9 +393,15 @@ export interface InvoiceListItem {
   shareRevoked: boolean;
   paymentClaimed: boolean;
   lastReminderSentAt: string | null;
+  /** Branch/location name + internal issuer attribution (owner dashboard / staff workspace). */
+  locationId?: string | null;
+  locationName?: string;
+  issuedBy?: IssuedByInfo | null;
   finalizedAt: string;
   currencyCode: string;
   currencySymbol: string;
+  /** Frozen branding/layout summary for the dashboard grid paper thumbnail (list API). */
+  preview?: InvoicePreviewInfo;
 }
 
 /** Context attached to empty list responses so the UI can show the right empty state. */
@@ -317,6 +409,18 @@ export interface ListMeta {
   reason: string;
   next_action: string;
   search?: { query: string; suggestions: string[] };
+}
+
+/** Server-provided next-step hints returned after invoice/payment actions. */
+export interface InvoiceNextSteps {
+  invoice_id: string;
+  invoice_number: string;
+  status: InvoiceStatus;
+  balance_due_minor: number;
+  document_type: DocumentType;
+  public_link: string | null;
+  next_action: 'share_invoice' | 'share_receipt' | 'regenerate_link' | string;
+  payment_replayed?: boolean;
 }
 
 export interface InvoiceListResponse {
@@ -367,6 +471,8 @@ export interface PublicBusiness {
   logoUrl: string | null;
   stampOrSignatureUrl: string | null;
   signature?: SignatureSnapshot | null;
+  /** Branch/office contact details for this receipt (null for main-office receipts). */
+  location?: LocationSnapshot | null;
   /** False on Pro/Business (or trial) accounts — hides the "Powered by Receipts.online" footer. */
   showFooter?: boolean;
   templateConfig: TemplateConfig;

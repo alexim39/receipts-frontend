@@ -20,34 +20,50 @@
 @if (!isPublicView() && !isPrintView()) {
 <header class="topbar no-print">
   <div class="topbar-inner">
-    <a class="brand" routerLink="/" aria-label="Receipts.online home">
+    <a class="brand" [routerLink]="auth.isStaff() ? '/staff' : '/'" aria-label="Receipts.online home">
       <img class="brand-logo-img" src="logo.webp" alt="Receipts.online" width="189" height="34" />
     </a>
 
     @if (auth.isLoggedIn()) {
-      <nav class="top-links only-desktop" aria-label="Main navigation">
-        <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
-        <a routerLink="/receipts" routerLinkActive="active">My Receipts</a>
-        <a routerLink="/invoices/new" routerLinkActive="active">New Invoice</a>
-        <a routerLink="/help" routerLinkActive="active">Help</a>
-        <a routerLink="/settings/account" routerLinkActive="active">Account</a>
-      </nav>
-      <div class="top-actions">
-        @if (auth.entitlements(); as ent) {
-          @if (ent.effectivePlan !== 'free') {
-            <span class="badge badge-pro">{{ ent.planName }}</span>
+      @if (auth.isStaff()) {
+        <nav class="top-links only-desktop" aria-label="Staff navigation">
+          <a routerLink="/staff" routerLinkActive="active">My receipts</a>
+          <a routerLink="/invoices/new" [queryParams]="{ type: 'RECEIPT' }" routerLinkActive="active">New receipt</a>
+          <a routerLink="/change-password" routerLinkActive="active">Password</a>
+          <a routerLink="/help" routerLinkActive="active">Help</a>
+        </nav>
+        <div class="top-actions">
+          @if (auth.user()?.staff?.businessName) {
+            <span class="badge badge-pro only-desktop">{{ auth.user()?.staff?.businessName }}</span>
           }
-          @if (auth.showUpgradeCta()) {
+          <span class="install-topbar"><app-install-button [compact]="true" source="topbar" /></span>
+          <button type="button" class="btn btn-outline btn-sm" (click)="auth.logout()">Log out</button>
+        </div>
+      } @else {
+        <nav class="top-links only-desktop" aria-label="Main navigation">
+          <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+          <a routerLink="/receipts" routerLinkActive="active">My Receipts</a>
+          <a routerLink="/invoices/new" routerLinkActive="active">New Invoice</a>
+          <a routerLink="/help" routerLinkActive="active">Help</a>
+          <a routerLink="/settings/account" routerLinkActive="active">Account</a>
+        </nav>
+        <div class="top-actions">
+          @if (auth.entitlements(); as ent) {
+            @if (ent.effectivePlan !== 'free') {
+              <span class="badge badge-pro">{{ ent.planName }}</span>
+            }
+            @if (auth.showUpgradeCta()) {
+              <a class="btn btn-ghost btn-sm only-desktop" routerLink="/upgrade">Upgrade</a>
+            }
+          } @else if (auth.isPro()) {
+            <span class="badge badge-pro">PRO</span>
+          } @else {
             <a class="btn btn-ghost btn-sm only-desktop" routerLink="/upgrade">Upgrade</a>
           }
-        } @else if (auth.isPro()) {
-          <span class="badge badge-pro">PRO</span>
-        } @else {
-          <a class="btn btn-ghost btn-sm only-desktop" routerLink="/upgrade">Upgrade</a>
-        }
-        <span class="install-topbar"><app-install-button [compact]="true" source="topbar" /></span>
-        <button type="button" class="btn btn-outline btn-sm" (click)="auth.logout()">Log out</button>
-      </div>
+          <span class="install-topbar"><app-install-button [compact]="true" source="topbar" /></span>
+          <button type="button" class="btn btn-outline btn-sm" (click)="auth.logout()">Log out</button>
+        </div>
+      }
     } @else {
       <div class="top-actions">
         <a class="btn btn-ghost btn-sm" routerLink="/auth" [queryParams]="{ mode: 'login' }">Login</a>

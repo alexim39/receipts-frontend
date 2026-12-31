@@ -127,6 +127,16 @@ export function describeError(errOrInfo: unknown): ErrorCopy {
       canRetry: false,
     };
   }
+  if (info.code === 'TEAM_FEATURE_REQUIRED') {
+    return {
+      ...base,
+      title: 'Team & locations is on Business',
+      what: info.message,
+      fault: 'Not a fault — team logins and multiple locations are included on the Business plan and unlocked during the 14-day Pro trial.',
+      fix: 'Upgrade to Business to add staff and locations. Everything on your current plan keeps working as before.',
+      canRetry: false,
+    };
+  }
   if (info.code === 'PRO_FEATURE' || (info.status === 403 && /pro/i.test(info.message))) {
     const requiredPlan = String(info.meta?.['requiredPlan'] || '').toLowerCase();
     const planName = requiredPlan === 'starter' ? 'Starter' : requiredPlan === 'business' ? 'Business' : 'Pro';

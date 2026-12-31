@@ -91,6 +91,7 @@ const FALLBACK_TIERS: PricingTier[] = [
     limit: null,
     features: [
       'All Pro features',
+      'Staff logins & multiple locations (up to 5 staff, 3 locations)',
       'All 10 receipt designs incl. exclusive Heritage Booklet & Noir Prestige',
       'CSV export of invoices & payments',
       'Higher reminder SMS allowance (300 a month)',
@@ -358,8 +359,18 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
           <p class="muted">
             Every new account gets full Pro access for 14 days from the moment you sign up — no card needed. You get unlimited
             invoices, your own logo &amp; stamp, 8 receipt designs (including Metro Minimal, Emerald Bold, Executive Letterhead,
-            Global Invoice and Studio Serif), SMS sharing, automatic reminders and no footer. When the trial ends you move to Free
-            automatically unless you choose a paid plan — all your invoices, links and data stay available.
+            Global Invoice and Studio Serif), SMS sharing, automatic reminders, no footer and team &amp; locations (staff logins
+            for up to 3 branches). When the trial ends you move to Free automatically unless you choose a paid plan — all your
+            invoices, links and data stay available.
+          </p>
+        </details>
+        <details>
+          <summary>Can I add staff logins and multiple office locations?</summary>
+          <p class="muted">
+            Yes — on the Business plan, and during your 14-day Pro trial. Add up to 3 office locations and 5 receptionist
+            logins. Each staff member signs in with their own email and temporary password (they choose a new password on
+            first login), and can issue receipts/invoices and record payments at their assigned location. Every receipt
+            stays in your account with who issued it and from which branch; only you can edit, delete, void or export.
           </p>
         </details>
         <details>

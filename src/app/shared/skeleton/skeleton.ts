@@ -6,6 +6,7 @@ export type SkeletonVariant =
   | 'card'
   | 'stat'
   | 'invoice-row'
+  | 'invoice-grid'
   | 'receipt-paper'
   | 'form'
   | 'list'
@@ -61,6 +62,24 @@ export type SkeletonVariant =
                 <div class="sk-row-actions">
                   <div class="skeleton sk-btn"></div>
                   <div class="skeleton sk-btn sk-btn-primary"></div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+        @case ('invoice-grid') {
+          <div class="sk-inv-grid">
+            @for (i of items(); track i) {
+              <div class="sk-inv-card">
+                <div class="sk-inv-thumb"><div class="skeleton sk-paper-sm"></div></div>
+                <div class="skeleton sk-line" style="width: 58%; height: 14px"></div>
+                <div class="skeleton sk-line" style="width: 76%"></div>
+                <div class="sk-inv-foot">
+                  <div class="skeleton sk-line sk-big" style="width: 78px"></div>
+                  <div class="sk-inv-actions">
+                    <div class="skeleton sk-btn" style="width: 58px; height: 30px"></div>
+                    <div class="skeleton sk-btn sk-btn-primary" style="width: 76px; height: 30px"></div>
+                  </div>
                 </div>
               </div>
             }
@@ -172,6 +191,12 @@ export type SkeletonVariant =
       .sk-row-main { display: flex; flex-direction: column; gap: 6px; }
       .sk-pill { height: 18px; width: 78px; border-radius: 999px; margin-top: 4px; }
       .sk-row-actions { display: flex; gap: 8px; justify-content: flex-end; }
+      .sk-inv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .sk-inv-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+      .sk-inv-thumb { aspect-ratio: 1 / 1.23; border-radius: 12px; background: var(--card-2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+      .sk-paper-sm { width: 84%; height: 84%; border-radius: 4px; }
+      .sk-inv-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .sk-inv-actions { display: flex; gap: 6px; justify-content: flex-end; margin-left: auto; }
       .sk-btn { height: 34px; width: 84px; border-radius: 10px; }
       .sk-btn-primary { background: linear-gradient(90deg, var(--skeleton-a) 25%, var(--skeleton-b) 50%, var(--skeleton-a) 75%); background-size: 800px 100%; }
       .sk-paper-wrap { background: var(--card); border-radius: 18px; padding: 10px; border: 1px solid var(--border); }
@@ -195,6 +220,7 @@ export type SkeletonVariant =
       .sk-sig { background: var(--card-2); border: 1px dashed var(--border); border-radius: 12px; padding: 18px 14px; }
       .sk-profile { display: flex; align-items: center; gap: 12px; }
       @media (min-width: 720px) {
+        .sk-inv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .sk-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         .sk-plans { grid-template-columns: 1fr 1fr; }
         .sk-form { grid-template-columns: 1fr 1fr; }

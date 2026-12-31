@@ -140,8 +140,9 @@ export class PublicViewPage implements OnInit {
 
   readonly whatsappBusinessLink = computed(() => {
     const biz = this.business();
-    if (!biz || !biz.phones?.length) return '';
-    const phone = normalizePhone(biz.phones[0]);
+    if (!biz) return '';
+    const rawPhone = biz.location?.phone || (biz.phones && biz.phones[0]) || '';
+    const phone = normalizePhone(rawPhone);
     if (!phone) return '';
     const label = this.invoice()?.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice';
     return toWaMeLink(phone, `Hello ${biz.businessName}, I'm contacting you about ${label} ${this.docNumber()}.`);
@@ -166,7 +167,8 @@ export class PublicViewPage implements OnInit {
 
   /** Ask the API whether this receipt is already in the signed-in viewer's My receipts. */
   private refreshWalletLookup(): void {
-    if (!this.auth.isLoggedIn() || !this.slug) {
+    // Staff accounts are work logins (no buyer wallet) — skip the owner-only buyer API.
+    if (!this.auth.isLoggedIn() || this.auth.isStaff() || !this.slug) {
       this.walletLookup.set(null);
       return;
     }

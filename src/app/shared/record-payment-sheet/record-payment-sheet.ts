@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { InvoiceService } from '../../core/invoice.service';
 import { ToastService } from '../../core/toast.service';
-import { Invoice, PaymentMethod } from '../../core/models';
+import { Invoice, InvoiceNextSteps, PaymentMethod } from '../../core/models';
 import { formatMoney, minorToInput, parseAmountToMinor } from '../../core/money.utils';
 import { extractApiError } from '../../core/http.utils';
 import { PAYMENT_METHOD_LABELS } from '../../core/constants';
@@ -22,6 +22,8 @@ export interface RecordPaymentData {
 export interface RecordPaymentResult {
   invoice: Invoice;
   full: boolean;
+  /** Server next-step hint (e.g. share_receipt once fully paid). */
+  nextSteps?: InvoiceNextSteps | null;
 }
 
 @Component({
@@ -217,10 +219,14 @@ export class RecordPaymentSheetComponent {
       clientRequestId: `pay-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     };
     this.invoiceService.recordPayment(this.data.invoiceId, body).subscribe({
-      next: ({ invoice }) => {
+      next: ({ invoice, next_steps }) => {
         this.busy.set(false);
         this.toast.success(invoice.status === 'PAID' ? 'Payment recorded — PAID ✓' : 'Payment recorded ✓');
-        this.sheetRef.dismiss({ invoice, full: !!payload.full && invoice.status === 'PAID' });
+        this.sheetRef.dismiss({
+          invoice,
+          full: next_steps ? next_steps.next_action === 'share_receipt' : !!payload.full && invoice.status === 'PAID',
+          nextSteps: next_steps || null,
+        });
       },
       error: (err) => {
         this.busy.set(false);

@@ -34,7 +34,9 @@ const SESSION_MSG_KEY = 'ro_session_msg';
 
 function isAppRoute(url: string): boolean {
   const clean = (url || '').split('?')[0];
-  return ['/dashboard', '/invoices', '/settings', '/upgrade'].some((p) => clean === p || clean.startsWith(p + '/'));
+  return ['/dashboard', '/invoices', '/settings', '/upgrade', '/staff', '/change-password'].some(
+    (p) => clean === p || clean.startsWith(p + '/')
+  );
 }
 
 @Injectable({ providedIn: 'root' })
@@ -104,6 +106,16 @@ export class AuthService {
   readonly trialEndsAt = computed(() => this._user()?.entitlements?.trial.endsAt ?? null);
   readonly trialAvailable = computed(() => !!this._user()?.entitlements?.trial.available);
   readonly isPaid = computed(() => !!this._user()?.entitlements?.isPaid);
+  /** Receptionist login created under a business (limited staff workspace, inherits owner's plan). */
+  readonly isStaff = computed(() => this._user()?.accountType === 'staff');
+  /** Forces the change-password screen after owner-issued temporary passwords. */
+  readonly mustChangePassword = computed(() => !!this._user()?.mustChangePassword);
+  /** Owner feature gate: Team & locations (Business plan or active 14-day Pro trial). */
+  readonly canManageTeam = computed(() => {
+    const u = this._user();
+    if (!u) return false;
+    return !!u.entitlements?.features?.teamManagement;
+  });
   readonly canShareSms = computed(() => {
     const u = this._user();
     if (!u) return false;
@@ -246,7 +258,8 @@ export class AuthService {
         if (this.isDifferentUser(user.id)) this.clearPrivateData();
         this._user.set(user);
         this.rememberUser(user.id);
-        this.loadBusiness().subscribe({ error: () => {} });
+        // Staff with a temporary password can't call /business yet (they must set a password first).
+        if (!user.mustChangePassword) this.loadBusiness().subscribe({ error: () => {} });
         this.scheduleProactiveRefresh();
         this._ready.set(true);
         this.resolveReady();
@@ -273,7 +286,7 @@ export class AuthService {
     } catch {
       /* ignore */
     }
-    this.loadBusiness().subscribe({ error: () => {} });
+    if (!res.user.mustChangePassword) this.loadBusiness().subscribe({ error: () => {} });
     this.scheduleProactiveRefresh();
   }
 

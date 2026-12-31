@@ -525,6 +525,35 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
         </div>
       </section>
 
+      <!-- ============ Team & locations ============ -->
+      <section class="card mb-12" aria-label="Team and locations">
+        <div class="row-between wrap" style="gap: 12px">
+          <div style="max-width: 640px">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="user" /></span><span>Team &amp; locations</span></h2>
+            @if (auth.canManageTeam()) {
+              <p class="muted" style="margin: 4px 0 0">
+                Add up to 5 receptionist logins across 3 office branches. Staff issue receipts under your plan and every
+                receipt stays in your account with who issued it and from which location.
+                @if (auth.isTrial()) {
+                  <br /><span class="hint">Unlocked during your 14-day Pro trial — included on Business after the trial.</span>
+                }
+              </p>
+            } @else {
+              <p class="muted" style="margin: 4px 0 0">
+                Add receptionist logins and multiple office locations — included on the Business plan and unlocked during
+                the 14-day Pro trial.
+              </p>
+            }
+          </div>
+          <div class="row wrap">
+            <a class="btn btn-primary btn-sm" routerLink="/settings/team">
+              <app-ui-icon class="btn-icon" name="user" />
+              <span>{{ auth.canManageTeam() ? 'Manage team & locations' : 'View team & locations' }}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
       <!-- ============ Installable app ============ -->
       <section class="card mb-16" id="app">
         <div class="row-between wrap" style="gap: 12px">

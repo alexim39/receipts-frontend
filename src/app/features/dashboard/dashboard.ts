@@ -7,13 +7,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../core/auth.service';
 import { PlanService } from '../../core/plan.service';
 import { InvoiceService, InvoiceListQuery } from '../../core/invoice.service';
+import { TeamService } from '../../core/team.service';
 import { NetworkService } from '../../core/network.service';
 import { ToastService } from '../../core/toast.service';
 import { DraftService } from '../../core/draft.service';
 import { extractApiError } from '../../core/http.utils';
 import { formatDateReadable, formatDateTime, monthLabel, trialDaysText } from '../../core/date.utils';
 import { formatMoney } from '../../core/money.utils';
-import { Invoice, InvoiceListItem, ListMeta, Stats } from '../../core/models';
+import { BusinessLocation, Invoice, InvoiceListItem, ListMeta, Stats, TeamStaffMember } from '../../core/models';
 import { StatusBadgeComponent } from '../../shared/status-badge/status-badge';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton';
@@ -24,13 +25,17 @@ import { RecordPaymentData, RecordPaymentResult, RecordPaymentSheetComponent } f
 import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-dialog/confirm-dialog';
 import { InvoiceAction, InvoiceActionsSheetComponent } from './invoice-actions-sheet';
 import { InvoicePreviewDialogComponent, InvoicePreviewResult } from './invoice-preview-dialog';
+import { InvoiceThumbnailComponent } from './invoice-thumbnail';
+import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
 
 type StatusFilter = 'ALL' | 'PAID' | 'UNPAID' | 'PARTIAL';
+type DashboardView = 'list' | 'grid';
+const VIEW_STORAGE_KEY = 'ro_dashboard_view';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, StatusBadgeComponent, EmptyStateComponent, SkeletonComponent, ErrorStateComponent, SearchEmptyComponent],
+  imports: [DatePipe, FormsModule, RouterLink, StatusBadgeComponent, EmptyStateComponent, SkeletonComponent, ErrorStateComponent, SearchEmptyComponent, InvoiceThumbnailComponent, UiIconComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +45,7 @@ export class DashboardPage implements OnInit {
   readonly network = inject(NetworkService);
   private plan = inject(PlanService);
   private invoiceService = inject(InvoiceService);
+  private teamService = inject(TeamService);
   private bottomSheet = inject(MatBottomSheet);
   private dialog = inject(MatDialog);
   private router = inject(Router);
@@ -64,6 +70,12 @@ export class DashboardPage implements OnInit {
   readonly filter = signal<StatusFilter>('ALL');
   readonly search = signal('');
   readonly sort = signal<'newest' | 'due'>('newest');
+  /** Team & locations filters (populated for owners; empty until loaded / when none exist). */
+  readonly teamLocations = signal<BusinessLocation[]>([]);
+  readonly teamStaff = signal<TeamStaffMember[]>([]);
+  readonly filterLocation = signal('');
+  readonly filterIssuer = signal('');
+  readonly hasLocationFilters = computed(() => !!this.filterLocation() || !!this.filterIssuer());
   readonly page = signal(1);
   readonly total = signal(0);
   readonly totalPages = signal(1);
@@ -74,6 +86,8 @@ export class DashboardPage implements OnInit {
   readonly listMeta = signal<ListMeta | null>(null);
   private listRequestId = 0;
   readonly checklistHidden = signal(this.readChecklistHidden());
+  /** List or paper-thumbnail grid display — saved per device. */
+  readonly view = signal<DashboardView>(this.readStoredView());
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -144,11 +158,46 @@ export class DashboardPage implements OnInit {
     }
   }
 
+  private readStoredView(): DashboardView {
+    try {
+      return localStorage.getItem(VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  }
+
+  setView(next: DashboardView): void {
+    const value: DashboardView = next === 'grid' ? 'grid' : 'list';
+    this.view.set(value);
+    try {
+      localStorage.setItem(VIEW_STORAGE_KEY, value);
+    } catch {
+      /* storage unavailable: view still applies for this session */
+    }
+  }
+
   ngOnInit(): void {
     if (!this.auth.business()) this.auth.loadBusiness().subscribe({ error: () => {} });
     this.loadAll();
+    this.loadTeamFilters();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === VIEW_STORAGE_KEY) this.view.set(this.readStoredView());
+    };
+    if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
     this.destroyRef.onDestroy(() => {
       if (this.searchTimer) clearTimeout(this.searchTimer);
+      if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage);
+    });
+  }
+
+  /** Best-effort: owners who use Team & locations get location/staff filters on the invoice list. */
+  private loadTeamFilters(): void {
+    this.teamService.getTeam().subscribe({
+      next: ({ team }) => {
+        this.teamLocations.set(team.locations || []);
+        this.teamStaff.set((team.staff || []).filter((s) => s.status === 'active'));
+      },
+      error: () => {},
     });
   }
 
@@ -195,6 +244,8 @@ export class DashboardPage implements OnInit {
     }
     if (this.filter() !== 'ALL') query.status = this.filter();
     if (this.search().trim()) query.q = this.search().trim();
+    if (this.filterLocation()) query.locationId = this.filterLocation();
+    if (this.filterIssuer()) query.issuedBy = this.filterIssuer();
     this.invoiceService.list(query).subscribe({
       next: (res) => {
         if (requestId !== this.listRequestId) return; // a newer request superseded this one
@@ -276,10 +327,26 @@ export class DashboardPage implements OnInit {
     this.loadList();
   }
 
+  onLocationFilterChange(value: string): void {
+    if (this.filterLocation() === value) return;
+    this.filterLocation.set(value);
+    this.page.set(1);
+    this.loadList();
+  }
+
+  onIssuerFilterChange(value: string): void {
+    if (this.filterIssuer() === value) return;
+    this.filterIssuer.set(value);
+    this.page.set(1);
+    this.loadList();
+  }
+
   clearFilters(): void {
     this.search.set('');
     this.filter.set('ALL');
     this.sort.set('newest');
+    this.filterLocation.set('');
+    this.filterIssuer.set('');
     this.page.set(1);
     this.loadList();
   }
@@ -475,7 +542,11 @@ export class DashboardPage implements OnInit {
       const outcome = result as RecordPaymentResult | undefined;
       if (!outcome) return;
       this.loadAll();
-      if (outcome.full && outcome.invoice) {
+      // Use the server's next_steps hint: only offer a share sheet when the link is shareable.
+      const canShareReceipt = outcome.nextSteps
+        ? outcome.nextSteps.next_action === 'share_receipt' && !!outcome.nextSteps.public_link
+        : outcome.full;
+      if (canShareReceipt && outcome.invoice) {
         // Fully paid → offer to share the receipt straight away
         const shareRef = this.dialog.open(ShareModalComponent, {
           data: { invoice: outcome.invoice, mode: 'share' },

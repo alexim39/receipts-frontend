@@ -32,7 +32,9 @@ function isAuthCall(url: string): boolean {
 
 function isAppRoute(url: string): boolean {
   const clean = url.split('?')[0];
-  return ['/dashboard', '/receipts', '/invoices', '/settings', '/upgrade'].some((p) => clean === p || clean.startsWith(p + '/'));
+  return ['/dashboard', '/receipts', '/invoices', '/settings', '/upgrade', '/staff', '/change-password'].some(
+    (p) => clean === p || clean.startsWith(p + '/')
+  );
 }
 
 function toHttpError(err: unknown): HttpErrorResponse {
@@ -69,6 +71,7 @@ const IDEMPOTENCY_SKIP_URL_PARTS = [
   '/pdf',
   '/email',
   '/invoices/drafts',
+  '/team/',
   '/public/visits',
   '/public/app-events',
 ];
@@ -189,6 +192,20 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         if (!authCall && err.status === 401 && code === 'UNAUTHORIZED' && bearerToken(request)) {
           auth.expireSession();
           goToLogin();
+        }
+
+        // 2b) Staff account: force the change-password screen, or sign out if the business's team
+        //     access ended / the owner disabled the account.
+        if (!authCall && code === 'PASSWORD_CHANGE_REQUIRED' && bearerToken(request)) {
+          if (router.url.split('?')[0] !== '/change-password') {
+            router.navigate(['/change-password']);
+          }
+        }
+        if (!authCall && (code === 'TEAM_INACTIVE' || code === 'STAFF_DISABLED') && bearerToken(request)) {
+          auth.clearLocal();
+          if (isAppRoute(router.url)) {
+            router.navigate(['/auth'], { queryParams: { mode: 'login' } });
+          }
         }
 
         // 3) Transient failure on a GET → retry once after a short pause (never retry writes).

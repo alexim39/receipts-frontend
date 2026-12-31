@@ -7,6 +7,7 @@ import {
   DocumentType,
   Invoice,
   InvoiceListResponse,
+  InvoiceNextSteps,
   PaymentMethod,
   PublicInvoicePayload,
   PublicPaymentResult,
@@ -17,6 +18,8 @@ export interface InvoiceSaveBody {
   draftKey?: string;
   clientRequestId?: string;
   documentType: DocumentType;
+  /** Branch/location (required for staff; optional for owners). */
+  locationId?: string | null;
   customer: { name: string; phone?: string; email?: string; address?: string };
   issueDate?: string;
   dueDate?: string | null;
@@ -36,6 +39,9 @@ export interface InvoiceListQuery {
   q?: string;
   sort?: 'newest' | 'due';
   trash?: '0' | '1';
+  /** Owner/team filters: branch id, staff user id or 'me'. */
+  locationId?: string;
+  issuedBy?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -99,8 +105,8 @@ export class InvoiceService {
     return this.http.delete<{ deleted: boolean }>(`${API_BASE}/invoices/drafts/${encodeURIComponent(draftKey)}`);
   }
 
-  create(body: InvoiceSaveBody): Observable<{ invoice: Invoice }> {
-    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices`, body);
+  create(body: InvoiceSaveBody): Observable<{ invoice: Invoice; next_steps?: InvoiceNextSteps }> {
+    return this.http.post<{ invoice: Invoice; next_steps?: InvoiceNextSteps }>(`${API_BASE}/invoices`, body);
   }
 
   update(id: string, body: InvoiceSaveBody): Observable<{ invoice: Invoice }> {
@@ -122,8 +128,8 @@ export class InvoiceService {
   recordPayment(
     id: string,
     body: { full?: boolean; amountMinor?: number; method: PaymentMethod; reference?: string; clientRequestId?: string }
-  ): Observable<{ invoice: Invoice }> {
-    return this.http.post<{ invoice: Invoice }>(`${API_BASE}/invoices/${id}/payments`, body);
+  ): Observable<{ invoice: Invoice; next_steps?: InvoiceNextSteps }> {
+    return this.http.post<{ invoice: Invoice; next_steps?: InvoiceNextSteps }>(`${API_BASE}/invoices/${id}/payments`, body);
   }
 
   reversePayment(id: string, paymentId: string): Observable<{ invoice: Invoice }> {

@@ -23,11 +23,14 @@
       @if (biz.tagline) {
         <p class="th-tagline">{{ biz.tagline }}</p>
       }
-      @if (biz.address) {
-        <p class="th-line">{{ biz.address }}</p>
+      @if (locationName()) {
+        <p class="th-line branch-name">{{ locationName() }}</p>
       }
-      @if (biz.phones && biz.phones.length) {
-        <p class="th-line">{{ biz.phones.join(' · ') }}</p>
+      @if (displayAddress()) {
+        <p class="th-line">{{ displayAddress() }}</p>
+      }
+      @if (displayPhones().length) {
+        <p class="th-line">{{ displayPhones().join(' · ') }}</p>
       }
       @if (biz.email) {
         <p class="th-line">{{ biz.email }}</p>
@@ -231,16 +234,19 @@
           @if (biz.tagline) {
             <p class="biz-tagline">{{ biz.tagline }}</p>
           }
-          @if (biz.address) {
-            <p class="biz-line">{{ biz.address }}</p>
+          @if (locationName()) {
+            <p class="biz-line branch-name">{{ locationName() }}</p>
           }
-          @if ((biz.phones && biz.phones.length) || biz.email) {
+          @if (displayAddress()) {
+            <p class="biz-line">{{ displayAddress() }}</p>
+          }
+          @if (displayPhones().length || biz.email) {
             <p class="biz-line">
-              @if (biz.phones && biz.phones.length) {
-                <span>{{ biz.phones.join(' · ') }}</span>
+              @if (displayPhones().length) {
+                <span>{{ displayPhones().join(' · ') }}</span>
               }
               @if (biz.email) {
-                <span>@if (biz.phones && biz.phones.length) { · } {{ biz.email }}</span>
+                <span>@if (displayPhones().length) { · } {{ biz.email }}</span>
               }
             </p>
           }
@@ -442,16 +448,19 @@
         @if (biz.tagline) {
           <p class="biz-tagline">{{ biz.tagline }}</p>
         }
-        @if (biz.address) {
-          <p class="biz-line">{{ biz.address }}</p>
+        @if (locationName()) {
+          <p class="biz-line branch-name">{{ locationName() }}</p>
         }
-        @if ((biz.phones && biz.phones.length) || biz.email) {
+        @if (displayAddress()) {
+          <p class="biz-line">{{ displayAddress() }}</p>
+        }
+        @if (displayPhones().length || biz.email) {
           <p class="biz-line">
-            @if (biz.phones && biz.phones.length) {
-              <span>{{ biz.phones.join(' · ') }}</span>
+            @if (displayPhones().length) {
+              <span>{{ displayPhones().join(' · ') }}</span>
             }
             @if (biz.email) {
-              <span>@if (biz.phones && biz.phones.length) { · } {{ biz.email }}</span>
+              <span>@if (displayPhones().length) { · } {{ biz.email }}</span>
             }
           </p>
         }

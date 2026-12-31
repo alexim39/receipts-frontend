@@ -1,0 +1,423 @@
+<div class="page">
+  <div class="row-between wrap mb-12">
+    <div>
+      <a class="muted back" routerLink="/settings/account">← Account</a>
+      <h1 class="h2" style="margin: 0">Team &amp; locations</h1>
+      <p class="muted" style="margin: 4px 0 0">
+        Give receptionists their own logins to issue receipts across your offices — every receipt stays in your business
+        account.
+      </p>
+    </div>
+    @if (team(); as t) {
+      @if (t.enabled) {
+        <span class="badge badge-pro">{{ t.isTrial ? 'PRO TRIAL' : t.planName }}</span>
+      } @else {
+        <span class="badge badge-muted">BUSINESS FEATURE</span>
+      }
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="card">
+      <app-skeleton variant="stat" label="Loading your team" />
+    </div>
+  } @else if (loadError()) {
+    <app-error-state [error]="loadError()" title="We couldn't load your team" retryLabel="Try again" (retry)="load()" />
+  } @else if (team(); as t) {
+    @if (credentials(); as creds) {
+      <section class="card cred-card mb-12" role="status">
+        <div class="row-between wrap" style="gap: 12px">
+          <div class="grow">
+            <span class="badge badge-paid">LOGIN READY</span>
+            <h2 class="h3" style="margin: 6px 0 0">Share these details with {{ creds.fullName }}</h2>
+            <p class="muted small" style="margin: 2px 0 8px">
+              This temporary password is shown only now. They’ll be asked to choose their own password on first login.
+            </p>
+            <div class="cred-box">
+              <div><span class="muted">Email</span> <strong>{{ creds.email }}</strong></div>
+              <div><span class="muted">Temporary password</span> <strong class="mono">{{ creds.password }}</strong></div>
+              <div><span class="muted">Sign in at</span> <span>{{ signInUrl() }}</span></div>
+            </div>
+          </div>
+          <div class="row wrap">
+            <button type="button" class="btn btn-primary btn-sm" (click)="copyCredentials()">Copy details</button>
+            <a class="btn btn-whatsapp btn-sm" [href]="credentialsWhatsAppLink()" target="_blank" rel="noopener">Share on WhatsApp</a>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="dismissCredentials()">Dismiss</button>
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (!t.enabled) {
+      <section class="card locked-card mb-12">
+        <span class="badge badge-pro">BUSINESS</span>
+        <h2 class="h3" style="margin: 6px 0">Team &amp; locations is included on Business</h2>
+        <p class="muted">
+          Add up to {{ t.limits.staff }} receptionist logins across {{ t.limits.locations }} office locations. It is also
+          unlocked during the 14-day Pro trial.
+        </p>
+        <div class="row wrap">
+          <a class="btn btn-primary btn-sm" routerLink="/upgrade">See Business plan</a>
+          <a class="btn btn-outline btn-sm" routerLink="/settings/account">Back to account</a>
+        </div>
+        @if (t.usage.staff || t.usage.locations) {
+          <p class="hint">
+            Staff logins are paused while team access is inactive. Your locations and staff records are kept safe and
+            resume when Business is active again.
+          </p>
+        }
+      </section>
+    } @else if (t.isTrial) {
+      <p class="banner banner-info mb-12" role="status">
+        🎉 Team &amp; locations is unlocked during your 14-day Pro trial. After the trial, it’s included on the Business
+        plan.
+      </p>
+    }
+
+    <!-- ===================== Locations ===================== -->
+    <section class="card mb-12">
+      <div class="row-between wrap">
+        <div>
+          <span class="field-label">Locations</span>
+          <h2 class="h3" style="margin: 2px 0 0">
+            Offices &amp; branches
+            <span class="muted small">{{ t.usage.locations }} of {{ t.limits.locations }} used</span>
+          </h2>
+        </div>
+        @if (t.enabled && t.usage.locations < t.limits.locations && !locationFormOpen()) {
+          <button type="button" class="btn btn-primary btn-sm" (click)="openAddLocation()">＋ Add location</button>
+        }
+      </div>
+
+      @if (locationFormOpen()) {
+        <form class="inline-form mt-12" (ngSubmit)="saveLocation()" novalidate>
+          <h3 class="h3">{{ editingLocationId() ? 'Edit location' : 'New location' }}</h3>
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="loc-name">Location name *</label>
+              <input
+                id="loc-name"
+                name="name"
+                data-field="name"
+                class="plain-input"
+                [class.invalid]="!!locField('name')"
+                [attr.aria-invalid]="!!locField('name')"
+                type="text"
+                placeholder="e.g. Lekki Branch"
+                [ngModel]="locName()"
+                (ngModelChange)="locName.set($event)"
+              />
+              @if (locField('name')) {
+                <p class="error-text">{{ locField('name') }}</p>
+              }
+            </div>
+            <div>
+              <label class="field-label" for="loc-phone">Phone <span class="muted">(optional)</span></label>
+              <input
+                id="loc-phone"
+                name="phone"
+                data-field="phone"
+                class="plain-input"
+                [class.invalid]="!!locField('phone')"
+                [attr.aria-invalid]="!!locField('phone')"
+                type="tel"
+                inputmode="tel"
+                placeholder="e.g. 08031234567"
+                [ngModel]="locPhone()"
+                (ngModelChange)="locPhone.set($event)"
+              />
+              @if (locField('phone')) {
+                <p class="error-text">{{ locField('phone') }}</p>
+              }
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="loc-address">Address <span class="muted">(optional)</span></label>
+            <input
+              id="loc-address"
+              name="address"
+              data-field="address"
+              class="plain-input"
+              type="text"
+              placeholder="e.g. 12 Admiralty Way, Lekki"
+              [ngModel]="locAddress()"
+              (ngModelChange)="locAddress.set($event)"
+            />
+            <p class="hint">Shown on receipts issued from this location (falls back to your business address if blank).</p>
+          </div>
+          @if (locError()) {
+            <p class="banner banner-danger" role="alert">{{ locError() }}</p>
+          }
+          <div class="row wrap">
+            <button type="submit" class="btn btn-primary btn-sm" [disabled]="!!busy()">
+              {{ busy() === 'location' ? 'Saving…' : editingLocationId() ? 'Save changes' : 'Add location' }}
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="closeLocationForm()">Cancel</button>
+          </div>
+        </form>
+      }
+
+      @if (!t.locations.length) {
+        <p class="muted mt-12">No locations yet. Add your first office or shop branch — for example “Lekki Branch”.</p>
+      } @else {
+        <div class="loc-list mt-12">
+          @for (loc of t.locations; track loc.id) {
+            <div class="loc-card">
+              <div class="grow">
+                <strong>{{ loc.name }}</strong>
+                @if (loc.address) {
+                  <div class="muted small">{{ loc.address }}</div>
+                }
+                @if (loc.phone) {
+                  <div class="muted small">{{ loc.phone }}</div>
+                }
+              </div>
+              @if (t.enabled) {
+                <div class="row wrap item-actions">
+                  <button type="button" class="btn btn-outline btn-sm" [disabled]="!!busy()" (click)="openEditLocation(loc)">Edit</button>
+                  <button type="button" class="btn btn-ghost btn-sm danger" [disabled]="!!busy()" (click)="removeLocation(loc)">Remove</button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (t.enabled && t.usage.locations >= t.limits.locations && !locationFormOpen()) {
+        <p class="hint">You’ve reached the {{ t.limits.locations }}-location limit included in Business.</p>
+      }
+    </section>
+
+    <!-- ===================== Staff ===================== -->
+    <section class="card mb-12">
+      <div class="row-between wrap">
+        <div>
+          <span class="field-label">Staff logins</span>
+          <h2 class="h3" style="margin: 2px 0 0">
+            Receptionists
+            <span class="muted small">{{ t.usage.staff }} of {{ t.limits.staff }} used</span>
+          </h2>
+        </div>
+        @if (t.enabled && t.usage.staff < t.limits.staff && t.locations.length > 0 && !staffFormOpen()) {
+          <button type="button" class="btn btn-primary btn-sm" (click)="openAddStaff()">＋ Add staff</button>
+        }
+      </div>
+
+      <p class="hint" style="margin-top: 6px">
+        Receptionists can issue receipts and invoices, record payments and share receipts at their assigned location(s).
+        They cannot edit/delete finalized receipts or change your business settings, bank details or plan.
+      </p>
+
+      @if (staffFormOpen()) {
+        <form class="inline-form mt-12" (ngSubmit)="saveStaff()" novalidate>
+          <h3 class="h3">{{ editingStaffId() ? 'Edit staff member' : 'New receptionist login' }}</h3>
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="staff-name">Full name *</label>
+              <input
+                id="staff-name"
+                name="fullName"
+                data-field="fullName"
+                class="plain-input"
+                [class.invalid]="!!staffField('fullName')"
+                [attr.aria-invalid]="!!staffField('fullName')"
+                type="text"
+                placeholder="e.g. Ada Okafor"
+                [ngModel]="staffFullName()"
+                (ngModelChange)="staffFullName.set($event)"
+              />
+              @if (staffField('fullName')) {
+                <p class="error-text">{{ staffField('fullName') }}</p>
+              }
+            </div>
+            <div>
+              <label class="field-label" for="staff-phone">Phone <span class="muted">(optional)</span></label>
+              <input
+                id="staff-phone"
+                name="staffPhone"
+                data-field="phone"
+                class="plain-input"
+                [class.invalid]="!!staffField('phone')"
+                [attr.aria-invalid]="!!staffField('phone')"
+                type="tel"
+                inputmode="tel"
+                placeholder="e.g. 08031234567"
+                [ngModel]="staffPhone()"
+                (ngModelChange)="staffPhone.set($event)"
+              />
+              @if (staffField('phone')) {
+                <p class="error-text">{{ staffField('phone') }}</p>
+              }
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              @if (editingStaffId()) {
+                <span class="field-label">Login email</span>
+                <div class="readonly-value">{{ staffEmail() }}</div>
+                <p class="hint">Login email can’t be changed — remove and re-add the staff member if needed.</p>
+              } @else {
+                <label class="field-label" for="staff-email">Email (their login) *</label>
+                <input
+                  id="staff-email"
+                  name="email"
+                  data-field="email"
+                  class="plain-input"
+                  [class.invalid]="!!staffField('email')"
+                  [attr.aria-invalid]="!!staffField('email')"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="off"
+                  placeholder="e.g. ada@mybusiness.ng"
+                  [ngModel]="staffEmail()"
+                  (ngModelChange)="staffEmail.set($event)"
+                />
+                @if (staffField('email')) {
+                  <p class="error-text">{{ staffField('email') }}</p>
+                } @else {
+                  <p class="hint">Use an email address not already registered on Receipts.online.</p>
+                }
+              }
+            </div>
+            @if (!editingStaffId()) {
+              <div>
+                <label class="field-label" for="staff-password">Temporary password *</label>
+                <div class="row wrap" style="gap: 6px">
+                  <input
+                    id="staff-password"
+                    name="password"
+                    data-field="password"
+                    class="plain-input grow"
+                    [class.invalid]="!!staffField('password')"
+                    [attr.aria-invalid]="!!staffField('password')"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="At least 8 characters"
+                    [ngModel]="staffPassword()"
+                    (ngModelChange)="staffPassword.set($event)"
+                  />
+                  <button type="button" class="btn btn-outline btn-sm" (click)="generateStaffPassword()">Generate</button>
+                </div>
+                @if (staffField('password')) {
+                  <p class="error-text">{{ staffField('password') }}</p>
+                } @else {
+                  <p class="hint">Share this with them — they’ll be asked to choose their own password on first login.</p>
+                }
+              </div>
+            }
+          </div>
+          <div>
+            <span class="field-label">Assigned location(s) *</span>
+            <div class="loc-checks">
+              @for (loc of t.locations; track loc.id) {
+                <label class="check-row">
+                  <input
+                    type="checkbox"
+                    [checked]="staffLocationIds().includes(loc.id)"
+                    (change)="toggleStaffLocation(loc.id)"
+                  />
+                  <span>{{ loc.name }}@if (loc.address) { <span class="muted small">— {{ loc.address }}</span> }</span>
+                </label>
+              }
+            </div>
+            @if (staffField('locationIds')) {
+              <p class="error-text">{{ staffField('locationIds') }}</p>
+            }
+          </div>
+          @if (staffError()) {
+            <p class="banner banner-danger" role="alert">{{ staffError() }}</p>
+          }
+          <div class="row wrap">
+            <button type="submit" class="btn btn-primary btn-sm" [disabled]="!!busy()">
+              {{ busy() === 'staff' ? 'Saving…' : editingStaffId() ? 'Save changes' : 'Create staff login' }}
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="closeStaffForm()">Cancel</button>
+          </div>
+        </form>
+      }
+
+      @if (!t.staff.length) {
+        @if (t.locations.length === 0) {
+          <p class="muted mt-12">Add a location first — then you can add receptionist logins assigned to it.</p>
+        } @else {
+          <p class="muted mt-12">No staff logins yet. Add a receptionist and share their email + temporary password.</p>
+        }
+      } @else {
+        <div class="staff-list mt-12">
+          @for (s of t.staff; track s.id) {
+            <div class="staff-card">
+              <div class="row-between wrap" style="gap: 10px">
+                <div class="grow">
+                  <div class="row wrap" style="gap: 8px; align-items: center">
+                    <strong>{{ s.fullName }}</strong>
+                    <span class="badge" [class.badge-paid]="s.status === 'active'" [class.badge-muted]="s.status !== 'active'">
+                      {{ s.status === 'active' ? 'Active' : 'Disabled' }}
+                    </span>
+                    <span class="badge badge-pro">RECEPTIONIST</span>
+                    @if (s.mustChangePassword) {
+                      <span class="badge badge-unpaid">Temp password</span>
+                    }
+                  </div>
+                  <div class="muted small" style="margin-top: 4px">
+                    {{ s.email }}@if (s.phone) { · {{ s.phone }} }
+                  </div>
+                  <div class="muted small">
+                    Locations: {{ s.locationNames.length ? s.locationNames.join(', ') : '—' }}
+                  </div>
+                  @if (s.lastLoginAt) {
+                    <div class="muted small">Last login: {{ s.lastLoginAt | date: 'd MMM y, h:mm a' }}</div>
+                  }
+                </div>
+                @if (t.enabled) {
+                  <div class="row wrap item-actions">
+                    <button type="button" class="btn btn-outline btn-sm" [disabled]="!!busy()" (click)="openEditStaff(s)">Edit</button>
+                    <button type="button" class="btn btn-outline btn-sm" [disabled]="!!busy()" (click)="openReset(s)">Reset password</button>
+                    <button type="button" class="btn btn-outline btn-sm" [disabled]="!!busy()" (click)="toggleStaffStatus(s)">
+                      {{ s.status === 'active' ? 'Disable' : 'Enable' }}
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm danger" [disabled]="!!busy()" (click)="removeStaff(s)">Remove</button>
+                  </div>
+                }
+              </div>
+
+              @if (resetStaffId() === s.id) {
+                <form class="reset-form mt-12" (ngSubmit)="saveReset(s)" novalidate>
+                  <label class="field-label" for="reset-pw-{{ s.id }}">New temporary password for {{ s.fullName }}</label>
+                  <div class="row wrap" style="gap: 6px">
+                    <input
+                      [id]="'reset-pw-' + s.id"
+                      name="resetPassword"
+                      class="plain-input grow"
+                      type="text"
+                      autocomplete="off"
+                      spellcheck="false"
+                      [ngModel]="resetPassword()"
+                      (ngModelChange)="resetPassword.set($event)"
+                    />
+                    <button type="button" class="btn btn-outline btn-sm" (click)="generateResetPassword()">Generate</button>
+                    <button type="submit" class="btn btn-primary btn-sm" [disabled]="!!busy()">
+                      {{ busy() === 'reset-' + s.id ? 'Saving…' : 'Save password' }}
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="cancelReset()">Cancel</button>
+                  </div>
+                  @if (resetError()) {
+                    <p class="error-text">{{ resetError() }}</p>
+                  }
+                  <p class="hint">The staff member is signed out immediately and must choose a new password at next login.</p>
+                </form>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (t.enabled && t.usage.staff >= t.limits.staff && !staffFormOpen()) {
+        <p class="hint">You’ve reached the {{ t.limits.staff }}-staff limit included in Business. Remove a staff member to add another.</p>
+      }
+    </section>
+
+    <div class="row wrap">
+      <a class="btn btn-outline btn-sm" routerLink="/settings/account">← Back to account</a>
+    </div>
+  }
+</div>

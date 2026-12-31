@@ -14,7 +14,11 @@ export type UiIconName =
   | 'download'
   | 'palette'
   | 'message'
-  | 'check';
+  | 'check'
+  | 'search'
+  | 'list'
+  | 'grid'
+  | 'receipt';
 
 /**
  * Crisp inline SVG icon (24px grid, stroke-based). Emoji icons look different or break
@@ -93,6 +97,30 @@ export type UiIconName =
         }
         @case ('check') {
           <polyline points="20 6 9 17 4 12" />
+        }
+        @case ('search') {
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        }
+        @case ('list') {
+          <line x1="8" y1="6" x2="21" y2="6" />
+          <line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" />
+          <circle cx="3.5" cy="6" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="3.5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="3.5" cy="18" r="1.2" fill="currentColor" stroke="none" />
+        }
+        @case ('grid') {
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        }
+        @case ('receipt') {
+          <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z" />
+          <line x1="9" y1="8" x2="15" y2="8" />
+          <line x1="9" y1="12" x2="15" y2="12" />
+          <line x1="9" y1="16" x2="13" y2="16" />
         }
       }
     </svg>

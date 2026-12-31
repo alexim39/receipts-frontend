@@ -108,6 +108,27 @@ export const routes: Routes = [
     loadComponent: () => import('./features/print/print-invoice').then((m) => m.PrintInvoicePage),
   },
   {
+    path: 'staff',
+    title: 'Staff workspace — Receipts.online',
+    canActivate: [authGuard],
+    data: { seo: privateSeo('Staff workspace — Receipts.online', '/staff') },
+    loadComponent: () => import('./features/staff/staff-home').then((m) => m.StaffHomePage),
+  },
+  {
+    path: 'change-password',
+    title: 'Change password — Receipts.online',
+    canActivate: [authGuard],
+    data: { seo: privateSeo('Change password — Receipts.online', '/change-password') },
+    loadComponent: () => import('./features/change-password/change-password').then((m) => m.ChangePasswordPage),
+  },
+  {
+    path: 'settings/team',
+    title: 'Team & locations — Receipts.online',
+    canActivate: [authGuard],
+    data: { seo: privateSeo('Team & locations — Receipts.online', '/settings/team') },
+    loadComponent: () => import('./features/team/team').then((m) => m.TeamPage),
+  },
+  {
     path: 'settings/mirror',
     title: 'Receipt style & business profile — Receipts.online',
     canActivate: [authGuard],

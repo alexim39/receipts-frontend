@@ -7,7 +7,7 @@ import { BuyerReceiptQuery, BuyerService } from '../../core/buyer.service';
 import { formatDateReadable } from '../../core/date.utils';
 import { extractApiError } from '../../core/http.utils';
 import { formatMoney } from '../../core/money.utils';
-import { BuyerReceiptItem, BuyerSummary } from '../../core/models';
+import { BuyerReceiptItem, BuyerSummary, ListMeta } from '../../core/models';
 import { NetworkService } from '../../core/network.service';
 import { ToastService } from '../../core/toast.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
@@ -233,10 +233,10 @@ type StatusFilter = '' | 'PAID' | 'PARTIAL' | 'UNPAID';
           <div class="card mt-12">
             <app-empty-state
               icon="🔍"
-              title="No receipts match your search"
+              [title]="emptyCopy().title"
               [message]="'Nothing matched ' + (appliedSearch() ? '“' + appliedSearch() + '”' : 'these filters') + ' in your receipts.'"
-              reason="Try a shorter seller name or invoice/receipt number, or clear the filters."
-              nextStep="Clear the filters to see all your receipts again."
+              [reason]="emptyCopy().reason"
+              [nextStep]="emptyCopy().nextStep"
             >
               <button type="button" class="btn btn-primary btn-sm" (click)="clearFilters()">Clear filters</button>
             </app-empty-state>
@@ -245,10 +245,10 @@ type StatusFilter = '' | 'PAID' | 'PARTIAL' | 'UNPAID';
           <div class="card mt-12">
             <app-empty-state
               icon="🧾"
-              title="No receipts yet"
+              [title]="emptyCopy().title"
               message="When a business on Receipts.online sends you an invoice or receipt, it will show up here automatically if it has your verified phone number or email."
-              reason="Sellers can only match you when they record your phone number or email on the receipt — or when you save a receipt from its link yourself."
-              nextStep="Open any receipt link shared with you and tap “Save to my receipts”, or check back after your next purchase."
+              [reason]="emptyCopy().reason"
+              [nextStep]="emptyCopy().nextStep"
             >
               <div class="row wrap" style="justify-content: center">
                 <a class="btn btn-primary btn-sm" routerLink="/dashboard">Go to dashboard</a>
@@ -530,6 +530,7 @@ export class MyReceiptsPage implements OnInit {
   readonly totalPages = signal(1);
   readonly hasMore = signal(false);
   readonly nextCursor = signal<string | null>(null);
+  readonly listMeta = signal<ListMeta | null>(null);
   readonly loadingMore = signal(false);
   readonly moreError = signal(false);
 
@@ -558,6 +559,33 @@ export class MyReceiptsPage implements OnInit {
   readonly pendingEmail = computed(() => this.summary()?.pendingEmailReceipts ?? 0);
   readonly filtered = computed(() => this.statusFilter() !== '' || this.appliedSearch().trim() !== '');
 
+  /** Empty-state copy driven by the backend `meta.reason` / `meta.next_action` context. */
+  readonly emptyCopy = computed(() => {
+    const meta = this.listMeta();
+    if (this.filtered()) {
+      const reason = meta?.reason || 'no_matches';
+      const clear = meta ? meta.next_action === 'clear_search' : true;
+      return {
+        title: reason === 'no_matches' ? 'No receipts match your search' : 'No receipts match these filters',
+        reason: clear
+          ? 'Clear the filters to see all your receipts again.'
+          : 'Try a shorter seller name or invoice/receipt number, or clear the filters.',
+        nextStep: clear
+          ? 'Clear the filters to see all your receipts again.'
+          : 'Try a shorter seller name or invoice/receipt number.',
+      };
+    }
+    const reason = meta?.reason || 'no_receipts_yet';
+    return {
+      title: reason === 'no_receipts_yet' ? 'No receipts yet' : 'Nothing here yet',
+      reason: 'Sellers can only match you when they record your phone number or email on the receipt — or when you save a receipt from its link yourself.',
+      nextStep:
+        meta?.next_action === 'none' || !meta
+          ? 'Open any receipt link shared with you and tap “Save to my receipts”, or check back after your next purchase.'
+          : 'Open any receipt link shared with you and save it to your receipts.',
+    };
+  });
+
   ngOnInit(): void {
     this.emailInput.set(this.user()?.email || '');
     this.reloadAll();
@@ -575,12 +603,21 @@ export class MyReceiptsPage implements OnInit {
     return q;
   }
 
-  private applyListPage(list: { items: BuyerReceiptItem[]; total: number; page: number; totalPages: number; hasMore?: boolean; nextCursor?: string | null }): void {
+  private applyListPage(list: {
+    items: BuyerReceiptItem[];
+    total: number;
+    page: number;
+    totalPages: number;
+    hasMore?: boolean;
+    nextCursor?: string | null;
+    meta?: ListMeta;
+  }): void {
     this.items.set(list.items);
     this.total.set(list.total);
     this.page.set(list.page);
     this.totalPages.set(list.totalPages);
     this.nextCursor.set(list.nextCursor ?? null);
+    this.listMeta.set(list.meta ?? null);
     this.hasMore.set(list.hasMore !== undefined ? !!list.hasMore : list.items.length > 0 && list.items.length < list.total);
   }
 
@@ -679,6 +716,7 @@ export class MyReceiptsPage implements OnInit {
         this.page.set(list.page);
         this.totalPages.set(list.totalPages);
         this.nextCursor.set(list.nextCursor ?? null);
+        this.listMeta.set(list.meta ?? null);
         this.hasMore.set(
           list.hasMore !== undefined ? !!list.hasMore : list.items.length > 0 && merged.length < list.total
         );

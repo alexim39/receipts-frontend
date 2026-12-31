@@ -1,7 +1,7 @@
 <div class="page editor-page">
   <div class="row-between wrap mb-12">
     <div>
-      <a class="muted back" routerLink="/dashboard">← Dashboard</a>
+      <a class="muted back" [routerLink]="isStaff() ? '/staff' : '/dashboard'">← {{ isStaff() ? 'Back to receipts' : 'Dashboard' }}</a>
       <h1 class="h2" style="margin-bottom: 0">{{ docTitle() }}</h1>
     </div>
     <div class="only-mobile">
@@ -26,7 +26,7 @@
       retryLabel="Try again"
       (retry)="loadForEdit(editId!)"
     >
-      <a class="btn btn-outline btn-sm" routerLink="/dashboard">Back to dashboard</a>
+      <a class="btn btn-outline btn-sm" [routerLink]="isStaff() ? '/staff' : '/dashboard'">← Back</a>
     </app-error-state>
   } @else {
     @if (pendingDraft()) {
@@ -76,6 +76,49 @@
             </p>
           }
         </section>
+
+        <!-- Branch / location -->
+        @if (!isEdit() && locations().length) {
+          <section class="card mb-12 stack">
+            <div>
+              <label class="field-label" for="ed-location">{{ isStaff() ? 'Which location are you issuing from? *' : 'Branch / location (optional)' }}</label>
+              <select
+                id="ed-location"
+                data-field="locationId"
+                class="plain-input"
+                [class.invalid]="!!fieldError('locationId')"
+                [attr.aria-invalid]="!!fieldError('locationId')"
+                [ngModel]="locationId()"
+                (ngModelChange)="locationId.set($event)"
+              >
+                @if (!isStaff()) {
+                  <option value="">Main office — use business address</option>
+                }
+                @for (loc of locations(); track loc.id) {
+                  <option [value]="loc.id">{{ loc.name }}@if (loc.address) { — {{ loc.address }}}</option>
+                }
+              </select>
+              @if (fieldError('locationId')) {
+                <p class="error-text">{{ fieldError('locationId') }}</p>
+              } @else {
+                <p class="hint">
+                  {{ isStaff() ? 'Receipts you issue from here are tagged with this location.' : 'Optional — leave on main office to use your business address. The branch details are printed on the receipt.' }}
+                </p>
+              }
+            </div>
+          </section>
+        } @else if (!isEdit() && isStaff() && !locations().length) {
+          <p class="banner banner-warn mb-12" role="status">
+            ⚠️ No location is assigned to your account yet. Ask your business owner to assign you to a location before saving receipts.
+          </p>
+        } @else if (isEdit() && loadedInvoice()?.businessSnapshot?.location) {
+          <section class="card mb-12">
+            <span class="field-label">Location</span>
+            <p class="muted" style="margin: 4px 0 0">
+              {{ loadedInvoice()?.businessSnapshot?.location?.name }}@if (loadedInvoice()?.businessSnapshot?.location?.address) { · {{ loadedInvoice()?.businessSnapshot?.location?.address }} }
+            </p>
+          </section>
+        }
 
         <!-- Customer -->
         <section class="card mb-12 stack">
@@ -165,7 +208,7 @@
               (ngModelChange)="customerAddress.set($event)"
             />
           </div>
-          @if (!isEdit()) {
+          @if (!isEdit() && !isStaff()) {
             <label class="check-row">
               <input type="checkbox" [ngModel]="saveCustomer()" (ngModelChange)="saveCustomer.set($event)" />
               <span>Save this customer for next time</span>
@@ -264,7 +307,7 @@
             }
           </div>
 
-          @if (!isEdit()) {
+          @if (!isEdit() && !isStaff()) {
             <label class="check-row mt-8">
               <input type="checkbox" [ngModel]="saveItems()" (ngModelChange)="saveItems.set($event)" />
               <span>Save these items for next time</span>
@@ -376,9 +419,13 @@
           <app-invoice-renderer [doc]="previewDoc()" [business]="previewBusiness()" [printable]="false" />
         </div>
         <p class="hint text-center mt-8">
-          Updates as you type — including your digital signature from
-          <a routerLink="/settings/account">Account → Digital signature</a>. The official signature ref is generated when
-          you save.
+          @if (isStaff()) {
+            Updates as you type. The business's official digital signature and reference are generated when you save.
+          } @else {
+            Updates as you type — including your digital signature from
+            <a routerLink="/settings/account">Account → Digital signature</a>. The official signature ref is generated when
+            you save.
+          }
         </p>
       </aside>
     </div>

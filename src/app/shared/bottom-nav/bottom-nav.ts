@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-bottom-nav',
@@ -7,28 +8,49 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   imports: [RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="bottom-nav no-print" aria-label="Main navigation">
-      <a class="nav-item" routerLink="/dashboard" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">🏠</span>
-        <span>Home</span>
-      </a>
-      <a class="nav-item" routerLink="/receipts" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">🧾</span>
-        <span>Receipts</span>
-      </a>
-      <a class="nav-item nav-new" routerLink="/invoices/new" routerLinkActive="active" aria-label="New invoice">
-        <span class="nav-new-circle" aria-hidden="true">＋</span>
-        <span>New</span>
-      </a>
-      <a class="nav-item" routerLink="/help" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">❓</span>
-        <span>Help</span>
-      </a>
-      <a class="nav-item" routerLink="/settings/account" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">⚙️</span>
-        <span>Account</span>
-      </a>
-    </nav>
+    @if (auth.isStaff()) {
+      <nav class="bottom-nav no-print" aria-label="Staff navigation">
+        <a class="nav-item" routerLink="/staff" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">🏠</span>
+          <span>Home</span>
+        </a>
+        <a class="nav-item nav-new" routerLink="/invoices/new" [queryParams]="{ type: 'RECEIPT' }" aria-label="New receipt">
+          <span class="nav-new-circle" aria-hidden="true">＋</span>
+          <span>Receipt</span>
+        </a>
+        <a class="nav-item" routerLink="/change-password" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">🔒</span>
+          <span>Password</span>
+        </a>
+        <a class="nav-item" routerLink="/help" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">❓</span>
+          <span>Help</span>
+        </a>
+      </nav>
+    } @else {
+      <nav class="bottom-nav no-print" aria-label="Main navigation">
+        <a class="nav-item" routerLink="/dashboard" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">🏠</span>
+          <span>Home</span>
+        </a>
+        <a class="nav-item" routerLink="/receipts" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">🧾</span>
+          <span>Receipts</span>
+        </a>
+        <a class="nav-item nav-new" routerLink="/invoices/new" routerLinkActive="active" aria-label="New invoice">
+          <span class="nav-new-circle" aria-hidden="true">＋</span>
+          <span>New</span>
+        </a>
+        <a class="nav-item" routerLink="/help" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">❓</span>
+          <span>Help</span>
+        </a>
+        <a class="nav-item" routerLink="/settings/account" routerLinkActive="active">
+          <span class="nav-icon" aria-hidden="true">⚙️</span>
+          <span>Account</span>
+        </a>
+      </nav>
+    }
   `,
   styles: [
     `
@@ -93,4 +115,6 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
     `,
   ],
 })
-export class BottomNavComponent {}
+export class BottomNavComponent {
+  readonly auth = inject(AuthService);
+}

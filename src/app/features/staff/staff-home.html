@@ -1,0 +1,201 @@
+<div class="page">
+  <div class="row-between wrap mb-8">
+    <div>
+      <span class="badge badge-pro">STAFF</span>
+      <h1 class="h2" style="margin: 4px 0 0">Hello, {{ firstName() }} 👋</h1>
+      <p class="muted" style="margin: 4px 0 0">{{ businessName() }} · Receptionist</p>
+    </div>
+    <div class="row wrap staff-actions">
+      <a class="btn btn-outline btn-sm" routerLink="/change-password">Change password</a>
+      <button type="button" class="btn btn-primary btn-toolbar" (click)="goNew('RECEIPT')">＋ New receipt</button>
+      <button type="button" class="btn btn-outline btn-toolbar" (click)="goNew('INVOICE')">New invoice</button>
+    </div>
+  </div>
+
+  @if (network.usingCacheAt(); as at) {
+    <p class="cached-note mb-12" role="status">
+      📦 You're offline — showing receipts saved on this device at {{ at | date: 'h:mm a' }}. Viewing works; issuing
+      receipts and recording payments need internet.
+    </p>
+  }
+
+  <section class="card mb-12 location-card" aria-label="Assigned location">
+    @if (locations().length > 1) {
+      <div class="row-between wrap" style="gap: 10px">
+        <div class="grow">
+          <label class="field-label" for="staff-location">Issuing from</label>
+          <select
+            id="staff-location"
+            class="plain-input location-select"
+            [ngModel]="locationId()"
+            (ngModelChange)="onLocationChange($event)"
+          >
+            @for (loc of locations(); track loc.id) {
+              <option [value]="loc.id">{{ loc.name }}@if (loc.address) { — {{ loc.address }}}</option>
+            }
+          </select>
+        </div>
+        <div class="muted small location-note">Receipts shown: {{ currentLocation()?.name || '—' }}</div>
+      </div>
+    } @else if (currentLocation(); as loc) {
+      <div class="row-between wrap">
+        <div>
+          <span class="field-label">Issuing from</span>
+          <strong>{{ loc.name }}</strong>
+          @if (loc.address) {
+            <div class="muted small">{{ loc.address }}</div>
+          }
+          @if (loc.phone) {
+            <div class="muted small">{{ loc.phone }}</div>
+          }
+        </div>
+        <span class="badge badge-paid">Location active</span>
+      </div>
+    } @else {
+      <div class="row-between wrap">
+        <div>
+          <strong>No location assigned yet</strong>
+          <div class="muted small">Ask your business owner to assign you to a location before issuing receipts.</div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <div class="list-head">
+    <div class="row-between wrap">
+      <h2 class="h3" style="margin: 0">Receipts at this location</h2>
+      <div class="row wrap list-tools">
+        <input
+          class="plain-input search-input"
+          type="search"
+          placeholder="🔍 Search customer or number"
+          aria-label="Search receipts"
+          [ngModel]="search()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+      </div>
+    </div>
+    <div class="chips-row mt-8">
+      @for (f of filters; track f.key) {
+        <button
+          type="button"
+          class="chip"
+          [class.active]="filter() === f.key"
+          [attr.aria-pressed]="filter() === f.key"
+          (click)="setFilter(f.key)"
+        >
+          {{ f.label }}
+        </button>
+      }
+      <button
+        type="button"
+        class="chip"
+        [class.active]="mineOnly()"
+        [attr.aria-pressed]="mineOnly()"
+        (click)="toggleMine()"
+      >
+        Issued by me
+      </button>
+    </div>
+  </div>
+
+  @if (listError()) {
+    <div class="mt-12">
+      <app-error-state [error]="listError()" title="We couldn't load these receipts" retryLabel="Reload receipts" (retry)="retry()" />
+    </div>
+  } @else if (loading()) {
+    <div class="mt-12">
+      <app-skeleton variant="invoice-row" [items]="[1, 2, 3]" label="Loading receipts" />
+    </div>
+  } @else if (items().length === 0) {
+    <div class="card mt-12">
+      @if (hasActiveFilters()) {
+        <app-empty-state
+          icon="🔍"
+          title="No receipts match these filters"
+          reason="Nothing at this location matches your current search or status filter."
+          nextStep="Clear the filters to see all receipts issued at your location."
+          actionLabel="Show all receipts"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <app-empty-state
+          icon="🧾"
+          title="No receipts at this location yet"
+          [reason]="'Receipts and invoices issued at ' + (currentLocation()?.name || 'your location') + ' will appear here.'"
+          nextStep="Create a receipt for a walk-in customer or a bill for a customer who will pay later."
+          actionLabel="＋ New receipt"
+          (action)="goNew('RECEIPT')"
+        />
+      }
+    </div>
+  } @else {
+    <div class="inv-list mt-12" [class.dim]="listLoading()">
+      @for (item of items(); track item.id) {
+        <div class="card inv-row">
+          <div class="inv-main">
+            <div class="inv-title">{{ item.customerName || 'Customer' }}</div>
+            <div class="inv-sub muted small">
+              {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
+              {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
+              · {{ readableDate(item.issueDate) }}
+              @if (item.dueDate && item.status !== 'PAID') {
+                · Due {{ readableDate(item.dueDate) }}
+              }
+            </div>
+            <div class="mt-4">
+              <app-status-badge [status]="item.status" [claimed]="item.paymentClaimed" [dueState]="item.dueState" />
+              @if (item.paidOnline) {
+                <span class="badge badge-paid">⚡ Paid online</span>
+              } @else if (item.status === 'PARTIAL' && item.lastPaymentMethod === 'online') {
+                <span class="badge badge-paid">Part paid online</span>
+              }
+              @if (item.shareRevoked) {
+                <span class="badge badge-muted">Link stopped</span>
+              }
+            </div>
+            @if (item.locationName || item.issuedBy) {
+              <div class="muted small attribution">
+                @if (item.locationName) {
+                  <span>{{ item.locationName }}</span>
+                }
+                @if (item.locationName && item.issuedBy) {
+                  <span> · </span>
+                }
+                @if (item.issuedBy) {
+                  <span>
+                    Issued by {{ item.issuedBy.fullName }}@if (item.issuedBy.userId === auth.user()?.id) { (you) }
+                  </span>
+                }
+              </div>
+            }
+          </div>
+          <div class="inv-amount">
+            <div class="amt">{{ money(item.grandTotalMinor) }}</div>
+            @if (item.status === 'PARTIAL') {
+              <div class="muted small">Balance: {{ money(item.balanceDueMinor) }}</div>
+            }
+          </div>
+          <div class="inv-actions">
+            <button type="button" class="btn btn-outline btn-sm" (click)="share(item)">
+              <span aria-hidden="true">💬</span> Share
+            </button>
+            @if (item.status !== 'PAID') {
+              <button type="button" class="btn btn-primary btn-sm" (click)="recordPayment(item)">Record payment</button>
+            }
+            <button type="button" class="btn btn-outline btn-sm" (click)="openPreview(item)">View</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (hasMore()) {
+      <div class="pager mt-16">
+        <button type="button" class="btn btn-outline btn-sm" [disabled]="listLoading()" (click)="loadMore()">
+          {{ listLoading() ? 'Loading next batch…' : 'Load more (' + (total() - items().length) + ' remaining)' }}
+        </button>
+      </div>
+    }
+    <p class="muted small text-center mt-12">Showing {{ items().length }} of {{ total() }} · loaded in batches of {{ pageSize }} for speed</p>
+  }
+</div>

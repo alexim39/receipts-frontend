@@ -13,6 +13,8 @@ import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/confirm-
 
 export interface InvoicePreviewData {
   invoice: Invoice;
+  /** Staff workspace: read/share/print only — hides link stop/regenerate and payment undo. */
+  restricted?: boolean;
 }
 
 export interface InvoicePreviewResult {
@@ -31,6 +33,21 @@ export interface InvoicePreviewResult {
         <div class="grow">
           <h2 class="dlg-title">{{ inv().customer.name || 'Customer' }} · {{ displayNumber() }}</h2>
           <div class="muted small">Issued {{ inv().issueDate }} — {{ inv().status === 'PAID' ? 'Paid ✓' : inv().status === 'PARTIAL' ? 'Partly paid' : 'Not paid yet' }}</div>
+          @if (inv().locationName || inv().issuedBy) {
+            <div class="muted small attribution">
+              @if (inv().locationName) {
+                <span>{{ inv().locationName }}</span>
+              }
+              @if (inv().locationName && inv().issuedBy) {
+                <span> · </span>
+              }
+              @if (inv().issuedBy) {
+                <span>
+                  Issued by {{ inv().issuedBy?.fullName }}@if (inv().issuedBy?.role === 'receptionist') { (Receptionist) }
+                </span>
+              }
+            </div>
+          }
         </div>
         <button type="button" class="icon-btn" aria-label="Close" (click)="close()">✕</button>
       </div>
@@ -43,11 +60,13 @@ export interface InvoicePreviewResult {
         @if (!inv().shareRevoked) {
           <button type="button" class="btn btn-outline btn-sm" (click)="openPublic()"><span aria-hidden="true">🔗</span> Open customer link</button>
         }
-        @if (inv().shareRevoked) {
-          <span class="badge badge-unpaid">Link stopped</span>
-          <button type="button" class="btn btn-outline btn-sm" [disabled]="busy()" (click)="regenerateLink()">🔄 Regenerate link</button>
-        } @else {
-          <button type="button" class="btn btn-outline btn-sm" [disabled]="busy()" (click)="stopSharing()">🚫 Stop sharing</button>
+        @if (!data.restricted) {
+          @if (inv().shareRevoked) {
+            <span class="badge badge-unpaid">Link stopped</span>
+            <button type="button" class="btn btn-outline btn-sm" [disabled]="busy()" (click)="regenerateLink()">🔄 Regenerate link</button>
+          } @else {
+            <button type="button" class="btn btn-outline btn-sm" [disabled]="busy()" (click)="stopSharing()">🚫 Stop sharing</button>
+          }
         }
       </div>
 
@@ -81,7 +100,7 @@ export interface InvoicePreviewResult {
                     @if (p.reference) { · Ref: {{ p.reference }} }
                   </div>
                 </div>
-                @if (p.type === 'payment' && !reversedIds().has(p._id)) {
+                @if (!data.restricted && p.type === 'payment' && !reversedIds().has(p._id)) {
                   <button type="button" class="btn btn-outline btn-sm" [disabled]="busy()" (click)="undoPayment(p)">Undo</button>
                 }
               </div>

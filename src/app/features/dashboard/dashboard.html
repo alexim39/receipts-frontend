@@ -11,6 +11,12 @@
           <span>{{ csvBusy() ? 'Exporting…' : 'Export CSV' }}</span>
         </button>
       }
+      @if (auth.canManageTeam()) {
+        <a class="btn btn-outline btn-toolbar" routerLink="/settings/team">
+          <span aria-hidden="true">👥</span>
+          <span>Team &amp; locations</span>
+        </a>
+      }
       <a class="btn btn-outline btn-toolbar" routerLink="/settings/mirror">
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="3" />
@@ -169,37 +175,109 @@
     </div>
   }
 
-  <!-- Invoice list -->
-  <div class="list-head mt-24">
-    <div class="row-between wrap">
-      <h2 class="h3" style="margin: 0">Invoices &amp; receipts</h2>
-      <div class="row wrap list-tools">
+  <!-- Invoices & receipts -->
+  <section class="ledger-head mt-24" aria-labelledby="invoices-heading">
+    <div class="ledger-top">
+      <div class="ledger-title">
+        <span class="ledger-kicker">Documents</span>
+        <h2 class="h3" id="invoices-heading">
+          Invoices &amp; receipts
+          <span class="count-pill" [attr.aria-label]="total() + ' documents'">{{ total() }}</span>
+        </h2>
+        <p class="ledger-sub">Share payment links, track balances and keep every receipt in one place.</p>
+      </div>
+      <div class="view-toggle" role="group" aria-label="Display format">
+        <button
+          type="button"
+          class="view-toggle-btn"
+          [class.active]="view() === 'list'"
+          [attr.aria-pressed]="view() === 'list'"
+          (click)="setView('list')"
+          title="List view"
+        >
+          <app-ui-icon name="list" />
+          <span>List</span>
+        </button>
+        <button
+          type="button"
+          class="view-toggle-btn"
+          [class.active]="view() === 'grid'"
+          [attr.aria-pressed]="view() === 'grid'"
+          (click)="setView('grid')"
+          title="Grid view with document thumbnails"
+        >
+          <app-ui-icon name="grid" />
+          <span>Grid</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="ledger-toolbar">
+      <label class="search-box">
+        <app-ui-icon name="search" class="search-ico" />
         <input
           class="plain-input search-input"
           type="search"
-          placeholder="🔍 Search customer or number"
+          placeholder="Search customer, invoice or receipt number"
           aria-label="Search invoices"
           [ngModel]="search()"
           (ngModelChange)="onSearchChange($event)"
         />
+      </label>
+      <div class="toolbar-filters">
         <select class="plain-input sort-select" aria-label="Sort invoices" [ngModel]="sort()" (ngModelChange)="onSortChange($event)">
           <option value="newest">Newest first</option>
           <option value="due">By due date</option>
         </select>
+        @if (teamLocations().length) {
+          <select
+            class="plain-input sort-select"
+            aria-label="Filter by location"
+            [ngModel]="filterLocation()"
+            (ngModelChange)="onLocationFilterChange($event)"
+          >
+            <option value="">All locations</option>
+            @for (loc of teamLocations(); track loc.id) {
+              <option [value]="loc.id">{{ loc.name }}</option>
+            }
+          </select>
+        }
+        @if (teamStaff().length) {
+          <select
+            class="plain-input sort-select"
+            aria-label="Filter by staff member"
+            [ngModel]="filterIssuer()"
+            (ngModelChange)="onIssuerFilterChange($event)"
+          >
+            <option value="">All staff</option>
+            <option value="me">Issued by me</option>
+            @for (s of teamStaff(); track s.id) {
+              <option [value]="s.id">{{ s.fullName }}</option>
+            }
+          </select>
+        }
       </div>
     </div>
-    <div class="chips-row mt-8">
+
+    <div class="chips-row ledger-chips">
       @for (f of filters; track f.key) {
-        <button type="button" class="chip" [class.active]="filter() === f.key" [attr.aria-pressed]="filter() === f.key" (click)="setFilter(f.key)">
-          {{ f.label }} ({{ countFor(f.key) }})
+        <button
+          type="button"
+          class="chip"
+          [class.active]="filter() === f.key"
+          [attr.aria-pressed]="filter() === f.key"
+          (click)="setFilter(f.key)"
+        >
+          <span>{{ f.label }}</span>
+          <span class="chip-count">{{ countFor(f.key) }}</span>
         </button>
       }
     </div>
-    <p class="hint" style="margin: 6px 0 0">
-      Status is automatic — use <strong>Record payment</strong> on an invoice to move it from “Not paid yet” to “Partly paid” or
-      “Paid ✓”. Nothing to set while creating it.
+    <p class="ledger-hint">
+      <span class="hint-dot" aria-hidden="true"></span>
+      Status is automatic — use <strong>Record payment</strong> on an invoice to move it from “Not paid yet” to “Partly paid” or “Paid ✓”.
     </p>
-  </div>
+  </section>
 
   @if (listError()) {
     <div class="mt-12">
@@ -207,7 +285,11 @@
     </div>
   } @else if (loading()) {
     <div class="mt-12">
-      <app-skeleton variant="invoice-row" [items]="[1, 2, 3]" label="Loading your invoices" />
+      @if (view() === 'grid') {
+        <app-skeleton variant="invoice-grid" [items]="[1, 2, 3, 4, 5, 6]" label="Loading your invoices" />
+      } @else {
+        <app-skeleton variant="invoice-row" [items]="[1, 2, 3]" label="Loading your invoices" />
+      }
     </div>
   } @else if (items().length === 0) {
     <div class="card mt-12">
@@ -227,6 +309,15 @@
           actionLabel="Show all invoices"
           (action)="clearFilters()"
         />
+      } @else if (hasLocationFilters()) {
+        <app-empty-state
+          icon="🗂️"
+          title="No receipts match these filters"
+          reason="No receipts match the selected location or staff member."
+          nextStep="Clear the filters to see everything again."
+          actionLabel="Show all invoices"
+          (action)="clearFilters()"
+        />
       } @else {
         <app-empty-state
           icon="🧾"
@@ -241,52 +332,154 @@
       }
     </div>
   } @else {
-    <div class="inv-list mt-12" [class.dim]="listLoading()">
-      @for (item of items(); track item.id) {
-        <div class="card inv-row">
-          <div class="inv-main">
-            <div class="inv-title">{{ item.customerName || 'Customer' }}</div>
-            <div class="inv-sub muted small">
-              {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
-              {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
-              · {{ readableDate(item.issueDate) }}
-              @if (item.dueDate && item.status !== 'PAID') {
-                · Due {{ readableDate(item.dueDate) }}
-              }
-              @if (item.lastReminderSentAt) {
-                · Reminded {{ lastReminder(item) }}
-              }
-            </div>
-            <div class="mt-4">
-              <app-status-badge [status]="item.status" [claimed]="item.paymentClaimed" [dueState]="item.dueState" />
-              @if (item.paidOnline) {
-                <span class="badge badge-paid">⚡ Paid online</span>
-              } @else if (item.status === 'PARTIAL' && item.lastPaymentMethod === 'online') {
-                <span class="badge badge-paid">Part paid online</span>
-              }
-              @if (item.shareRevoked) {
-                <span class="badge badge-muted">Link stopped</span>
-              }
-            </div>
-          </div>
-          <div class="inv-amount">
-            <div class="amt">{{ money(item.grandTotalMinor) }}</div>
-            @if (item.status === 'PARTIAL') {
-              <div class="muted small">Balance: {{ money(item.balanceDueMinor) }}</div>
-            }
-          </div>
-          <div class="inv-actions">
-            <button type="button" class="btn btn-outline btn-sm" (click)="openShare(item, 'share')">
-              <span aria-hidden="true">💬</span> Share
+    @if (view() === 'grid') {
+      <div class="inv-grid mt-12" [class.dim]="listLoading()" aria-live="polite">
+        @for (item of items(); track item.id) {
+          <article class="inv-card" [class.is-paid]="item.status === 'PAID'">
+            <button
+              type="button"
+              class="thumb-btn"
+              (click)="openPreview(item)"
+              [attr.aria-label]="'Preview ' + (item.documentType === 'RECEIPT' ? 'receipt' : 'invoice') + ' ' + (item.documentType === 'RECEIPT' ? (item.receiptNumber || item.invoiceNumber) : item.invoiceNumber) + ' for ' + (item.customerName || 'customer')"
+            >
+              <app-invoice-thumbnail [item]="item" />
+              <span class="thumb-open" aria-hidden="true">Preview</span>
             </button>
-            @if (item.status !== 'PAID') {
-              <button type="button" class="btn btn-primary btn-sm" (click)="recordPayment(item)">Record payment</button>
-            }
-            <button type="button" class="icon-btn" aria-label="More actions" (click)="openActions(item)">⋯</button>
-          </div>
-        </div>
-      }
-    </div>
+
+            <div class="inv-card-body">
+              <div class="card-head">
+                <div class="inv-title">{{ item.customerName || 'Customer' }}</div>
+                <app-status-badge [status]="item.status" [claimed]="item.paymentClaimed" [dueState]="item.dueState" />
+              </div>
+              <div class="inv-sub muted small">
+                {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
+                {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
+                · {{ readableDate(item.issueDate) }}
+                @if (item.dueDate && item.status !== 'PAID') {
+                  · Due {{ readableDate(item.dueDate) }}
+                }
+              </div>
+
+              @if (item.paidOnline || (item.status === 'PARTIAL' && item.lastPaymentMethod === 'online') || item.shareRevoked || item.lastReminderSentAt) {
+                <div class="card-tags">
+                  @if (item.paidOnline) {
+                    <span class="badge badge-paid">⚡ Paid online</span>
+                  } @else if (item.status === 'PARTIAL' && item.lastPaymentMethod === 'online') {
+                    <span class="badge badge-paid">Part paid online</span>
+                  }
+                  @if (item.shareRevoked) {
+                    <span class="badge badge-muted">Link stopped</span>
+                  }
+                  @if (item.lastReminderSentAt) {
+                    <span class="badge badge-muted">Reminded {{ lastReminder(item) }}</span>
+                  }
+                </div>
+              }
+
+              <div class="card-amount-row">
+                <div class="amt">{{ money(item.grandTotalMinor) }}</div>
+                @if (item.status === 'PARTIAL') {
+                  <div class="balance muted small">Balance due {{ money(item.balanceDueMinor) }}</div>
+                }
+              </div>
+
+              @if (item.locationName || item.issuedBy) {
+                <div class="card-attrib muted small">
+                  @if (item.locationName) {
+                    <span>{{ item.locationName }}</span>
+                  }
+                  @if (item.locationName && item.issuedBy) {
+                    <span> · </span>
+                  }
+                  @if (item.issuedBy) {
+                    <span>
+                      Issued by {{ item.issuedBy.fullName }}@if (item.issuedBy.role === 'receptionist') { (Receptionist) }
+                    </span>
+                  }
+                </div>
+              }
+
+              <div class="inv-actions card-actions">
+                <button type="button" class="btn btn-outline btn-sm action-share" (click)="openShare(item, 'share')">
+                  <span aria-hidden="true">💬</span> Share
+                </button>
+                @if (item.status !== 'PAID') {
+                  <button type="button" class="btn btn-primary btn-sm action-pay" (click)="recordPayment(item)">Record payment</button>
+                }
+                <button type="button" class="icon-btn card-more" aria-label="More actions" (click)="openActions(item)">⋯</button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="inv-list mt-12" [class.dim]="listLoading()" aria-live="polite">
+        @for (item of items(); track item.id) {
+          <article class="card inv-row" [class.is-paid]="item.status === 'PAID'">
+            <div class="inv-glyph" [class.receipt]="item.documentType === 'RECEIPT'" aria-hidden="true">
+              <app-ui-icon name="receipt" />
+            </div>
+            <div class="inv-main">
+              <div class="inv-top">
+                <div class="inv-title">{{ item.customerName || 'Customer' }}</div>
+                <div class="inv-badges">
+                  <app-status-badge [status]="item.status" [claimed]="item.paymentClaimed" [dueState]="item.dueState" />
+                  @if (item.paidOnline) {
+                    <span class="badge badge-paid">⚡ Paid online</span>
+                  } @else if (item.status === 'PARTIAL' && item.lastPaymentMethod === 'online') {
+                    <span class="badge badge-paid">Part paid online</span>
+                  }
+                  @if (item.shareRevoked) {
+                    <span class="badge badge-muted">Link stopped</span>
+                  }
+                </div>
+              </div>
+              <div class="inv-sub muted small">
+                {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
+                {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
+                · {{ readableDate(item.issueDate) }}
+                @if (item.dueDate && item.status !== 'PAID') {
+                  · Due {{ readableDate(item.dueDate) }}
+                }
+                @if (item.lastReminderSentAt) {
+                  · Reminded {{ lastReminder(item) }}
+                }
+              </div>
+              @if (item.locationName || item.issuedBy) {
+                <div class="inv-attrib muted small">
+                  @if (item.locationName) {
+                    <span>{{ item.locationName }}</span>
+                  }
+                  @if (item.locationName && item.issuedBy) {
+                    <span> · </span>
+                  }
+                  @if (item.issuedBy) {
+                    <span>
+                      Issued by {{ item.issuedBy.fullName }}@if (item.issuedBy.role === 'receptionist') { (Receptionist) }
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+            <div class="inv-amount">
+              <div class="amt">{{ money(item.grandTotalMinor) }}</div>
+              @if (item.status === 'PARTIAL') {
+                <div class="balance muted small">Balance: {{ money(item.balanceDueMinor) }}</div>
+              }
+            </div>
+            <div class="inv-actions">
+              <button type="button" class="btn btn-outline btn-sm action-share" (click)="openShare(item, 'share')">
+                <span aria-hidden="true">💬</span> Share
+              </button>
+              @if (item.status !== 'PAID') {
+                <button type="button" class="btn btn-primary btn-sm action-pay" (click)="recordPayment(item)">Record payment</button>
+              }
+              <button type="button" class="icon-btn" aria-label="More actions" (click)="openActions(item)">⋯</button>
+            </div>
+          </article>
+        }
+      </div>
+    }
 
     @if (hasMore()) {
       <div class="pager mt-16">
@@ -295,6 +488,8 @@
         </button>
       </div>
     }
-    <p class="muted small text-center mt-12">Showing {{ items().length }} of {{ total() }} · loaded in batches of {{ pageSize }} for speed</p>
+    <p class="list-count muted small mt-12">
+      Showing <strong>{{ items().length }}</strong> of <strong>{{ total() }}</strong> · loaded in batches of {{ pageSize }} for speed
+    </p>
   }
 </div>

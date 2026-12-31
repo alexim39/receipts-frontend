@@ -40,6 +40,7 @@ interface EditorItem {
 
 interface EditorSnapshot {
   documentType: DocumentType;
+  locationId?: string;
   customerName: string;
   customerPhone: string;
   customerEmail: string;
@@ -101,6 +102,7 @@ export class InvoiceEditorPage implements OnInit {
 
   // Form fields
   readonly documentType = signal<DocumentType>('INVOICE');
+  readonly locationId = signal('');
   readonly customerName = signal('');
   readonly customerPhone = signal('');
   readonly customerEmail = signal('');
@@ -120,14 +122,22 @@ export class InvoiceEditorPage implements OnInit {
   private saved = false;
 
   readonly isPro = this.auth.isPro;
+  readonly isStaff = this.auth.isStaff;
   readonly savedItemsList = computed<SavedItem[]>(() => this.auth.business()?.savedItems || []);
   readonly savedCustomersList = computed<SavedCustomer[]>(() => this.auth.business()?.savedCustomers || []);
+  /** Owner sees every branch; staff only receive their assigned locations from GET /business. */
+  readonly locations = computed(() => this.auth.business()?.locations || []);
+  readonly selectedLocation = computed(() => this.locations().find((l) => l.id === this.locationId()) || null);
   readonly currencyCode = computed(
     () => this.loadedInvoice()?.currencyCode || this.auth.business()?.currencyCode || 'NGN'
   );
   readonly symbol = computed(() => currencySymbol(this.currencyCode()));
   readonly docTitle = computed(() =>
-    this.isEdit() ? `Edit ${this.loadedInvoice()?.invoiceNumber || 'invoice'}` : 'New invoice'
+    this.isEdit()
+      ? `Edit ${this.loadedInvoice()?.invoiceNumber || 'invoice'}`
+      : this.isStaff() && this.documentType() === 'RECEIPT'
+        ? 'New receipt'
+        : 'New invoice'
   );
 
   readonly parsedItems = computed(() =>
@@ -187,6 +197,13 @@ export class InvoiceEditorPage implements OnInit {
         rcNumber: b.rcNumber,
         logoUrl: b.logoUrl,
         stampOrSignatureUrl: b.stampOrSignatureUrl,
+        location: this.selectedLocation()
+          ? {
+              name: this.selectedLocation()!.name,
+              address: this.selectedLocation()!.address || '',
+              phone: this.selectedLocation()!.phone || '',
+            }
+          : null,
         // Match the server: a saved premium design on a downgraded/expired account falls back to
         // Classic booklet for new invoices (the saved profile choice is kept for future upgrades).
         templateConfig: {
@@ -209,6 +226,7 @@ export class InvoiceEditorPage implements OnInit {
 
   private readonly formSnapshot = computed<EditorSnapshot>(() => ({
     documentType: this.documentType(),
+    locationId: this.locationId(),
     customerName: this.customerName(),
     customerPhone: this.customerPhone(),
     customerEmail: this.customerEmail(),
@@ -239,10 +257,13 @@ export class InvoiceEditorPage implements OnInit {
   }
 
   ngOnInit(): void {
-    // Always refresh the business profile (signature settings, logo, template, saved items)
-    // so the live preview reflects the latest saved changes — even if they were updated in
-    // Account settings or another tab after login.
-    this.auth.loadBusiness().subscribe({ error: () => {} });
+    // Always refresh the business profile (signature settings, logo, template, saved items,
+    // locations) so the live preview reflects the latest saved changes — even if they were
+    // updated in Account settings or another tab after login.
+    this.auth.loadBusiness().subscribe({
+      next: () => this.ensureDefaultLocation(),
+      error: () => {},
+    });
     // Session expiry: save the work in progress on this device BEFORE signing out, so the
     // user can continue right where they left off after logging back in.
     this.unregisterSignOut = this.auth.registerBeforeSignOut(() => {
@@ -296,8 +317,27 @@ export class InvoiceEditorPage implements OnInit {
   }
 
   /* ------------------------- Init ------------------------- */
+  /** Staff always issue from an assigned location; owners may use the main office (no location). */
+  private ensureDefaultLocation(): void {
+    if (this.isEdit()) return;
+    const locs = this.locations();
+    if (this.locationId() && locs.some((l) => l.id === this.locationId())) return;
+    const qp = this.route.snapshot.queryParamMap.get('locationId');
+    if (qp && locs.some((l) => l.id === qp)) {
+      this.locationId.set(qp);
+      return;
+    }
+    if (this.isStaff()) {
+      this.locationId.set(locs[0]?.id || '');
+      return;
+    }
+    this.locationId.set('');
+  }
+
   private initNew(): void {
     this.loading.set(false);
+    const typeParam = this.route.snapshot.queryParamMap.get('type');
+    this.ensureDefaultLocation();
     const prefill = this.drafts.takePrefill();
     if (prefill) {
       const key = this.drafts.newKey();
@@ -310,6 +350,7 @@ export class InvoiceEditorPage implements OnInit {
       this.toast.info('Details copied — review and save');
       return;
     }
+    if (typeParam === 'RECEIPT') this.documentType.set('RECEIPT');
     const activeKey = this.drafts.getActiveNewKey();
     const local = activeKey ? this.drafts.readLocal(activeKey) : null;
     if (activeKey && local && this.isMeaningful(local.data)) {
@@ -348,6 +389,7 @@ export class InvoiceEditorPage implements OnInit {
 
   private applyInvoice(inv: Invoice): void {
     this.documentType.set(inv.documentType);
+    this.locationId.set(inv.locationId || '');
     this.customerName.set(inv.customer?.name || '');
     this.customerPhone.set(inv.customer?.phone || '');
     this.customerEmail.set(inv.customer?.email || '');
@@ -371,6 +413,9 @@ export class InvoiceEditorPage implements OnInit {
   private applyData(data: any): void {
     if (!data) return;
     if (data.documentType === 'INVOICE' || data.documentType === 'RECEIPT') this.documentType.set(data.documentType);
+    if (typeof data.locationId === 'string' && this.locations().some((l) => l.id === data.locationId)) {
+      this.locationId.set(data.locationId);
+    }
     this.customerName.set(data.customerName ?? data.customer?.name ?? '');
     this.customerPhone.set(data.customerPhone ?? data.customer?.phone ?? '');
     this.customerEmail.set(data.customerEmail ?? data.customer?.email ?? '');
@@ -434,6 +479,7 @@ export class InvoiceEditorPage implements OnInit {
     this.notes.set('');
     this.fields.set({});
     this.error.set('');
+    this.ensureDefaultLocation();
   }
 
   /* ------------------------- Items & customer helpers ------------------------- */
@@ -567,6 +613,9 @@ export class InvoiceEditorPage implements OnInit {
   /* ------------------------- Validation & save ------------------------- */
   private validate(): boolean {
     const fields: Record<string, string> = {};
+    if (!this.isEdit() && this.isStaff() && !this.selectedLocation()) {
+      fields['locationId'] = 'Choose the location you are issuing from';
+    }
     if (!this.customerName().trim()) fields['customer.name'] = 'Enter the customer name';
     const phoneRaw = this.customerPhone().trim();
     if (phoneRaw && !normalizePhone(phoneRaw)) fields['customer.phone'] = 'Enter a valid phone number like 08031234567';
@@ -613,6 +662,7 @@ export class InvoiceEditorPage implements OnInit {
     const discountRaw = this.discountInput().trim();
     return {
       documentType: this.documentType(),
+      locationId: this.locationId() || null,
       customer: {
         name: this.customerName().trim(),
         phone: phoneRaw ? normalizePhone(phoneRaw) || phoneRaw : '',
@@ -664,15 +714,35 @@ export class InvoiceEditorPage implements OnInit {
     body.draftKey = key;
     body.clientRequestId = this.finalizeRequestId;
     this.invoiceService.create(body).subscribe({
-      next: ({ invoice }) => {
+      next: ({ invoice, next_steps }) => {
         this.saving.set(false);
         this.saved = true;
         if (this.autosaveTimer) clearTimeout(this.autosaveTimer);
         this.drafts.clearLocal(key);
         this.drafts.clearActiveNewKey();
         const number = invoice.documentType === 'RECEIPT' ? invoice.receiptNumber || invoice.invoiceNumber : invoice.invoiceNumber;
-        // Success state: confirm, reassure, say what happens next (Share modal opens for "Save & Share").
-        this.toast.success(`${number} saved — it's live ✓ ${andShare ? 'Now send it to your customer.' : 'Customers can open the link without an account.'}`);
+        // Use the server's next_steps hint: when sharing is the next action, offer it right from the toast.
+        const nextAction = next_steps?.next_action;
+        const shareLink = next_steps?.public_link || null;
+        const nextText = andShare
+          ? 'Now send it to your customer.'
+          : nextAction === 'share_receipt'
+            ? 'Receipt ready — share it with your customer.'
+            : 'Customers can open the link without an account.';
+        const message = `${number} saved — it's live ✓ ${nextText}`;
+        if (!andShare && shareLink) {
+          this.toast.successNext(message, 'Share now', () => {
+            this.dialog.open(ShareModalComponent, {
+              data: { invoice, mode: 'share' },
+              width: '480px',
+              maxWidth: '94vw',
+              maxHeight: '92vh',
+              autoFocus: false,
+            });
+          });
+        } else {
+          this.toast.success(message);
+        }
         this.afterSaved(invoice, andShare);
       },
       error: (err) => this.handleSaveError(err),
@@ -680,6 +750,7 @@ export class InvoiceEditorPage implements OnInit {
   }
 
   private afterSaved(invoice: Invoice, andShare: boolean): void {
+    const home = this.isStaff() ? '/staff' : '/dashboard';
     if (andShare) {
       const ref = this.dialog.open(ShareModalComponent, {
         data: { invoice, mode: 'share' },
@@ -687,9 +758,9 @@ export class InvoiceEditorPage implements OnInit {
         maxWidth: '94vw',
         autoFocus: false,
       });
-      ref.afterClosed().subscribe(() => this.router.navigate(['/dashboard']));
+      ref.afterClosed().subscribe(() => this.router.navigate([home]));
     } else {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate([home]);
     }
   }
 
