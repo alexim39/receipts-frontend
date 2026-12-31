@@ -139,7 +139,57 @@
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.top-actions > * {
+  flex: 0 0 auto;
+}
+
+/* Desktop-only soft emerald Upgrade CTA — same 38px height and vertical centre as the other
+   header actions, with its own pill styling so it reads as an action rather than a plain link. */
+.top-actions .top-upgrade {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-border);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.05s ease;
+}
+
+.top-actions .top-upgrade app-ui-icon {
+  font-size: 15px;
+}
+
+.top-actions .top-upgrade:hover:not(:disabled) {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+
+.top-actions .top-upgrade:active {
+  transform: translateY(1px);
+}
+
+@media (min-width: 768px) {
+  .top-actions .top-upgrade {
+    display: inline-flex;
+  }
 }
 
 @media (max-width: 480px) {

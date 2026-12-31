@@ -18,6 +18,7 @@ import { InvoiceRendererComponent } from './shared/invoice-renderer/invoice-rend
 import { InstallAppButtonComponent } from './shared/install-app/install-button';
 import { InstallBannerComponent } from './shared/install-app/install-banner';
 import { InstallGuideComponent } from './shared/install-app/install-guide';
+import { UiIconComponent } from './shared/ui-icon/ui-icon';
 
 @Component({
   selector: 'app-root',
@@ -32,6 +33,7 @@ import { InstallGuideComponent } from './shared/install-app/install-guide';
     InstallAppButtonComponent,
     InstallBannerComponent,
     InstallGuideComponent,
+    UiIconComponent,
     DatePipe,
   ],
   templateUrl: './app.html',

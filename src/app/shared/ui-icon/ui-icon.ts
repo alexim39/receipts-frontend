@@ -18,7 +18,8 @@ export type UiIconName =
   | 'search'
   | 'list'
   | 'grid'
-  | 'receipt';
+  | 'receipt'
+  | 'upgrade';
 
 /**
  * Crisp inline SVG icon (24px grid, stroke-based). Emoji icons look different or break
@@ -121,6 +122,10 @@ export type UiIconName =
           <line x1="9" y1="8" x2="15" y2="8" />
           <line x1="9" y1="12" x2="15" y2="12" />
           <line x1="9" y1="16" x2="13" y2="16" />
+        }
+        @case ('upgrade') {
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+          <polyline points="17 6 23 6 23 12" />
         }
       }
     </svg>

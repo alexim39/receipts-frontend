@@ -53,12 +53,16 @@
               <span class="badge badge-pro">{{ ent.planName }}</span>
             }
             @if (auth.showUpgradeCta()) {
-              <a class="btn btn-ghost btn-sm only-desktop" routerLink="/upgrade">Upgrade</a>
+              <a class="btn btn-sm top-upgrade" routerLink="/upgrade" aria-label="Upgrade your plan">
+                <app-ui-icon name="upgrade" /><span>Upgrade</span>
+              </a>
             }
           } @else if (auth.isPro()) {
             <span class="badge badge-pro">PRO</span>
           } @else {
-            <a class="btn btn-ghost btn-sm only-desktop" routerLink="/upgrade">Upgrade</a>
+            <a class="btn btn-sm top-upgrade" routerLink="/upgrade" aria-label="Upgrade your plan">
+              <app-ui-icon name="upgrade" /><span>Upgrade</span>
+            </a>
           }
           <span class="install-topbar"><app-install-button [compact]="true" source="topbar" /></span>
           <button type="button" class="btn btn-outline btn-sm" (click)="auth.logout()">Log out</button>
