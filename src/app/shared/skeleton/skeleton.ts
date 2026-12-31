@@ -173,7 +173,7 @@ export type SkeletonVariant =
       .sk-pill { height: 18px; width: 78px; border-radius: 999px; margin-top: 4px; }
       .sk-row-actions { display: flex; gap: 8px; justify-content: flex-end; }
       .sk-btn { height: 34px; width: 84px; border-radius: 10px; }
-      .sk-btn-primary { background: linear-gradient(90deg, #b9d8c7 25%, #cfe4d8 50%, #b9d8c7 75%); background-size: 800px 100%; }
+      .sk-btn-primary { background: linear-gradient(90deg, var(--skeleton-a) 25%, var(--skeleton-b) 50%, var(--skeleton-a) 75%); background-size: 800px 100%; }
       .sk-paper-wrap { background: var(--card); border-radius: 18px; padding: 10px; border: 1px solid var(--border); }
       .sk-paper { background: #ffffff; border: 3px solid var(--border); border-radius: 6px; padding: 26px 22px; display: flex; flex-direction: column; gap: 10px; }
       .sk-circle { width: 62px; height: 62px; border-radius: 50%; margin: 0 auto 4px; }

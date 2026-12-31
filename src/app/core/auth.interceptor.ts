@@ -61,6 +61,59 @@ function bearerToken(req: HttpRequest<unknown>): string | null {
   return header.startsWith('Bearer ') ? header.slice(7) : null;
 }
 
+const IDEMPOTENCY_WINDOW_MS = 120000;
+const idempotencyKeys = new Map<string, { key: string; at: number }>();
+const IDEMPOTENCY_SKIP_URL_PARTS = [
+  '/auth/',
+  '/business/media',
+  '/pdf',
+  '/email',
+  '/invoices/drafts',
+  '/public/visits',
+  '/public/app-events',
+];
+
+function newIdempotencyKey(): string {
+  try {
+    const c = globalThis.crypto;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  } catch {
+    /* ignore */
+  }
+  return `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Stable Idempotency-Key per identical write inside a short window so a double-tap or a
+ * network retry of the same action replays the first result instead of charging/creating twice.
+ */
+function idempotencyKeyFor(req: HttpRequest<unknown>): string | null {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return null;
+  if (IDEMPOTENCY_SKIP_URL_PARTS.some((part) => req.url.includes(part))) return null;
+  if (req.headers.has('Idempotency-Key')) return null;
+  let bodyKey = '';
+  try {
+    bodyKey = JSON.stringify(req.body ?? null);
+  } catch {
+    bodyKey = '';
+  }
+  const cacheKey = `${req.method} ${req.url.split('?')[0]} ${bodyKey}`;
+  const now = Date.now();
+  if (idempotencyKeys.size > 200) {
+    for (const [k, v] of idempotencyKeys) {
+      if (now - v.at > IDEMPOTENCY_WINDOW_MS) idempotencyKeys.delete(k);
+    }
+  }
+  const hit = idempotencyKeys.get(cacheKey);
+  if (hit && now - hit.at <= IDEMPOTENCY_WINDOW_MS) {
+    hit.at = now;
+    return hit.key;
+  }
+  const key = newIdempotencyKey();
+  idempotencyKeys.set(cacheKey, { key, at: now });
+  return key;
+}
+
 /**
  * HTTP pipeline for the whole app:
  *  - attaches the Bearer access token
@@ -91,6 +144,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const token = auth.accessToken;
   const authedReq = token && !authCall ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
+  const writeKey = idempotencyKeyFor(authedReq);
+  const preparedReq = writeKey ? authedReq.clone({ setHeaders: { 'Idempotency-Key': writeKey } }) : authedReq;
 
   const goToLogin = (): void => {
     if (isAppRoute(router.url)) {
@@ -168,5 +223,5 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     }
   }
 
-  return run(authedReq, 0);
+  return run(preparedReq, 0);
 };

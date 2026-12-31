@@ -42,11 +42,11 @@ import { RouterLink } from '@angular/router';
         display: flex;
         gap: 12px;
         align-items: flex-start;
-        background: #f9f1dd;
-        border: 1px solid #e7d39e;
+        background: var(--amber-bg);
+        border: 1px solid var(--amber-border);
         border-radius: 14px;
         padding: 14px;
-        color: #5f4508;
+        color: var(--amber-ink);
       }
       .perm-compact {
         padding: 10px 12px;
@@ -63,7 +63,7 @@ import { RouterLink } from '@angular/router';
       }
       .perm-body .h3 {
         margin: 0;
-        color: #6b4c08;
+        color: var(--amber-ink);
       }
       .perm-why,
       .perm-ok {
@@ -72,7 +72,7 @@ import { RouterLink } from '@angular/router';
         line-height: 1.45;
       }
       .perm-ok {
-        color: #3f4a3f;
+        color: var(--text-2);
       }
       .perm-actions {
         display: flex;

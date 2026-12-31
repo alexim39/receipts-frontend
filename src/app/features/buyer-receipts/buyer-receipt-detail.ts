@@ -214,8 +214,8 @@ import { SuccessStateComponent } from '../../shared/success-state/success-state'
       }
       .pay-card {
         margin-top: 14px;
-        border-color: #b9dfcb;
-        background: #f4faf6;
+        border-color: var(--accent-border);
+        background: var(--accent-bg);
       }
       .pay-row {
         gap: 10px;

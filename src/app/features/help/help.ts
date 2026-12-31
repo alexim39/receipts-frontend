@@ -78,7 +78,7 @@ import { HELP_FAQS } from '../../core/seo-content';
         flex-direction: column;
         gap: 6px;
         font-size: 14px;
-        color: #334155;
+        color: var(--text-2);
       }
     `,
   ],

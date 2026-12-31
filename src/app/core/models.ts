@@ -312,12 +312,22 @@ export interface InvoiceListItem {
   currencySymbol: string;
 }
 
+/** Context attached to empty list responses so the UI can show the right empty state. */
+export interface ListMeta {
+  reason: string;
+  next_action: string;
+  search?: { query: string; suggestions: string[] };
+}
+
 export interface InvoiceListResponse {
   items: InvoiceListItem[];
   page: number;
   limit: number;
   total: number;
   totalPages: number;
+  hasMore?: boolean;
+  nextCursor?: string | null;
+  meta?: ListMeta;
   currencyCode: string;
   currencySymbol: string;
 }
@@ -447,6 +457,9 @@ export interface BuyerReceiptsPage {
   limit: number;
   total: number;
   totalPages: number;
+  hasMore?: boolean;
+  nextCursor?: string | null;
+  meta?: ListMeta;
 }
 
 export interface BuyerReceiptDetail extends PublicInvoicePayload {
@@ -608,6 +621,14 @@ export interface PlanUpgradeStartResponse {
   quote?: PlanQuote;
   order?: PlanOrderSummary;
   user?: User;
+  next_steps?: {
+    action: 'plan_active' | 'complete_payment';
+    authorization_url?: string;
+    reference?: string;
+    tier?: Plan;
+    period?: PlanPeriod;
+    renews_at?: string | null;
+  };
 }
 
 export interface PlanVerifyResponse {

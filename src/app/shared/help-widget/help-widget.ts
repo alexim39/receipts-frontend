@@ -34,12 +34,12 @@ import { supportWhatsAppLink } from '../../core/share.utils';
         min-height: 44px;
         padding: 0 14px;
         border-radius: 999px;
-        background: #0f172a;
-        color: #ffffff;
+        background: var(--primary-bg);
+        color: var(--on-primary);
         font-weight: 700;
         font-size: 13px;
         text-decoration: none;
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+        box-shadow: var(--shadow-soft);
       }
       @media (min-width: 768px) {
         .help-fab {

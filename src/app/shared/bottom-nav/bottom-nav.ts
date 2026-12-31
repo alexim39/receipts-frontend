@@ -41,7 +41,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         display: flex;
         background: var(--card);
         border-top: 1px solid var(--border);
-        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.16);
         padding-bottom: env(safe-area-inset-bottom, 0);
       }
       .nav-item {
@@ -54,7 +54,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         min-height: 58px;
         font-size: 11.5px;
         font-weight: 700;
-        color: #64748b;
+        color: var(--muted);
         text-decoration: none;
         padding-top: 4px;
         -webkit-user-select: none;
@@ -66,24 +66,24 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         line-height: 1;
       }
       .nav-item.active {
-        color: #008751;
+        color: var(--brand-ink);
       }
       .nav-new-circle {
         width: 44px;
         height: 44px;
         border-radius: 50%;
-        background: #008751;
-        color: #ffffff;
+        background: var(--primary-bg);
+        color: var(--on-primary);
         display: grid;
         place-items: center;
         font-size: 24px;
         font-weight: 700;
         margin-top: -22px;
-        box-shadow: 0 6px 14px rgba(0, 135, 81, 0.35);
+        box-shadow: 0 6px 14px rgba(16, 185, 129, 0.35);
         border: 3px solid var(--card);
       }
       .nav-new.active .nav-new-circle {
-        background: #005c36;
+        background: var(--primary-bg-hover);
       }
       @media (min-width: 768px) {
         :host {

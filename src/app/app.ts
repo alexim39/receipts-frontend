@@ -11,6 +11,7 @@ import { PlanService } from './core/plan.service';
 import { PrintService } from './core/print.service';
 import { PwaInstallService } from './core/pwa-install.service';
 import { SeoService } from './core/seo.service';
+import { ThemeService } from './core/theme.service';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav';
 import { HelpWidgetComponent } from './shared/help-widget/help-widget';
 import { InvoiceRendererComponent } from './shared/invoice-renderer/invoice-renderer';
@@ -41,6 +42,7 @@ export class App {
   readonly auth = inject(AuthService);
   readonly network = inject(NetworkService);
   readonly pwa = inject(PwaInstallService);
+  readonly theme = inject(ThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private seo = inject(SeoService);

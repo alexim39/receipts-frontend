@@ -22,7 +22,7 @@
   background: var(--card);
   font-weight: 700;
   font-size: 13px;
-  color: #475569;
+  color: var(--text-3);
   cursor: pointer;
 }
 
@@ -30,8 +30,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #e6ede8;
-  color: #475569;
+  background: var(--card-2);
+  color: var(--text-3);
   display: grid;
   place-items: center;
   font-size: 12.5px;
@@ -39,19 +39,19 @@
 }
 
 .step-btn.active {
-  border-color: #008751;
+  border-color: var(--brand);
   color: var(--brand-ink);
   background: var(--brand-soft);
 }
 
 .step-btn.active .step-dot {
-  background: #008751;
-  color: #ffffff;
+  background: var(--primary-bg);
+  color: var(--on-primary);
 }
 
 .step-btn.done .step-dot {
-  background: #d1fae5;
-  color: #047857;
+  background: var(--success-bg);
+  color: var(--success-ink);
 }
 
 .setup-grid {
@@ -69,7 +69,7 @@
 }
 
 .preview-frame {
-  background: #dfe7e1;
+  background: var(--preview-bg);
   border-radius: 18px;
   padding: 10px;
   border: 1px solid var(--border);
@@ -90,7 +90,7 @@
   gap: 12px;
   align-items: center;
   background: var(--card-2);
-  border: 1px dashed #c3cec6;
+  border: 1px dashed var(--border-strong);
   border-radius: 12px;
   padding: 10px;
 }
@@ -173,7 +173,7 @@
 }
 
 .layout-card:hover {
-  border-color: #9bb3a4;
+  border-color: var(--border-strong);
 }
 
 .layout-card:disabled {
@@ -182,15 +182,15 @@
 }
 
 .layout-card.active {
-  border-color: #008751;
-  background: #e8f4ed;
-  box-shadow: 0 0 0 2px rgba(0, 135, 81, 0.12);
+  border-color: var(--brand);
+  background: var(--accent-bg);
+  box-shadow: 0 0 0 2px var(--focus-ring-soft);
 }
 
 .layout-card.active.previewing {
-  border-color: #b45309;
-  background: #fff8ec;
-  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.14);
+  border-color: var(--amber);
+  background: var(--amber-bg);
+  box-shadow: 0 0 0 2px var(--amber-border);
 }
 
 .layout-name {
@@ -210,15 +210,15 @@
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 999px;
-  background: #e7f0ea;
-  color: #00613b;
-  border: 1px solid #b9d3c4;
+  background: var(--accent-bg);
+  color: var(--brand-ink);
+  border: 1px solid var(--accent-border);
 }
 
 .layout-badge.business {
-  background: #f5ecd8;
-  color: #7a4b08;
-  border-color: #e4c88f;
+  background: var(--amber-bg);
+  color: var(--amber-ink);
+  border-color: var(--amber-border);
 }
 
 .layout-desc {
@@ -243,11 +243,11 @@
 }
 
 .layout-status.is-included {
-  color: #00613b;
+  color: var(--brand-ink);
 }
 
 .layout-status.is-locked {
-  color: #9a5b08;
+  color: var(--amber);
 }
 
 .layout-notice {
@@ -267,7 +267,8 @@
   width: 64px;
   height: 80px;
   border-radius: 6px;
-  background: var(--card);
+  /* Thumbnails depict receipt paper, so they stay paper-white in both themes. */
+  background: #ffffff;
   border: 1px solid #c3cec6;
   padding: 6px;
   display: flex;
@@ -552,17 +553,17 @@
 
 .save-hint {
   margin: 0;
-  color: #8a4b06;
+  color: var(--amber);
   font-weight: 600;
 }
 
 .preview-warning {
-  color: #8a4b06;
+  color: var(--amber);
   font-weight: 600;
 }
 
 .upgrade-link {
-  color: #00613b;
+  color: var(--brand-ink);
   font-weight: 700;
   text-decoration: underline;
 }
@@ -572,13 +573,13 @@
   height: 38px;
   border-radius: 50%;
   border: 3px solid var(--card);
-  box-shadow: 0 0 0 1px #c3cec6;
+  box-shadow: 0 0 0 1px var(--border-strong);
   cursor: pointer;
   padding: 0;
 }
 
 .swatch.active {
-  box-shadow: 0 0 0 3px #008751;
+  box-shadow: 0 0 0 3px var(--brand);
 }
 
 .color-wrap {

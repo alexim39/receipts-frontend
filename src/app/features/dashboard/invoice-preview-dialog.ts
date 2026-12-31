@@ -126,7 +126,7 @@ export interface InvoicePreviewResult {
         align-items: center;
       }
       .dlg-paper {
-        background: #dfe7e1;
+        background: var(--preview-bg);
         border-radius: 16px;
         padding: 10px;
         overflow-x: auto;
@@ -153,9 +153,9 @@ export interface InvoicePreviewResult {
         font-size: 13.5px;
       }
       .pay-row.reversal {
-        background: #f7e6e6;
-        border-color: #e9b9b9;
-        color: #991b1b;
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+        color: var(--danger-ink);
       }
       .muted.small {
         font-size: 12px;

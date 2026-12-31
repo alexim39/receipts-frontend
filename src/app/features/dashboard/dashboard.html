@@ -288,7 +288,7 @@
       }
     </div>
 
-    @if (totalPages() > 1) {
+    @if (hasMore()) {
       <div class="pager mt-16">
         <button type="button" class="btn btn-outline btn-sm" [disabled]="listLoading()" (click)="loadMore()">
           {{ listLoading() ? 'Loading next batch…' : 'Load more (' + (total() - items().length) + ' remaining)' }}

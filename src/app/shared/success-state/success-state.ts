@@ -31,18 +31,18 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         display: flex;
         gap: 12px;
         align-items: flex-start;
-        background: #e0f0e7;
-        border: 1px solid #a3cfb8;
+        background: var(--success-bg);
+        border: 1px solid var(--success-border);
         border-radius: 14px;
         padding: 14px;
-        color: #0f4230;
+        color: var(--success-ink);
       }
       .ok-icon {
         width: 30px;
         height: 30px;
         border-radius: 50%;
-        background: #008751;
-        color: #ffffff;
+        background: var(--primary-bg);
+        color: var(--on-primary);
         display: grid;
         place-items: center;
         font-weight: 900;
@@ -54,7 +54,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       }
       .ok-body .h3 {
         margin: 2px 0 2px;
-        color: #0b4a33;
+        color: var(--success-ink);
       }
       .ok-msg,
       .ok-next {
@@ -63,7 +63,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         line-height: 1.45;
       }
       .ok-next {
-        color: #2f4a3f;
+        color: var(--text-2);
       }
       .ok-actions {
         display: flex;

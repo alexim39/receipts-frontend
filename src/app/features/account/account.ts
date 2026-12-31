@@ -11,6 +11,7 @@ import { extractApiError } from '../../core/http.utils';
 import { normalizePhone } from '../../core/phone.utils';
 import { supportWhatsAppLink } from '../../core/share.utils';
 import { PwaInstallService } from '../../core/pwa-install.service';
+import { ThemeService } from '../../core/theme.service';
 import { SIGNATURE_STYLES } from '../../core/constants';
 import { resolveSignatureConfig } from '../../core/signature.utils';
 import { BankOption, Business, PaymentAccountSummary, PaymentAccountView, SignatureConfig, SignatureStyle } from '../../core/models';
@@ -557,6 +558,30 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
         </div>
       </section>
 
+      <!-- ============ Appearance (opt-in dark theme) ============ -->
+      <section class="card mb-16" id="appearance">
+        <div class="row-between wrap" style="gap: 12px">
+          <div style="min-width: 0; flex: 1 1 260px">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="palette" /></span><span>Appearance</span></h2>
+            <p class="muted" style="margin: 4px 0 0">
+              Light theme is the default. Turn on dark theme for a lower-glare look — it applies on this device.
+            </p>
+          </div>
+          <label class="theme-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="theme.isDark()"
+              [attr.aria-checked]="theme.isDark()"
+              (change)="setDarkTheme($event)"
+              aria-label="Dark theme"
+            />
+            <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+            <span class="theme-text">{{ theme.isDark() ? 'Dark' : 'Light' }}</span>
+          </label>
+        </div>
+      </section>
+
       <!-- ============ Security ============ -->
       <section class="card stack mb-16">
         <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="lock" /></span><span>Change password</span></h2>
@@ -688,7 +713,7 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
       }
       .soft-hr {
         border: none;
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid var(--border);
         margin: 4px 0;
       }
       .sec-title {
@@ -709,8 +734,8 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
         flex: 0 0 auto;
       }
       .sec-ico-danger {
-        background: #f7e6e6;
-        color: #991b1b;
+        background: var(--danger-bg);
+        color: var(--danger-ink);
       }
       .banner-ico {
         font-size: 16px;
@@ -719,9 +744,61 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
       .verify-email-box {
         margin-top: 8px;
         padding: 10px;
-        border: 1px dashed #b7dcc9;
+        border: 1px dashed var(--accent-border);
         border-radius: 10px;
-        background: #f2fbf6;
+        background: var(--accent-bg);
+      }
+      .theme-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--muted);
+        user-select: none;
+        padding: 6px 2px;
+        position: relative;
+      }
+      .theme-switch input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+      }
+      .theme-track {
+        width: 42px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--border-strong);
+        position: relative;
+        transition: background-color 0.15s ease;
+        flex: 0 0 auto;
+      }
+      .theme-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--card);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+        transition: transform 0.15s ease, background-color 0.15s ease;
+      }
+      .theme-switch input:checked + .theme-track {
+        background: var(--primary-bg);
+      }
+      .theme-switch input:checked + .theme-track .theme-thumb {
+        transform: translateX(18px);
+        background: var(--on-primary);
+      }
+      .theme-switch input:focus-visible + .theme-track {
+        outline: 3px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+      .theme-text {
+        min-width: 34px;
       }
     `,
   ],
@@ -729,6 +806,7 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
 export class AccountPage implements OnInit {
   readonly auth = inject(AuthService);
   readonly pwa = inject(PwaInstallService);
+  readonly theme = inject(ThemeService);
   private businessService = inject(BusinessService);
   private drafts = inject(DraftService);
   private toast = inject(ToastService);
@@ -741,6 +819,11 @@ export class AccountPage implements OnInit {
 
   constructor() {
     this.auth.registerBeforeSignOut(() => this.persistSigDraftIfDirty());
+  }
+
+  setDarkTheme(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    this.theme.setDark(!!input?.checked);
   }
 
   private currentSigForm(): SignatureConfig {

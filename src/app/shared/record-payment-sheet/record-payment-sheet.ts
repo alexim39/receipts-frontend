@@ -121,16 +121,16 @@ export interface RecordPaymentResult {
         line-height: 1.5;
       }
       .balance {
-        color: #0f172a;
+        color: var(--ink-strong);
       }
       .claim-note {
         margin: 0;
-        background: #e0f2fe;
-        border: 1px solid #7dd3fc;
+        background: var(--info-bg);
+        border: 1px solid var(--info-border);
         border-radius: 10px;
         padding: 8px 10px;
         font-size: 13px;
-        color: #075985;
+        color: var(--info-ink);
       }
       .method-row {
         display: flex;

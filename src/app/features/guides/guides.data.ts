@@ -664,13 +664,13 @@ export const GUIDES: Guide[] = [
         table: {
           headers: ['Plan', 'Platform fee per online payment'],
           rows: [
-            ['Free', '1.5%'],
-            ['Starter', '1.25%'],
-            ['Pro', '1%'],
-            ['Business', '0.75%'],
+            ['Free', '1.25%'],
+            ['Starter', '1%'],
+            ['Pro', '0.75%'],
+            ['Business', '0.55%'],
           ],
         },
-        callout: 'Example: on a ₦50,000 invoice paid online on the Pro plan, the platform fee is 1% (₦500) and Paystack’s fee is deducted from your share before settlement.',
+        callout: 'Example: on a ₦50,000 invoice paid online on the Pro plan, the platform fee is 0.75% (₦375) and Paystack’s fee is deducted from your share before settlement.',
       },
       {
         heading: 'If your customer prefers bank transfer',

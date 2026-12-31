@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { BuyerService } from '../../core/buyer.service';
+import { BuyerReceiptQuery, BuyerService } from '../../core/buyer.service';
 import { formatDateReadable } from '../../core/date.utils';
 import { extractApiError } from '../../core/http.utils';
 import { formatMoney } from '../../core/money.utils';
@@ -296,7 +296,7 @@ type StatusFilter = '' | 'PAID' | 'PARTIAL' | 'UNPAID';
             }
           </div>
 
-          @if (page() < totalPages()) {
+          @if (hasMore()) {
             <div class="text-center mt-12">
               <button type="button" class="btn btn-outline" [disabled]="loadingMore()" (click)="loadMore()">
                 {{ loadingMore() ? 'Loading more…' : 'Load more receipts' }}
@@ -354,9 +354,9 @@ type StatusFilter = '' | 'PAID' | 'PARTIAL' | 'UNPAID';
       .verify-box {
         margin-top: 10px;
         padding: 10px;
-        border: 1px dashed #b7dcc9;
+        border: 1px dashed var(--accent-border);
         border-radius: 10px;
-        background: #f2fbf6;
+        background: var(--accent-bg);
       }
       .summary-grid {
         display: grid;
@@ -410,9 +410,9 @@ type StatusFilter = '' | 'PAID' | 'PARTIAL' | 'UNPAID';
         cursor: pointer;
       }
       .chip.active {
-        background: var(--brand);
-        border-color: var(--brand);
-        color: #fff;
+        background: var(--primary-bg);
+        border-color: var(--primary-bg);
+        color: var(--on-primary);
       }
       .link-btn {
         border: none;
@@ -453,7 +453,7 @@ type StatusFilter = '' | 'PAID' | 'PARTIAL' | 'UNPAID';
         width: 100%;
         height: 100%;
         object-fit: contain;
-        background: #fff;
+        background: var(--paper);
         display: block;
       }
       .rc-main {
@@ -528,6 +528,8 @@ export class MyReceiptsPage implements OnInit {
   readonly total = signal(0);
   readonly page = signal(1);
   readonly totalPages = signal(1);
+  readonly hasMore = signal(false);
+  readonly nextCursor = signal<string | null>(null);
   readonly loadingMore = signal(false);
   readonly moreError = signal(false);
 
@@ -561,14 +563,25 @@ export class MyReceiptsPage implements OnInit {
     this.reloadAll();
   }
 
-  private query(page: number) {
-    return {
+  private query(page: number, cursor?: string | null): BuyerReceiptQuery {
+    const q: BuyerReceiptQuery = {
       page,
       limit: 20,
       q: this.appliedSearch(),
       status: this.statusFilter(),
       sort: this.sort(),
     };
+    if (cursor) q.cursor = cursor;
+    return q;
+  }
+
+  private applyListPage(list: { items: BuyerReceiptItem[]; total: number; page: number; totalPages: number; hasMore?: boolean; nextCursor?: string | null }): void {
+    this.items.set(list.items);
+    this.total.set(list.total);
+    this.page.set(list.page);
+    this.totalPages.set(list.totalPages);
+    this.nextCursor.set(list.nextCursor ?? null);
+    this.hasMore.set(list.hasMore !== undefined ? !!list.hasMore : list.items.length > 0 && list.items.length < list.total);
   }
 
   reloadAll(): void {
@@ -577,10 +590,7 @@ export class MyReceiptsPage implements OnInit {
     forkJoin({ summary: this.buyer.summary(), list: this.buyer.list(this.query(1)) }).subscribe({
       next: ({ summary, list }) => {
         this.summary.set(summary);
-        this.items.set(list.items);
-        this.total.set(list.total);
-        this.page.set(list.page);
-        this.totalPages.set(list.totalPages);
+        this.applyListPage(list);
         this.loading.set(false);
       },
       error: (err) => {
@@ -595,10 +605,7 @@ export class MyReceiptsPage implements OnInit {
     this.loadError.set(null);
     this.buyer.list(this.query(1)).subscribe({
       next: (list) => {
-        this.items.set(list.items);
-        this.total.set(list.total);
-        this.page.set(list.page);
-        this.totalPages.set(list.totalPages);
+        this.applyListPage(list);
         this.loading.set(false);
       },
       error: (err) => {
@@ -658,17 +665,23 @@ export class MyReceiptsPage implements OnInit {
   }
 
   loadMore(): void {
-    if (this.loadingMore() || this.page() >= this.totalPages()) return;
+    if (this.loadingMore() || !this.hasMore()) return;
     this.loadingMore.set(true);
     this.moreError.set(false);
+    const useCursor = this.sort() !== 'oldest' && !!this.nextCursor();
     const nextPage = this.page() + 1;
-    this.buyer.list(this.query(nextPage)).subscribe({
+    this.buyer.list(this.query(nextPage, useCursor ? this.nextCursor() : null)).subscribe({
       next: (list) => {
         const seen = new Set(this.items().map((i) => i.id));
-        this.items.set([...this.items(), ...list.items.filter((i) => !seen.has(i.id))]);
+        const merged = [...this.items(), ...list.items.filter((i) => !seen.has(i.id))];
+        this.items.set(merged);
         this.total.set(list.total);
         this.page.set(list.page);
         this.totalPages.set(list.totalPages);
+        this.nextCursor.set(list.nextCursor ?? null);
+        this.hasMore.set(
+          list.hasMore !== undefined ? !!list.hasMore : list.items.length > 0 && merged.length < list.total
+        );
         this.loadingMore.set(false);
       },
       error: () => {

@@ -148,10 +148,10 @@ export interface ShareModalResult {
       .reminder-note {
         margin: 0 0 10px;
         font-size: 13px;
-        background: #e8eeea;
+        background: var(--card-2);
         border-radius: 10px;
         padding: 8px 10px;
-        color: #33414b;
+        color: var(--text-2);
       }
       .field-label {
         display: block;
@@ -169,7 +169,7 @@ export interface ShareModalResult {
         align-items: center;
         gap: 6px;
         background: var(--card-2);
-        border: 1px dashed #c3cec6;
+        border: 1px dashed var(--border-strong);
         border-radius: 10px;
         padding: 8px 10px;
         margin-top: 8px;
@@ -179,7 +179,7 @@ export interface ShareModalResult {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: #334155;
+        color: var(--text-2);
       }
       .wa-preview {
         margin-top: 10px;
@@ -197,8 +197,8 @@ export interface ShareModalResult {
         display: flex;
         gap: 10px;
         align-items: center;
-        background: #e7f6ea;
-        border: 1px solid #cfe7d4;
+        background: var(--accent-bg);
+        border: 1px solid var(--accent-border);
         border-radius: 10px;
         padding: 8px;
         overflow: hidden;
@@ -208,8 +208,8 @@ export interface ShareModalResult {
         height: 34px;
         object-fit: cover;
         border-radius: 6px;
-        background: #fff;
-        border: 1px solid #d6ded8;
+        background: var(--paper);
+        border: 1px solid var(--border);
         flex: 0 0 auto;
       }
       .wa-preview-body {
@@ -223,18 +223,19 @@ export interface ShareModalResult {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        color: #1f2933;
+        color: var(--ink);
       }
       .wa-preview-desc {
         font-size: 11.5px;
-        color: #52606d;
+        color: var(--muted);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .wa-preview-domain {
         font-size: 10.5px;
-        color: #7b8794;
+        color: var(--muted);
+        opacity: 0.85;
       }
       .share-actions {
         margin-top: 14px;
@@ -251,8 +252,8 @@ export interface ShareModalResult {
         padding: 0 8px;
       }
       .phone-quick-add {
-        background: #fffbeb;
-        border: 1px solid #fde68a;
+        background: var(--amber-bg);
+        border: 1px solid var(--amber-border);
         border-radius: 10px;
         padding: 10px;
         margin-bottom: 10px;

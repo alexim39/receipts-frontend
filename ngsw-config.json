@@ -16,6 +16,7 @@
           "/icons/icon-192.png",
           "/index.csr.html",
           "/install-prompt.js",
+          "/theme-init.js",
           "/manifest.webmanifest",
           "/screenshots/mobile-dashboard.png",
           "/screenshots/mobile-receipt.png",

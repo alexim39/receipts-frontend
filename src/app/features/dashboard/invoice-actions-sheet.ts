@@ -128,19 +128,19 @@ export type InvoiceAction =
         flex: 0 0 auto;
       }
       .action-primary {
-        border-color: #a3d5bb;
-        background: #e7f4ec;
+        border-color: var(--accent-border);
+        background: var(--accent-bg);
       }
       .action-danger {
-        border-color: #e9b9b9;
-        color: #991b1b;
+        border-color: var(--danger-border);
+        color: var(--danger-ink);
       }
       .action-danger .sub {
-        color: #b91c1c;
+        color: var(--danger);
       }
       .sub {
         font-size: 12px;
-        color: #64748b;
+        color: var(--text-4);
         font-weight: 500;
       }
     `,

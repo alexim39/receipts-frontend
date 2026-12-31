@@ -36,7 +36,7 @@ export interface ConfirmDialogData {
     `
       .confirm-msg {
         margin: 0;
-        color: #334155;
+        color: var(--text-2);
         line-height: 1.5;
       }
       mat-dialog-actions {

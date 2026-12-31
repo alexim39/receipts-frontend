@@ -24,7 +24,7 @@ const FALLBACK_TIERS: PricingTier[] = [
     period: 'month',
     limit: 10,
     features: ['Up to 10 invoices or receipts each month', 'All 3 base receipt designs', 'Share by WhatsApp, email or link', 'Public customer view with PDF download'],
-    onlineFeeBps: 150,
+    onlineFeeBps: 125,
     reminderSmsPerMonth: 0,
   },
   {
@@ -45,9 +45,9 @@ const FALLBACK_TIERS: PricingTier[] = [
       'Share by SMS too',
       'Your custom logo, stamp or signature image',
       'Automatic payment reminders by email & SMS',
-      'Online payments on invoice links (1.25% fee)',
+      'Online payments on invoice links (1% fee)',
     ],
-    onlineFeeBps: 125,
+    onlineFeeBps: 100,
     reminderSmsPerMonth: 30,
   },
   {
@@ -72,9 +72,9 @@ const FALLBACK_TIERS: PricingTier[] = [
       'Priority WhatsApp support',
       'No “Powered by Receipts.online” footer on your receipts',
       'Higher reminder SMS allowance (100 a month)',
-      'Lower online payment fee (1%)',
+      'Lower online payment fee (0.75%)',
     ],
-    onlineFeeBps: 100,
+    onlineFeeBps: 75,
     reminderSmsPerMonth: 100,
   },
   {
@@ -94,10 +94,10 @@ const FALLBACK_TIERS: PricingTier[] = [
       'All 10 receipt designs incl. exclusive Heritage Booklet & Noir Prestige',
       'CSV export of invoices & payments',
       'Higher reminder SMS allowance (300 a month)',
-      'Lowest online payment fee (0.75%)',
+      'Lowest online payment fee (0.55%)',
       'Priority WhatsApp support',
     ],
-    onlineFeeBps: 75,
+    onlineFeeBps: 55,
     reminderSmsPerMonth: 300,
   },
 ];
@@ -409,7 +409,7 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         display: inline-flex;
         padding: 4px;
         gap: 4px;
-        background: #e3eae5;
+        background: var(--seg-bg);
         border-radius: 999px;
       }
       .toggle-btn {
@@ -420,7 +420,7 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         font: inherit;
         font-weight: 700;
         font-size: 13.5px;
-        color: #3b4a43;
+        color: var(--text-2);
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -428,32 +428,32 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         min-height: 38px;
       }
       .toggle-btn.active {
-        background: #ffffff;
-        color: #005c36;
+        background: var(--card);
+        color: var(--brand-ink);
         box-shadow: 0 1px 4px rgba(16, 24, 40, 0.14);
       }
       .upgrade-success {
         display: flex;
         align-items: flex-start;
         gap: 12px;
-        border-color: #b9dfcb;
-        background: #f4faf6;
+        border-color: var(--accent-border);
+        background: var(--accent-bg);
       }
       .success-icon {
         flex: 0 0 auto;
         width: 34px;
         height: 34px;
         border-radius: 50%;
-        background: #008751;
-        color: #ffffff;
+        background: var(--primary-bg);
+        color: var(--on-primary);
         display: grid;
         place-items: center;
         font-weight: 800;
         font-size: 17px;
       }
       .fairness-card {
-        border-color: #cfe0d6;
-        background: #f7faf8;
+        border-color: var(--border);
+        background: var(--card-2);
       }
       .fairness-list {
         margin: 8px 0 0;
@@ -463,10 +463,10 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         gap: 5px;
         font-size: 13.5px;
         line-height: 1.45;
-        color: #334155;
+        color: var(--text-2);
       }
       .fairness-list strong {
-        color: #0f172a;
+        color: var(--ink-strong);
       }
       .pricing-grid {
         display: grid;
@@ -481,11 +481,11 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         gap: 8px;
       }
       .pro-card {
-        border: 2px solid #008751;
-        box-shadow: 0 10px 28px rgba(0, 135, 81, 0.12);
+        border: 2px solid var(--brand);
+        box-shadow: 0 10px 28px rgba(16, 185, 129, 0.16);
       }
       .current-card {
-        background: #f3f8f5;
+        background: var(--card-2);
       }
       .price-badge {
         position: absolute;
@@ -510,7 +510,7 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
       .price-amount span {
         font-size: 14px;
         font-weight: 600;
-        color: #64748b;
+        color: var(--text-4);
       }
       .price-list {
         list-style: none;
@@ -528,26 +528,26 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         align-items: flex-start;
       }
       .price-list span {
-        color: #008751;
+        color: var(--brand-ink);
         font-weight: 800;
       }
       .quote-box {
         display: flex;
         flex-direction: column;
         gap: 4px;
-        border: 1px solid #cfe0d6;
-        background: #f5faf7;
+        border: 1px solid var(--border);
+        background: var(--card-2);
         border-radius: 10px;
         padding: 9px 10px;
         margin-bottom: 4px;
         font-size: 12px;
         line-height: 1.35;
-        color: #334155;
+        color: var(--text-2);
       }
       .quote-box.is-blocked {
-        border-color: #e7d7b8;
-        background: #fbf7ee;
-        color: #7a4b08;
+        border-color: var(--amber-border);
+        background: var(--amber-bg);
+        color: var(--amber-ink);
       }
       .quote-box.is-blocked strong {
         font-size: 12.5px;
@@ -556,8 +556,8 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         margin: 0;
       }
       .quote-box.is-trial {
-        border-color: #cddff4;
-        background: #f4f8fd;
+        border-color: var(--info-border);
+        background: var(--info-bg);
       }
       .quote-row {
         display: flex;
@@ -566,7 +566,7 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         gap: 8px;
       }
       .quote-row > span:first-child {
-        color: #475569;
+        color: var(--text-3);
         min-width: 0;
       }
       .quote-row > span:last-child,
@@ -575,28 +575,28 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
         font-variant-numeric: tabular-nums;
       }
       .quote-row .credit {
-        color: #00613b;
+        color: var(--brand-ink);
         font-weight: 700;
       }
       .quote-row.is-due {
-        border-top: 1px dashed #b9d3c4;
+        border-top: 1px dashed var(--accent-border);
         padding-top: 5px;
         margin-top: 2px;
         font-size: 13px;
-        color: #0f172a;
+        color: var(--ink-strong);
       }
       .quote-row.is-due strong:last-child {
-        color: #005c36;
+        color: var(--brand-ink);
       }
       .quote-note {
         margin: 2px 0 0;
-        color: #475569;
+        color: var(--text-3);
         font-size: 11.5px;
         line-height: 1.4;
       }
       .quote-blocked-hint {
         margin: 0;
-        color: #7a4b08;
+        color: var(--amber-ink);
       }
       .current-pill {
         pointer-events: none;

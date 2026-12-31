@@ -13,7 +13,7 @@ import { DraftService } from '../../core/draft.service';
 import { extractApiError } from '../../core/http.utils';
 import { formatDateReadable, formatDateTime, monthLabel, trialDaysText } from '../../core/date.utils';
 import { formatMoney } from '../../core/money.utils';
-import { Invoice, InvoiceListItem, Stats } from '../../core/models';
+import { Invoice, InvoiceListItem, ListMeta, Stats } from '../../core/models';
 import { StatusBadgeComponent } from '../../shared/status-badge/status-badge';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton';
@@ -69,7 +69,9 @@ export class DashboardPage implements OnInit {
   readonly totalPages = signal(1);
   /** Invoices are always fetched in small pages/chunks — never the whole history at once. */
   readonly pageSize = 20;
-  readonly hasMore = computed(() => this.items().length < this.total());
+  readonly hasMore = signal(false);
+  readonly nextCursor = signal<string | null>(null);
+  readonly listMeta = signal<ListMeta | null>(null);
   private listRequestId = 0;
   readonly checklistHidden = signal(this.readChecklistHidden());
 
@@ -173,13 +175,24 @@ export class DashboardPage implements OnInit {
   loadList(reset = true): void {
     if (!reset && (this.listLoading() || !this.hasMore())) return;
     const pageToLoad = reset ? 1 : this.page() + 1;
+    const useCursor = this.sort() !== 'due';
     const requestId = ++this.listRequestId;
     this.listLoading.set(true);
     if (reset) {
       this.listError.set(null);
       this.suggestions.set([]);
+      this.listMeta.set(null);
+      this.nextCursor.set(null);
     }
-    const query: InvoiceListQuery = { page: pageToLoad, limit: this.pageSize, sort: this.sort() };
+    const query: InvoiceListQuery = { limit: this.pageSize, sort: this.sort() };
+    if (reset) {
+      query.page = 1;
+    } else if (useCursor && this.nextCursor()) {
+      // Cursor pagination: stable even when new invoices are created while browsing.
+      query.cursor = this.nextCursor() as string;
+    } else {
+      query.page = pageToLoad;
+    }
     if (this.filter() !== 'ALL') query.status = this.filter();
     if (this.search().trim()) query.q = this.search().trim();
     this.invoiceService.list(query).subscribe({
@@ -187,16 +200,28 @@ export class DashboardPage implements OnInit {
         if (requestId !== this.listRequestId) return; // a newer request superseded this one
         this.listLoading.set(false);
         this.loading.set(false);
-        this.items.set(reset ? res.items : [...this.items(), ...res.items]);
+        const merged = reset ? res.items : [...this.items(), ...res.items];
+        this.items.set(merged);
         this.total.set(res.total);
         this.totalPages.set(res.totalPages);
         this.page.set(res.page);
+        this.nextCursor.set(res.nextCursor ?? null);
+        this.listMeta.set(res.meta ?? null);
+        this.hasMore.set(
+          res.hasMore !== undefined ? !!res.hasMore : res.items.length > 0 && merged.length < res.total
+        );
         if (reset && res.items.length === 0 && query.q) {
-          // No results — ask for typo-tolerant suggestions ("Did you mean …?").
-          this.invoiceService.suggestions(query.q).subscribe({
-            next: ({ suggestions }) => this.suggestions.set(suggestions || []),
-            error: () => this.suggestions.set([]),
-          });
+          // The list response already carries typo-tolerant suggestions in meta.search for 0-result searches.
+          const metaSuggestions = res.meta?.search?.suggestions;
+          if (metaSuggestions) {
+            this.suggestions.set(metaSuggestions);
+          } else {
+            // Older backend fallback — ask for typo-tolerant suggestions ("Did you mean …?").
+            this.invoiceService.suggestions(query.q).subscribe({
+              next: ({ suggestions }) => this.suggestions.set(suggestions || []),
+              error: () => this.suggestions.set([]),
+            });
+          }
         }
       },
       error: (err) => {

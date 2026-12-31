@@ -41,9 +41,9 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         gap: 10px;
         padding: 9px 10px;
         border-radius: 14px;
-        background: linear-gradient(135deg, #e8f5ee 0%, #dcefe4 100%);
-        border: 1px solid #b9d8c8;
-        box-shadow: 0 4px 14px rgba(0, 107, 66, 0.08);
+        background: linear-gradient(135deg, var(--accent-bg) 0%, var(--card-2) 100%);
+        border: 1px solid var(--accent-border);
+        box-shadow: var(--shadow-card);
       }
       .ib-icon {
         flex: 0 0 auto;
@@ -59,7 +59,7 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
       }
       .ib-copy strong {
         font-size: 13px;
-        color: #0f172a;
+        color: var(--ink-strong);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -67,7 +67,7 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
       .ib-copy .ib-sub {
         display: none;
         font-size: 11.5px;
-        color: #475569;
+        color: var(--text-3);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -110,14 +110,14 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         border: 0;
         border-radius: 50%;
         background: transparent;
-        color: #475569;
+        color: var(--text-3);
         font-size: 14px;
         cursor: pointer;
         display: grid;
         place-items: center;
       }
       .ib-close:hover {
-        background: rgba(15, 23, 42, 0.07);
+        background: var(--card-2);
       }
       @media (max-width: 340px) {
         .ib-cta span {

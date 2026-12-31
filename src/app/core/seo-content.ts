@@ -33,7 +33,7 @@ export const FALLBACK_TIERS: PricingTier[] = [
       'Share by WhatsApp, email or link',
       'Public customer view with PDF download',
     ],
-    onlineFeeBps: 150,
+    onlineFeeBps: 125,
     reminderSmsPerMonth: 0,
   },
   {
@@ -54,9 +54,9 @@ export const FALLBACK_TIERS: PricingTier[] = [
       'Share by SMS too',
       'Your custom logo, stamp or signature image',
       'Automatic payment reminders by email & SMS',
-      'Online payments on invoice links (1.25% fee)',
+      'Online payments on invoice links (1% fee)',
     ],
-    onlineFeeBps: 125,
+    onlineFeeBps: 100,
     reminderSmsPerMonth: 30,
   },
   {
@@ -80,9 +80,9 @@ export const FALLBACK_TIERS: PricingTier[] = [
       'Payment reminders',
       'Priority WhatsApp support',
       'No “Powered by Receipts.online” footer on your receipts',
-      'Lower online payment fee (1%)',
+      'Lower online payment fee (0.75%)',
     ],
-    onlineFeeBps: 100,
+    onlineFeeBps: 75,
     reminderSmsPerMonth: 100,
   },
   {
@@ -102,10 +102,10 @@ export const FALLBACK_TIERS: PricingTier[] = [
       'All 10 receipt designs incl. exclusive Heritage Booklet & Noir Prestige',
       'CSV export of invoices & payments',
       'Higher reminder SMS allowance (300 a month)',
-      'Lowest online payment fee (0.75%)',
+      'Lowest online payment fee (0.55%)',
       'Priority WhatsApp support',
     ],
-    onlineFeeBps: 75,
+    onlineFeeBps: 55,
     reminderSmsPerMonth: 300,
   },
 ];
@@ -130,7 +130,7 @@ export function landingFaqs(trialDays: number = FALLBACK_TRIAL_DAYS, freeLimit: 
     },
     {
       q: 'Can my customers pay me online?',
-      a: 'Yes. Connect your bank account once in Account → Get paid online. Every unpaid Naira invoice then shows a “Pay online” button (card, bank transfer, USSD or QR via Paystack). The money settles straight to your bank account and the receipt updates to PAID automatically. A small platform fee applies per online payment: 1.5% on Free, 1.25% on Starter, 1% on Pro, 0.75% on Business.',
+      a: 'Yes. Connect your bank account once in Account → Get paid online. Every unpaid Naira invoice then shows a “Pay online” button (card, bank transfer, USSD or QR via Paystack). The money settles straight to your bank account and the receipt updates to PAID automatically. A small platform fee applies per online payment: 1.25% on Free, 1% on Starter, 0.75% on Pro, 0.55% on Business.',
     },
     {
       q: 'How do plan payments work?',
@@ -170,7 +170,7 @@ export const PRICING_FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'What are the online payment fees?',
-    a: 'When customers pay an invoice online, a small platform fee applies per payment: 1.5% on Free, 1.25% on Starter, 1% on Pro and 0.75% on Business. Paystack’s fee comes out of your share.',
+    a: 'When customers pay an invoice online, a small platform fee applies per payment: 1.25% on Free, 1% on Starter, 0.75% on Pro and 0.55% on Business. Paystack’s fee comes out of your share.',
   },
 ];
 
@@ -186,7 +186,7 @@ export const PRICING_COMPARISON: { feature: string; values: [string, string, str
   { feature: 'Automatic payment reminders', values: ['—', '✓', '✓', '✓'] },
   { feature: 'Reminder SMS allowance', values: ['—', '30 / month', '100 / month', '300 / month'] },
   { feature: 'Remove “Powered by Receipts.online” footer', values: ['—', '—', '✓', '✓'] },
-  { feature: 'Online payments on invoice links', values: ['1.5% fee', '1.25% fee', '1% fee', '0.75% fee'] },
+  { feature: 'Online payments on invoice links', values: ['1.25% fee', '1% fee', '0.75% fee', '0.55% fee'] },
   { feature: 'CSV export of invoices & payments', values: ['—', '—', '—', '✓'] },
   { feature: 'Priority WhatsApp support', values: ['—', '—', '✓', '✓'] },
 ];

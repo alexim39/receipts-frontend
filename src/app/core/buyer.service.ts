@@ -7,6 +7,7 @@ import { BuyerLookup, BuyerReceiptDetail, BuyerReceiptsPage, BuyerSummary, Publi
 export interface BuyerReceiptQuery {
   page?: number;
   limit?: number;
+  cursor?: string;
   q?: string;
   status?: '' | 'PAID' | 'PARTIAL' | 'UNPAID';
   sort?: 'newest' | 'oldest';
@@ -25,6 +26,7 @@ export class BuyerService {
     let params = new HttpParams();
     if (query.page) params = params.set('page', String(query.page));
     if (query.limit) params = params.set('limit', String(query.limit));
+    if (query.cursor) params = params.set('cursor', query.cursor);
     if (query.q && query.q.trim()) params = params.set('q', query.q.trim());
     if (query.status) params = params.set('status', query.status);
     if (query.sort) params = params.set('sort', query.sort);

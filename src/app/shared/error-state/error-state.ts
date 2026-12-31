@@ -41,11 +41,11 @@ import { ErrorCopy, describeError } from '../../core/http.utils';
         display: flex;
         gap: 12px;
         align-items: flex-start;
-        background: #f7e9e9;
-        border: 1px solid #e3b4b4;
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
         border-radius: 14px;
         padding: 14px 14px;
-        color: #5c1d1d;
+        color: var(--danger-ink);
       }
       .err-compact {
         padding: 10px 12px;
@@ -62,7 +62,7 @@ import { ErrorCopy, describeError } from '../../core/http.utils';
       }
       .err-body .h3 {
         margin: 0 0 2px;
-        color: #7f1d1d;
+        color: var(--danger-ink);
       }
       .err-what {
         margin: 0 0 6px;
@@ -87,7 +87,7 @@ import { ErrorCopy, describeError } from '../../core/http.utils';
         text-transform: uppercase;
         font-size: 10.5px;
         letter-spacing: 0.5px;
-        color: #8a3232;
+        color: var(--danger);
         min-width: 92px;
         padding-top: 1px;
       }

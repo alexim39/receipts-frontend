@@ -68,7 +68,7 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         position: fixed;
         inset: 0;
         z-index: 200;
-        background: rgba(15, 23, 42, 0.55);
+        background: var(--overlay);
         backdrop-filter: blur(3px);
         display: flex;
         align-items: flex-end;
@@ -80,11 +80,11 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         max-width: 520px;
         max-height: 90vh;
         overflow-y: auto;
-        background: #ffffff;
-        color: #0f172a;
+        background: var(--card);
+        color: var(--ink);
         border-radius: 22px 22px 0 0;
         padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
-        box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.28);
+        box-shadow: var(--shadow-modal);
         box-sizing: border-box;
       }
       @media (min-width: 640px) {
@@ -106,15 +106,15 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         height: 38px;
         border: 0;
         border-radius: 50%;
-        background: #f1f5f9;
-        color: #334155;
+        background: var(--card-2);
+        color: var(--text-2);
         font-size: 15px;
         cursor: pointer;
         display: grid;
         place-items: center;
       }
       .ig-close:hover {
-        background: #e2e8f0;
+        background: var(--btn-neutral-bg-hover);
       }
       .ig-head {
         display: flex;
@@ -137,7 +137,7 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         margin: 4px 0 0;
         font-size: 13px;
         line-height: 1.4;
-        color: #475569;
+        color: var(--text-3);
       }
       .ig-install-now {
         margin-top: 14px;
@@ -154,7 +154,7 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         font-weight: 800;
         letter-spacing: 0.07em;
         text-transform: uppercase;
-        color: #006b42;
+        color: var(--brand-ink);
       }
       .ig-steps {
         list-style: none;
@@ -170,15 +170,15 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         gap: 10px;
         font-size: 14px;
         line-height: 1.42;
-        color: #1e293b;
+        color: var(--ink);
       }
       .ig-num {
         flex: 0 0 auto;
         width: 24px;
         height: 24px;
         border-radius: 50%;
-        background: #e8f4ed;
-        color: #00613b;
+        background: var(--accent-bg);
+        color: var(--brand-ink);
         font-size: 12px;
         font-weight: 800;
         display: grid;
@@ -190,8 +190,8 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         margin: 16px 0;
         padding: 12px 14px;
         border-radius: 12px;
-        background: #f5faf7;
-        border: 1px solid #d6e8dd;
+        background: var(--card-2);
+        border: 1px solid var(--border);
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px 12px;
@@ -202,10 +202,10 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         gap: 6px;
         font-size: 12px;
         line-height: 1.35;
-        color: #334155;
+        color: var(--text-2);
       }
       .ig-benefits app-ui-icon {
-        color: #008751;
+        color: var(--brand-ink);
         font-size: 14px;
         margin-top: 1px;
       }

@@ -4,6 +4,10 @@ export interface ApiErrorInfo {
   status: number;
   code: string;
   message: string;
+  /** Safe next step from the backend error envelope (`error.fix`). */
+  fix: string;
+  /** Seconds to wait before retrying (429 `retry_after` / `Retry-After`). */
+  retryAfterSeconds: number | null;
   fields: Record<string, string>;
   meta: Record<string, any>;
 }
@@ -27,6 +31,8 @@ export function extractApiError(err: unknown): ApiErrorInfo {
     status: 0,
     code: 'UNKNOWN',
     message: 'Something went wrong. Please check your internet connection and try again.',
+    fix: '',
+    retryAfterSeconds: null,
     fields: {},
     meta: {},
   };
@@ -36,8 +42,13 @@ export function extractApiError(err: unknown): ApiErrorInfo {
     if (body && typeof body === 'object' && body.error && typeof body.error === 'object') {
       info.code = body.error.code || info.code;
       info.message = body.error.message || info.message;
+      info.fix = typeof body.error.fix === 'string' ? body.error.fix : '';
       info.fields = body.error.fields || {};
       info.meta = body.error.meta || {};
+      const headerRetry = err.headers?.get?.('Retry-After');
+      const parsedHeader = headerRetry ? Number(headerRetry) : NaN;
+      const rawRetry = body.error.retry_after ?? info.meta?.['retry_after'] ?? (Number.isFinite(parsedHeader) ? parsedHeader : null);
+      info.retryAfterSeconds = Number.isFinite(Number(rawRetry)) && Number(rawRetry) > 0 ? Math.ceil(Number(rawRetry)) : null;
     } else if (err.status === 0) {
       info.code = 'NETWORK_ERROR';
       info.message = 'Check your internet connection and try again. Your work is safe on this device.';
@@ -75,6 +86,8 @@ export function describeError(errOrInfo: unknown): ErrorCopy {
         status: Number((errOrInfo as any).status) || 0,
         code: (errOrInfo as any).code,
         message: (errOrInfo as any).message,
+        fix: (errOrInfo as any).fix || '',
+        retryAfterSeconds: (errOrInfo as any).retryAfterSeconds ?? (errOrInfo as any).meta?.['retry_after'] ?? null,
         fields: (errOrInfo as any).fields || {},
         meta: (errOrInfo as any).meta || {},
       }
@@ -84,7 +97,7 @@ export function describeError(errOrInfo: unknown): ErrorCopy {
     title: "Something didn't work",
     what: info.message || 'We could not complete that request.',
     fault: 'We could not tell exactly why.',
-    fix: 'Try again in a moment. If it keeps happening, contact support on WhatsApp.',
+    fix: info.fix || 'Try again in a moment. If it keeps happening, contact support on WhatsApp.',
     canRetry: true,
     code: info.code,
     status: info.status,
@@ -157,7 +170,10 @@ export function describeError(errOrInfo: unknown): ErrorCopy {
       canRetry: false,
     };
   }
-  if (info.status === 409 || info.code === 'INVOICE_ALREADY_PAID' || info.code === 'ALREADY_REVERSED' || info.code === 'CONFLICT') {
+  if (
+    (info.status === 409 || info.code === 'INVOICE_ALREADY_PAID' || info.code === 'ALREADY_REVERSED' || info.code === 'CONFLICT') &&
+    !info.code.startsWith('IDEMPOTENCY_')
+  ) {
     return {
       ...base,
       title: 'That was already done',
@@ -188,14 +204,56 @@ export function describeError(errOrInfo: unknown): ErrorCopy {
       canRetry: false,
     };
   }
-  if (info.status === 429 || ['RATE_LIMITED', 'OTP_COOLDOWN', 'OTP_LOCKED'].includes(info.code)) {
+  if (info.status === 429 || ['RATE_LIMITED', 'OTP_COOLDOWN', 'OTP_LOCKED', 'LOGIN_RATE_LIMITED', 'INVOICE_RATE_LIMITED', 'MONEY_RATE_LIMITED', 'OTP_RATE_LIMITED', 'EMAIL_RATE_LIMITED', 'PDF_RATE_LIMITED'].includes(info.code)) {
+    const seconds = info.retryAfterSeconds;
+    const waitText = seconds ? `${seconds} second${seconds === 1 ? '' : 's'}` : 'a little (about a minute)';
     return {
       ...base,
       title: 'Too many tries — take a short break',
       what: info.message,
       fault: "This is a security check, not an error with you.",
-      fix: 'Wait a little (about a minute), then try again.',
+      fix: info.fix || `Wait ${waitText}, then try again.`,
       canRetry: true,
+    };
+  }
+  if (info.code === 'QUERY_TIMEOUT') {
+    return {
+      ...base,
+      title: 'That took too long',
+      what: info.message,
+      fault: "It's on our side — the request was slow, your data is safe.",
+      fix: info.fix || 'Please try again in a moment.',
+      canRetry: true,
+    };
+  }
+  if (['PAYMENT_PROVIDER_DOWN', 'PAYMENT_PROVIDER_ERROR', 'PAYMENTS_NOT_CONFIGURED', 'ONLINE_PAYMENT_UNAVAILABLE'].includes(info.code)) {
+    return {
+      ...base,
+      title: 'Online payments are temporarily unavailable',
+      what: info.message,
+      fault: "It's the payment provider (Paystack) — not your data.",
+      fix: info.fix || 'Try again in a minute, or use the bank transfer details on the invoice.',
+      canRetry: info.code !== 'PAYMENTS_NOT_CONFIGURED',
+    };
+  }
+  if (info.code === 'IDEMPOTENCY_IN_PROGRESS') {
+    return {
+      ...base,
+      title: 'That request is already being processed',
+      what: info.message,
+      fault: 'Your first tap is already being handled — nothing was charged twice.',
+      fix: info.fix || 'Wait a second, then check the result before trying again.',
+      canRetry: true,
+    };
+  }
+  if (info.code === 'IDEMPOTENCY_CONFLICT') {
+    return {
+      ...base,
+      title: 'That request was already used',
+      what: info.message,
+      fault: 'Nothing is broken — a previous request used the same key with different details.',
+      fix: info.fix || 'Start a fresh attempt and try again.',
+      canRetry: false,
     };
   }
   if (info.code === 'EMAIL_SEND_FAILED' || info.code === 'EMAIL_NOT_CONFIGURED') {
@@ -212,9 +270,9 @@ export function describeError(errOrInfo: unknown): ErrorCopy {
     return {
       ...base,
       title: 'Something went wrong on our side',
-      what: 'Our server had a hiccup while handling this request.',
+      what: info.message || 'Our server had a hiccup while handling this request.',
       fault: "It's our fault, not yours — your data is safe.",
-      fix: 'Wait a moment and try again. If it keeps happening, message support on WhatsApp.',
+      fix: info.fix || 'Wait a moment and try again. If it keeps happening, message support on WhatsApp.',
       canRetry: true,
     };
   }

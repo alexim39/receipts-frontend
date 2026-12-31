@@ -198,13 +198,14 @@ import { formatNairaFallback } from '../landing/landing.helpers';
         gap: 6px;
       }
       .toggle-btn.active {
-        background: var(--brand);
-        border-color: var(--brand);
-        color: #fff;
+        background: var(--primary-bg);
+        border-color: var(--primary-bg);
+        color: var(--on-primary);
       }
       .toggle-btn.active .badge-pro {
-        background: rgba(255, 255, 255, 0.22);
-        color: #fff;
+        background: rgba(4, 36, 26, 0.14);
+        color: var(--on-primary);
+        border-color: transparent;
       }
       .pricing-grid {
         display: grid;
@@ -221,7 +222,7 @@ import { formatNairaFallback } from '../landing/landing.helpers';
       }
       .price-pro {
         border: 2px solid var(--brand);
-        box-shadow: 0 10px 26px rgba(0, 135, 81, 0.12);
+        box-shadow: 0 10px 26px rgba(16, 185, 129, 0.16);
       }
       .price-badge {
         position: absolute;

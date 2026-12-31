@@ -27,8 +27,8 @@
 }
 
 .checklist-card {
-  border-color: #a3d5bb;
-  background: linear-gradient(180deg, #e4f1ea 0%, #f6f9f6 70%);
+  border-color: var(--accent-border);
+  background: linear-gradient(180deg, var(--accent-bg) 0%, var(--card) 70%);
 }
 
 .checklist {
@@ -53,11 +53,11 @@
 }
 
 .check-item:hover {
-  border-color: #86efac;
+  border-color: var(--success-border);
 }
 
 .check-item.done {
-  color: #5e6e78;
+  color: var(--muted);
   font-weight: 500;
   background: var(--card-2);
 }
@@ -76,12 +76,12 @@
 }
 
 .check-item.done .check-dot {
-  background: #008751;
-  color: #ffffff;
+  background: var(--primary-bg);
+  color: var(--on-primary);
 }
 
 .check-action {
-  color: #008751;
+  color: var(--brand-ink);
   font-weight: 700;
   font-size: 13px;
   white-space: nowrap;
@@ -109,7 +109,7 @@
 
 .stat-label {
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-4);
   font-weight: 600;
   line-height: 1.3;
 }
@@ -123,7 +123,7 @@
 }
 
 .amber-text {
-  color: #b45309;
+  color: var(--amber);
 }
 
 .quota-card {
@@ -133,19 +133,19 @@
 .quota-bar {
   height: 8px;
   border-radius: 999px;
-  background: #d6ded8;
+  background: var(--border);
   overflow: hidden;
 }
 
 .quota-fill {
   height: 100%;
   border-radius: 999px;
-  background: #008751;
+  background: var(--primary-bg);
   transition: width 0.3s ease;
 }
 
 .quota-fill.full {
-  background: #b45309;
+  background: var(--amber);
 }
 
 .list-tools {

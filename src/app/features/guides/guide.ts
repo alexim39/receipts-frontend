@@ -181,7 +181,7 @@ import { formatGuideDate, getGuide, Guide } from './guides.data';
       }
       .tldr {
         background: var(--brand-soft);
-        border: 1px solid #b7dcc9;
+        border: 1px solid var(--accent-border);
         border-radius: 14px;
         padding: 14px 16px;
         margin: 6px 0 18px;
@@ -253,9 +253,9 @@ import { formatGuideDate, getGuide, Guide } from './guides.data';
         border-bottom: none;
       }
       .callout {
-        background: #f9f1dd;
-        border: 1px solid #edd9a6;
-        color: #78350f;
+        background: var(--amber-bg);
+        border: 1px solid var(--amber-border);
+        color: var(--amber-ink);
         border-radius: 12px;
         padding: 10px 12px;
         font-size: 14px;

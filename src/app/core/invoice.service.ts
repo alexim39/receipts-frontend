@@ -31,6 +31,7 @@ export interface InvoiceSaveBody {
 export interface InvoiceListQuery {
   page?: number;
   limit?: number;
+  cursor?: string;
   status?: string;
   q?: string;
   sort?: 'newest' | 'due';
@@ -78,9 +79,12 @@ export class InvoiceService {
   }
 
   /** Typo-tolerant search suggestions ("Did you mean …?") for an empty search result. */
-  suggestions(q: string): Observable<{ suggestions: string[] }> {
+  suggestions(q: string): Observable<{ suggestions: string[]; meta?: { reason: string; next_action: string } }> {
     const params = new HttpParams().set('q', q);
-    return this.http.get<{ suggestions: string[] }>(`${API_BASE}/invoices/suggestions`, { params });
+    return this.http.get<{ suggestions: string[]; meta?: { reason: string; next_action: string } }>(
+      `${API_BASE}/invoices/suggestions`,
+      { params }
+    );
   }
 
   saveDraft(draftKey: string, data: any): Observable<{ draftKey: string; updatedAt: string }> {

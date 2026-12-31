@@ -109,7 +109,7 @@ export interface CustomerSignatureDialogResult {
       .opt {
         font-weight: 500;
         font-size: 14px;
-        color: #5e6e78;
+        color: var(--muted);
       }
       .sig-fields {
         display: grid;
