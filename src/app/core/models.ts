@@ -528,6 +528,93 @@ export interface TemplateCatalogueItem {
   printFamily: TemplatePrintFamily;
 }
 
+/* ---------------- Plan changes, fair unused-time credit & Paystack orders ---------------- */
+
+export type PlanChangeType = 'new' | 'upgrade' | 'period_upgrade' | 'extend' | 'blocked';
+
+/** Server-computed quote for buying/changing to a paid tier in a given billing period. */
+export interface PlanQuote {
+  tier: Plan;
+  period: PlanPeriod;
+  tierName: string;
+  periodLabel: 'month' | 'year';
+  periodDays: number;
+  currency: string;
+  currencySymbol: string;
+  listPriceMinor: number;
+  /** Unused-time value from the current paid plan (never negative). */
+  creditMinor: number;
+  /** What the user pays today (list − credit, or ₦0 when credit covers the plan). */
+  amountDueMinor: number;
+  /** Whole days granted from credit when credit ≥ list price (credit is converted to time). */
+  creditDays: number;
+  allowed: boolean;
+  changeType: PlanChangeType;
+  actionLabel: string;
+  fromTier: Plan;
+  fromPeriod: PlanPeriod;
+  fromRenewsAt: string | null;
+  fromPriceMinor: number;
+  remainingDays: number;
+  preserveTrial: boolean;
+  trialEndsAt: string | null;
+  startsAt: string | null;
+  renewsAt: string | null;
+  reason: string;
+  blockedReason: string;
+  currentPlan: {
+    tier: Plan;
+    period: PlanPeriod;
+    renewsAt: string | null;
+    isPaid: boolean;
+    isTrial: boolean;
+    trialEndsAt: string | null;
+    effectivePlan: Plan;
+  };
+}
+
+export interface PlanQuotesResponse {
+  period: PlanPeriod;
+  quotes: Partial<Record<Plan, PlanQuote>>;
+}
+
+export interface PlanOrderSummary {
+  reference: string;
+  changeType: Exclude<PlanChangeType, 'blocked'>;
+  fromTier: Plan;
+  fromPeriod: PlanPeriod;
+  toTier: Plan;
+  toPeriod: PlanPeriod;
+  tierName: string;
+  listPriceMinor: number;
+  creditMinor: number;
+  amountDueMinor: number;
+  periodDays: number;
+  currency: string;
+  status: 'pending' | 'processing' | 'applied' | 'failed';
+  newRenewsAt: string | null;
+  appliedAt: string | null;
+  createdAt: string | null;
+}
+
+export interface PlanUpgradeStartResponse {
+  applied: boolean;
+  authorizationUrl: string | null;
+  reference: string;
+  tier: Plan;
+  period: PlanPeriod;
+  amountDueMinor: number;
+  creditMinor: number;
+  quote?: PlanQuote;
+  order?: PlanOrderSummary;
+  user?: User;
+}
+
+export interface PlanVerifyResponse {
+  user: User;
+  order?: PlanOrderSummary | null;
+}
+
 export interface Tokens {
   accessToken: string;
   refreshToken: string;

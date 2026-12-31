@@ -6,6 +6,7 @@
   --brand: #008751;
   --brand-soft: #00875114;
   position: relative;
+  container-type: inline-size;
   background: #ffffff;
   color: #0f172a;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -1808,9 +1809,10 @@
 }
 .layout-global-invoice .gi-masthead {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 22px;
+  gap: 16px 22px;
   padding-bottom: 18px;
   border-bottom: 2px solid #0f172a;
 }
@@ -1819,7 +1821,7 @@
   align-items: flex-start;
   gap: 14px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 280px;
 }
 .layout-global-invoice .logo {
   max-height: 64px;
@@ -1855,7 +1857,8 @@
   word-break: break-word;
 }
 .layout-global-invoice .gi-doc-panel {
-  flex: 0 0 250px;
+  flex: 0 1 250px;
+  min-width: 210px;
   box-sizing: border-box;
   background: #f8fafc;
   border: 1px solid #d5dde5;
@@ -1895,13 +1898,14 @@
 }
 .layout-global-invoice .gi-parties {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: stretch;
-  gap: 18px;
+  gap: 12px 18px;
   margin-top: 16px;
 }
 .layout-global-invoice .gi-party {
-  flex: 1;
+  flex: 1 1 260px;
   min-width: 0;
   padding: 4px 0;
 }
@@ -1920,7 +1924,8 @@
   font-size: 12px;
 }
 .layout-global-invoice .gi-amount-panel {
-  flex: 0 0 250px;
+  flex: 0 1 250px;
+  min-width: 210px;
   box-sizing: border-box;
   background: var(--brand-soft);
   border: 1px solid #d5dde5;
@@ -2442,5 +2447,42 @@
   }
   .layout-thermal-pos .th-items {
     font-size: 10.5px;
+  }
+}
+
+/* Container-based responsive layout for narrow invoice papers (mirror preview, editor preview,
+   and phone screens). Media queries only see the viewport; on desktop the Global Invoice preview
+   sits inside a ~435px column, so its masthead and parties must stack based on the PAPER width. */
+@container (max-width: 620px) {
+  .layout-global-invoice .gi-masthead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .layout-global-invoice .gi-brand {
+    flex: none;
+    width: 100%;
+  }
+  .layout-global-invoice .gi-doc-panel {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .layout-global-invoice .gi-parties {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .layout-global-invoice .gi-party {
+    flex: none;
+    width: 100%;
+  }
+  .layout-global-invoice .gi-amount-panel {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .layout-global-invoice .biz-name {
+    font-size: 20px;
   }
 }

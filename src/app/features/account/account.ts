@@ -365,6 +365,11 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
               Connect your bank account once. Customers can pay the balance on your invoice link with card, bank transfer, USSD or
               QR — Paystack pays you directly and the receipt marks itself PAID automatically.
             </p>
+            <p class="hint" style="margin: 4px 0 0">
+              This is separate from the <strong>“Bank account for payments”</strong> printed on your invoices (for manual transfers).
+              Here we verify the account with Paystack to create your online payout account.
+              <a routerLink="/settings/mirror">Edit bank details printed on invoices →</a>
+            </p>
           </div>
           @if (activePayAccount()) {
             <span class="badge badge-paid">ON</span>

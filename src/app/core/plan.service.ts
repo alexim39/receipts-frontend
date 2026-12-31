@@ -5,7 +5,7 @@ import { PLATFORM_ID } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { API_BASE } from './config';
 import { AuthService } from './auth.service';
-import { Plan, PlanPeriod, Pricing, User } from './models';
+import { Plan, PlanPeriod, PlanQuotesResponse, PlanUpgradeStartResponse, PlanVerifyResponse, Pricing, User } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PlanService {
@@ -30,16 +30,30 @@ export class PlanService {
     });
   }
 
-  /** Start a Paystack checkout for a paid tier. Defaults to Pro monthly (backwards compatible). */
-  upgrade(tier: Plan = 'pro', period: PlanPeriod = 'monthly'): Observable<{ authorizationUrl: string; reference: string; tier: Plan; period: PlanPeriod }> {
-    return this.http.post<{ authorizationUrl: string; reference: string; tier: Plan; period: PlanPeriod }>(`${API_BASE}/payments/upgrade`, {
-      tier,
-      period,
+  /** Server-computed quotes for Starter/Pro/Business in the chosen billing period (credit, amount due today, renewal). */
+  quotes(period: PlanPeriod): Observable<PlanQuotesResponse> {
+    return this.http.get<PlanQuotesResponse>(`${API_BASE}/payments/quotes`, {
+      params: { period },
     });
   }
 
-  verify(reference: string): Observable<{ user: User }> {
-    return this.http.get<{ user: User }>(`${API_BASE}/payments/verify/${encodeURIComponent(reference)}`).pipe(
+  /**
+   * Start a Paystack checkout for a paid tier. Defaults to Pro monthly (backwards compatible).
+   * May return `applied: true` with no authorizationUrl when unused-time credit covers the new plan in full.
+   */
+  upgrade(tier: Plan = 'pro', period: PlanPeriod = 'monthly'): Observable<PlanUpgradeStartResponse> {
+    return this.http.post<PlanUpgradeStartResponse>(`${API_BASE}/payments/upgrade`, {
+      tier,
+      period,
+    }).pipe(
+      tap((res) => {
+        if (res.applied && res.user) this.auth.updateUser(res.user);
+      })
+    );
+  }
+
+  verify(reference: string): Observable<PlanVerifyResponse> {
+    return this.http.get<PlanVerifyResponse>(`${API_BASE}/payments/verify/${encodeURIComponent(reference)}`).pipe(
       tap(({ user }) => this.auth.updateUser(user))
     );
   }

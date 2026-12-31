@@ -134,7 +134,7 @@ export function landingFaqs(trialDays: number = FALLBACK_TRIAL_DAYS, freeLimit: 
     },
     {
       q: 'How do plan payments work?',
-      a: 'Plans are billed in Naira through Paystack (monthly or yearly — yearly gives you 2 months free). If card payment is unavailable, our support team on WhatsApp can activate your plan.',
+      a: 'Plans are billed in Naira through Paystack (monthly or yearly — yearly gives you 2 months free). Upgrading is prorated: unused time on your current plan becomes credit toward the new plan, so you only pay the difference today (or ₦0 if your credit covers it), and your new plan starts immediately. If card payment is unavailable, our support team on WhatsApp can activate your plan.',
     },
   ];
 }
@@ -165,8 +165,8 @@ export const PRICING_FAQS: { q: string; a: string }[] = [
     a: 'Your account returns to the Free plan and all your invoices, receipts and links stay available — nothing is deleted.',
   },
   {
-    q: 'Can I switch plans later?',
-    a: 'Yes. Upgrading adds the new period on top of any time you have left, so you never lose days you already paid for.',
+    q: 'Can I switch plans later? What happens to unused time?',
+    a: 'Yes. Upgrades are fair: if you move to a higher plan (or switch monthly → annual) while you still have paid time left, the unused days on your current plan become credit toward the new plan, so you only pay the difference today. If your credit is larger than the new plan price, you pay ₦0 today and the full credit converts into extra days on the new plan. Extending your current plan adds another full period on top of your renewal date. Downgrades and annual → monthly switches can be made when your current plan ends, so prepaid time is never lost. If you are on the free trial, paying starts your paid plan after the trial ends.',
   },
   {
     q: 'What are the online payment fees?',
