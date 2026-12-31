@@ -130,7 +130,18 @@ export class HelpPage {
         'Open Dashboard → Upgrade (or Account → Upgrade).',
         'Compare Free, Starter, Pro and Business, then pick your plan.',
         'Pay securely with Paystack. If card payment is not available yet, message support on WhatsApp to upgrade manually.',
-        'Starter adds your custom logo & stamp, SMS sharing and reminders; Pro adds unlimited invoices, no footer and priority support; Business adds CSV export and 300 reminder SMS a month.',
+        'Starter adds your custom logo & stamp, SMS sharing and reminders; Pro adds unlimited invoices, 8 designs, no footer and priority support; Business adds Team & locations (5 staff logins across 3 branches), all 10 designs, CSV export and 300 reminder SMS a month.',
+      ],
+    },
+    {
+      icon: '👥',
+      title: 'How to add staff & multiple office locations (Business + trial)',
+      steps: [
+        'Open Account → Team & locations (included on Business and unlocked during your 14-day Pro trial).',
+        'Add each office or branch — name, address and phone (up to 3 locations). Branch details are printed on receipts issued from there.',
+        'Tap “Add staff”, enter the receptionist’s name, email, optional phone, choose their location(s) and keep or generate a temporary password.',
+        'Copy the login details or share them on WhatsApp. The staff member signs in with their email + temporary password and is asked to set their own password on first login.',
+        'Staff issue receipts/invoices and record payments at their assigned location from /staff. Every receipt stays in your account showing who issued it and where; only you can edit, delete, void, export or change business settings.',
       ],
     },
   ];

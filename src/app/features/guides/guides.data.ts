@@ -503,7 +503,7 @@ export const GUIDES: Guide[] = [
         heading: 'How Receipts.online fits',
         paragraphs: [
           'Receipts.online is a lightweight invoicing and receipt app designed for Nigerian shops, traders, freelancers and service providers. It focuses on the documents your customers already recognise — classic booklet, modern corporate and thermal POS receipts, plus premium designs such as Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice, Studio Serif, Heritage Booklet and Noir Prestige — and on sharing them the way customers actually receive them: on WhatsApp.',
-          'Key features include automatic VAT and amount in words, partial payments, automatic conversion from invoice to receipt when fully paid, custom logo and stamp on Starter and above, automated payment reminders, and online payments on invoice links through Paystack. Every new account gets full Pro access free for 14 days from sign-up, and the Free plan allows up to 10 invoices or receipts each month.',
+          'Key features include automatic VAT and amount in words, partial payments, automatic conversion from invoice to receipt when fully paid, custom logo and stamp on Starter and above, Team & locations on Business and during the 14-day Pro trial (up to 5 receptionist logins across 3 branches), automated payment reminders, and online payments on invoice links through Paystack. Every new account gets full Pro access free for 14 days from sign-up, and the Free plan allows up to 10 invoices or receipts each month.',
         ],
       },
       {
@@ -514,6 +514,7 @@ export const GUIDES: Guide[] = [
           'Can my customer pay from the link? (Look for card, bank transfer, USSD and QR support that settles to your bank account.)',
           'Will my receipts look like my business? (Check logo, stamp/signature, colours, watermark and bank details.)',
           'Is my data safe if I stop paying? (Your invoices and links should remain accessible.)',
+          'Do I have staff at different branches? (Look for staff logins with per-branch receipt attribution — on Receipts.online this is included on Business and during the 14-day Pro trial.)',
         ],
       },
       {
@@ -527,6 +528,7 @@ export const GUIDES: Guide[] = [
       { q: 'Is there a free invoice and receipt app in Nigeria?', a: 'Yes. Receipts.online has a free plan that lets you create up to 10 invoices or receipts each month with all 3 base receipt designs and sharing by WhatsApp, email or link.' },
       { q: 'Do I need accounting software to invoice customers?', a: 'No. If you mainly issue invoices and receipts and collect payments, a lightweight invoicing app is enough. You can add accounting software later as your business grows.' },
       { q: 'Can I accept online payments without a website?', a: 'Yes. Share a payment-enabled invoice link on WhatsApp. Customers pay by card, bank transfer, USSD or QR through Paystack and the money settles to your bank account.' },
+      { q: 'Can my staff issue receipts from different branches?', a: 'Yes — on Receipts.online’s Business plan and during the 14-day Pro trial. Add up to 3 locations and 5 receptionist logins in Account → Team & locations. Each staff member signs in with their own email and temporary password, sets their own password on first login, and can issue receipts/record payments at their assigned branch; every receipt stays in your account showing who issued it and from which branch.' },
     ],
     related: ['how-to-create-an-invoice-in-nigeria', 'free-receipt-templates-for-nigerian-shops', 'how-to-get-paid-online-without-a-website-in-nigeria'],
   },

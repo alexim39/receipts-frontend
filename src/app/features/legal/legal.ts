@@ -24,6 +24,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
           <h2 class="h3">2. What we collect</h2>
           <ul class="stack-sm">
             <li><strong>Business owner account:</strong> full name, phone number, optional email, and password (stored only as a secure hash).</li>
+            <li><strong>Staff accounts (Business plan or trial):</strong> when a business owner adds receptionist logins, we store each staff member’s full name, email address, optional phone number, assigned locations, password (secure hash only), status and last login time. Receipts record who issued them and from which branch for the business owner’s records, but staff names are never shown to customers.</li>
             <li><strong>Business profile:</strong> business name, address, phone numbers, email, RC number, bank account details, logo/stamp images, saved items and saved customers.</li>
             <li><strong>Invoice data:</strong> customer name, phone, email, address (when entered by the business), items, amounts, payments and notes.</li>
             <li><strong>Technical data:</strong> minimal request logs (IP address, device/browser) needed to keep the service secure.</li>
@@ -81,12 +82,15 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
             Receipts.online lets you create digital invoices and receipts, mirror your paper receipt design, and share
             them through links, WhatsApp, SMS or email. The Free plan allows up to 10 finalized invoices or receipts per
             calendar month (Africa/Lagos). Starter and above add your custom logo, stamp or signature image, SMS sharing
-            and automated payment reminders; Pro and Business remove the monthly invoice limit.
+            and automated payment reminders; Pro and Business remove the monthly invoice limit. Business (and the 14-day
+            Pro trial) also includes Team &amp; locations — up to 3 office branches and 5 receptionist logins that issue
+            receipts on the business’s behalf.
           </p>
 
           <h2 class="h3">2. Your responsibilities</h2>
           <ul class="stack-sm">
             <li>Use accurate business and pricing information and keep your login details private.</li>
+            <li>If you create staff logins, you are responsible for who you give access to and for disabling or removing staff who should no longer have access. Staff sign in with their own email and password and can issue receipts/record payments only at their assigned locations.</li>
             <li>Only add customer information you are allowed to share, and revoke links if you shared one by mistake.</li>
             <li>Do not use the service for unlawful, misleading or abusive content.</li>
           </ul>
@@ -96,7 +100,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
             Paid plans (Starter, Pro and Business) are billed in Naira per month or per year with no hidden charges.
             Unless cancelled, a paid plan renews manually or automatically depending on the payment method used. If a
             paid period ends without renewal, the account returns to the Free plan — all invoices, receipts and links stay
-            available and nothing is deleted.
+            available and nothing is deleted. Team &amp; locations is included on Business and during the 14-day Pro trial;
+            if your plan no longer includes it, staff logins are suspended until Business is active again, while your
+            locations, staff records and receipts stay safe.
           </p>
 
           <h2 class="h3">4. Availability &amp; data</h2>

@@ -88,7 +88,7 @@ export const FALLBACK_TIERS: PricingTier[] = [
   {
     id: 'business',
     name: 'Business',
-    tagline: 'For high-volume businesses with regular customers.',
+    tagline: 'For teams & multi-location businesses.',
     priceNgn: 7500,
     priceMinor: 750000,
     annualPriceNgn: 75000,
@@ -99,7 +99,7 @@ export const FALLBACK_TIERS: PricingTier[] = [
     limit: null,
     features: [
       'All Pro features',
-      'Staff logins & multiple locations (up to 5 staff, 3 locations)',
+      'Team & locations: staff logins & multiple branches (up to 5 staff, 3 locations)',
       'All 10 receipt designs incl. exclusive Heritage Booklet & Noir Prestige',
       'CSV export of invoices & payments',
       'Higher reminder SMS allowance (300 a month)',
@@ -115,7 +115,11 @@ export function landingFaqs(trialDays: number = FALLBACK_TRIAL_DAYS, freeLimit: 
   return [
     {
       q: 'How does the free trial work?',
-      a: `Every new account gets full Pro access free for ${trialDays} days — it starts the moment you create your account. No card is needed. When it ends you move to the Free plan automatically and everything stays available.`,
+      a: `Every new account gets full Pro access free for ${trialDays} days — it starts the moment you create your account. No card is needed. That includes every Pro feature plus Team & locations (up to 5 receptionist logins across 3 branches). When it ends you move to the Free plan automatically and everything stays available.`,
+    },
+    {
+      q: 'Can I add staff logins and multiple office locations?',
+      a: 'Yes — on the Business plan and during the 14-day Pro trial. Add up to 3 office locations and 5 receptionist logins from Account → Team & locations. Each staff member signs in with their own email and temporary password, chooses their own password on first login, and can issue receipts, invoices and record payments at their assigned location. Every receipt stays in your account with who issued it and from which branch.',
     },
     {
       q: 'Do my customers need an account or an app?',
@@ -154,6 +158,10 @@ export const PRICING_FAQS: { q: string; a: string }[] = [
     a: 'Free and Starter include 3 base designs: Classic receipt booklet, Modern corporate and Shop slip (thermal). Pro (and the 14-day Pro trial) adds 5 premium designs: Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif — 8 in total. Business adds the exclusive Heritage Booklet and Noir Prestige for 10 designs in total. You can preview any premium design before upgrading.',
   },
   {
+    q: 'Can I add staff logins and multiple office locations?',
+    a: 'Yes — on the Business plan and during the 14-day Pro trial. Add up to 3 office locations and 5 receptionist logins from Account → Team & locations. Each staff member signs in with their own email and temporary password, chooses their own password on first login, and can issue receipts/invoices and record payments at their assigned location. Every receipt stays in your account with who issued it and from which branch; only the owner can edit, delete, void, export or change business settings.',
+  },
+  {
     q: 'What payment methods can I use?',
     a: 'Plans are billed in Naira (₦) through Paystack — card, bank transfer, USSD or QR. If card payment is unavailable, our support team on WhatsApp can activate your plan manually.',
   },
@@ -189,7 +197,7 @@ export const PRICING_COMPARISON: { feature: string; values: [string, string, str
   { feature: 'Remove “Powered by Receipts.online” footer', values: ['—', '—', '✓', '✓'] },
   { feature: 'Online payments on invoice links', values: ['1.25% fee', '1% fee', '0.75% fee', '0.55% fee'] },
   { feature: 'CSV export of invoices & payments', values: ['—', '—', '—', '✓'] },
-  { feature: 'Staff logins & multiple locations (5 staff, 3 locations)', values: ['—', '—', '—', '✓'] },
+  { feature: 'Team & locations: staff logins & multiple branches (5 staff, 3 locations)', values: ['—', '—', '—', '✓'] },
   { feature: 'Priority WhatsApp support', values: ['—', '—', '✓', '✓'] },
 ];
 
@@ -352,6 +360,7 @@ export function softwareApplicationNode(tiers: PricingTier[] = FALLBACK_TIERS): 
       'Share by WhatsApp, email or link (SMS on paid plans)',
       'Automatic VAT (7.5%) and amount in words in 6 currencies',
       'Custom logo, stamp or signature image (Starter and above)',
+      'Team & locations: receptionist logins and multiple office branches (Business plan and 14-day Pro trial)',
       'Online payments on invoice links via Paystack',
       'Automatic payment reminders by email and SMS',
       'Partial payments, reversals and automatic receipt conversion',

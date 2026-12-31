@@ -80,7 +80,7 @@ const FALLBACK_TIERS: PricingTier[] = [
   {
     id: 'business',
     name: 'Business',
-    tagline: 'For high-volume businesses',
+    tagline: 'For teams & multi-location businesses',
     priceNgn: 7500,
     priceMinor: 750000,
     annualPriceNgn: 75000,
@@ -91,7 +91,7 @@ const FALLBACK_TIERS: PricingTier[] = [
     limit: null,
     features: [
       'All Pro features',
-      'Staff logins & multiple locations (up to 5 staff, 3 locations)',
+      'Team & locations: staff logins & multiple branches (up to 5 staff, 3 locations)',
       'All 10 receipt designs incl. exclusive Heritage Booklet & Noir Prestige',
       'CSV export of invoices & payments',
       'Higher reminder SMS allowance (300 a month)',
@@ -115,8 +115,9 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
       <a class="muted back" routerLink="/dashboard">← Dashboard</a>
       <h1 class="h2">Plans &amp; pricing</h1>
       <p class="muted">
-        Every new account starts with a free 14-day Pro trial — full access from day one. Upgrade, extend or switch plans anytime
-        with fair unused-time credit and simple Naira pricing.
+        Every new account starts with a free 14-day Pro trial — full Pro access including Team &amp; locations (up to 5 staff
+        logins across 3 branches) from day one. Upgrade, extend or switch plans anytime with fair unused-time credit and
+        simple Naira pricing.
       </p>
 
       @if (verifying()) {
@@ -141,8 +142,10 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
 
       @if (isTrial()) {
         <div class="banner banner-info mt-12" role="status">
-          🎉 You're on a <strong>Pro trial</strong> — {{ trialDaysText(trialDaysLeft()) }}. Paying now keeps your remaining trial
-          days free: your paid plan starts when the trial ends.
+          🎉 You're on a <strong>Pro trial</strong> — {{ trialDaysText(trialDaysLeft()) }}. Your trial includes all Pro
+          features plus <strong>Team &amp; locations</strong> (up to 5 staff logins across 3 branches). Paying now keeps
+          your remaining trial days free: your paid plan starts when the trial ends. Keep Team &amp; locations after the
+          trial on Business.
         </div>
       } @else if (paidActive()) {
         <div class="card mt-12 pro-active">
@@ -151,6 +154,9 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
           <p class="muted">
             @if (currentPlan() === 'starter') {
               Up to 50 invoices &amp; receipts a month, your custom logo &amp; stamp, SMS sharing and automated reminders are active.
+            } @else if (currentPlan() === 'business') {
+              Unlimited invoices &amp; receipts, all 10 designs, CSV export, and Team &amp; locations (staff logins &amp;
+              multiple branches) are active.
             } @else {
               Unlimited invoices &amp; receipts and your plan features are active.
             }

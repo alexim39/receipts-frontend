@@ -169,7 +169,7 @@
               <span class="muted small">· renews {{ planRenewsLabel() }}</span>
             }
           </div>
-          <span class="muted small">{{ isPro() ? 'Custom branding, reminders & no footer ✓' : 'SMS sharing & reminders enabled ✓' }}</span>
+          <span class="muted small">{{ isPro() ? (auth.canManageTeam() ? 'Custom branding, reminders, no footer & team ✓' : 'Custom branding, reminders & no footer ✓') : 'SMS sharing & reminders enabled ✓' }}</span>
         </div>
       }
     </div>

@@ -88,6 +88,7 @@ export class LandingPage {
   readonly features = [
     { icon: '📖', title: '10 professional designs', text: 'Classic booklet, modern corporate and thermal shop slip on every plan — plus premium Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice, Studio Serif, Heritage Booklet and Noir Prestige designs, with your logo, colours, watermark and signature.' },
     { icon: '💬', title: 'WhatsApp-first sharing', text: 'A ready-to-send message with a link that shows a rich preview: business name, invoice number and amount.' },
+    { icon: '👥', title: 'Team & multiple locations', text: 'On Business (and during the 14-day Pro trial), add up to 5 receptionist logins across 3 branches. Staff sign in with their own email and password, issue receipts at their location, and every receipt shows who issued it and where.' },
     { icon: '🧮', title: 'No more maths mistakes', text: 'Line totals, discounts, 7.5% VAT and “Amount in Words” are calculated automatically.' },
     { icon: '💳', title: 'Get paid faster', text: 'Customers pay the balance right on the invoice link — card, bank transfer, USSD or QR — and the receipt marks itself PAID automatically. Or they copy your account number in one tap.' },
     { icon: '⏰', title: 'Automatic reminders', text: 'Paid plans email or text customers before an invoice is due and when it is overdue — and stop the moment it is paid.' },

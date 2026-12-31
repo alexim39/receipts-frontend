@@ -25,7 +25,8 @@ import { formatNairaFallback } from '../landing/landing.helpers';
         <h1 class="h1">Pricing built for Nigerian businesses</h1>
         <p class="muted lead">
           Start free with up to {{ freeLimit() }} invoices or receipts each month. Every new account gets full Pro
-          access free for {{ trialDays() }} days from sign-up — no card needed. Pay only when you need more.
+          access free for {{ trialDays() }} days from sign-up — including Team &amp; locations (staff logins across up to
+          3 branches) — no card needed. Pay only when you need more.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start {{ trialDays() }}-day free trial</a>
@@ -59,7 +60,7 @@ import { formatNairaFallback } from '../landing/landing.helpers';
             </ul>
             @if (tier.id === 'pro') {
               <a class="btn btn-primary btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start {{ trialDays() }}-day free trial</a>
-              <p class="hint text-center">No card needed · full Pro access for {{ trialDays() }} days</p>
+              <p class="hint text-center">No card needed · full Pro access + Team &amp; locations for {{ trialDays() }} days</p>
             } @else if (tier.id === 'free') {
               <a class="btn btn-outline btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start Free</a>
             } @else {

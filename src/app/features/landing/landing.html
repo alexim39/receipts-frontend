@@ -168,7 +168,7 @@
         </ul>
         @if (tier.id === 'pro') {
           <a class="btn btn-primary btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start {{ trialDays() }}-day free trial</a>
-          <p class="hint text-center">No card needed · full Pro access for {{ trialDays() }} days</p>
+          <p class="hint text-center">No card needed · full Pro access + Team &amp; locations for {{ trialDays() }} days</p>
         } @else if (tier.id === 'free') {
           <a class="btn btn-outline btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start Free</a>
         } @else {

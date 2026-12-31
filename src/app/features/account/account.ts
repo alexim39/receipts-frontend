@@ -486,7 +486,7 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
             <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="award" /></span><span>Plan</span></h2>
             @if (auth.isTrial()) {
               <p class="muted" style="margin: 4px 0 0">
-                <span class="badge badge-pro">PRO TRIAL</span> <strong>{{ trialDaysLabel() }}</strong> — full Pro access.
+                <span class="badge badge-pro">PRO TRIAL</span> <strong>{{ trialDaysLabel() }}</strong> — full Pro access + Team &amp; locations.
                 @if (trialEndsLabel()) {
                   <br />Trial ends {{ trialEndsLabel() }}
                   <br /><span class="hint">Starts automatically when you sign up and counts down daily — “Keep Pro” upgrades you to a paid plan.</span>
@@ -497,6 +497,8 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
                 <span class="badge badge-pro">{{ auth.planName() }}</span>
                 @if (auth.effectivePlan() === 'starter') {
                   Up to 50 invoices a month, SMS sharing, automatic reminders &amp; custom logo/stamp.
+                } @else if (auth.effectivePlan() === 'business') {
+                  Unlimited invoices &amp; receipts, all 10 designs, CSV export, custom branding, reminders &amp; Team &amp; locations.
                 } @else {
                   Unlimited invoices &amp; receipts, custom branding &amp; reminders.
                 }

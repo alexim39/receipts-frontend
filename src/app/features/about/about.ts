@@ -43,7 +43,7 @@ import { ShareBarComponent } from '../../shared/share-bar/share-bar';
           <li><strong>Shops &amp; traders</strong> — building materials, provisions, fashion, electronics, food and general retail.</li>
           <li><strong>Service providers</strong> — salons, beauty, repairs, technical services, home and trade services.</li>
           <li><strong>Freelancers &amp; consultants</strong> — consultants, agencies, tutors and independent professionals.</li>
-          <li><strong>Growing businesses</strong> — teams that need unlimited invoices, SMS sharing, reminders and online payments.</li>
+          <li><strong>Growing businesses</strong> — teams and multi-branch businesses that need unlimited invoices, staff logins, SMS sharing, reminders and online payments.</li>
         </ul>
       </section>
 
@@ -65,6 +65,10 @@ import { ShareBarComponent } from '../../shared/share-bar/share-bar';
           <article class="about-feature">
             <h3 class="h3">Get paid online</h3>
             <p class="muted">Connect your bank account once and let customers pay by card, transfer, USSD or QR via Paystack.</p>
+          </article>
+          <article class="about-feature">
+            <h3 class="h3">Team &amp; multiple locations</h3>
+            <p class="muted">On Business (and during the 14-day Pro trial), add up to 3 office branches and 5 receptionist logins. Staff sign in with their own email and password and issue receipts at their assigned branch — every receipt stays in your account showing who issued it and where.</p>
           </article>
         </div>
       </section>
