@@ -546,7 +546,7 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
           </div>
           <div class="row wrap">
             @if (pwa.showInstallCta()) {
-              <button type="button" class="btn btn-primary btn-sm" (click)="pwa.promptInstall()">
+              <button type="button" class="btn btn-primary btn-sm" (click)="pwa.promptInstall('account')">
                 <app-ui-icon class="btn-icon" name="download" />
                 <span>Download app</span>
               </button>

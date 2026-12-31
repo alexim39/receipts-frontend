@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { PwaInstallService } from '../../core/pwa-install.service';
+import { PwaInstallService, PwaInstallSource } from '../../core/pwa-install.service';
 import { UiIconComponent } from '../ui-icon/ui-icon';
 
 /**
@@ -25,7 +25,7 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
         [class.btn-lg]="large()"
         [class.btn-primary]="primary()"
         [class.btn-outline]="!primary()"
-        (click)="pwa.promptInstall()"
+        (click)="pwa.promptInstall(source())"
         [attr.aria-label]="ariaLabel() || label()"
       >
         <app-ui-icon class="install-ico" name="download" />
@@ -79,5 +79,6 @@ export class InstallAppButtonComponent {
   readonly large = input(false);
   readonly ghost = input(false);
   readonly compact = input(false);
+  readonly source = input<PwaInstallSource>('unknown');
   readonly ariaLabel = input('');
 }

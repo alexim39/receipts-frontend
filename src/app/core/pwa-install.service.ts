@@ -1,8 +1,11 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { API_BASE } from './config';
 import { ToastService } from './toast.service';
 
 export type PwaPlatform = 'android' | 'ios' | 'desktop-chromium' | 'macos-safari' | 'desktop-other';
+export type PwaInstallSource = 'topbar' | 'hero' | 'banner' | 'band' | 'account' | 'guide' | 'app_launch' | 'unknown';
+type PwaAnalyticsEvent = 'download_click' | 'guide_open' | 'prompt_accepted' | 'prompt_dismissed' | 'installed' | 'standalone_launch';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -11,6 +14,10 @@ interface BeforeInstallPromptEvent extends Event {
 
 const BANNER_DISMISS_KEY = 'ro_pwa_banner_dismissed_at';
 const BANNER_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+const DEVICE_ID_KEY = 'ro_device_id';
+const LAUNCH_SESSION_KEY = 'ro_app_launch_tracked';
+const TOKEN_KEY = 'ro_tokens';
+const DEVICE_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
 function detectPlatform(): PwaPlatform {
   if (typeof navigator === 'undefined') return 'desktop-other';
@@ -49,6 +56,7 @@ export class PwaInstallService {
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private deferredPrompt: BeforeInstallPromptEvent | null = null;
+  private lastClickSource: PwaInstallSource = 'unknown';
 
   readonly isBrowser = signal(this.browser);
   readonly platform = signal<PwaPlatform>('desktop-other');
@@ -113,10 +121,69 @@ export class PwaInstallService {
       this.canPrompt.set(false);
       this.installedByEvent.set(true);
       this.guideOpen.set(false);
+      this.track('installed', this.lastClickSource);
       this.toast.success('Receipts.online is installed ✓ Open it from your home screen or app list.');
     });
 
     this.watchDisplayMode();
+  }
+
+  /** Random anonymous device id (localStorage) used to count unique devices for install stats. */
+  private deviceId(): string {
+    try {
+      const existing = localStorage.getItem(DEVICE_ID_KEY);
+      if (existing && DEVICE_ID_RE.test(existing)) return existing;
+      const created =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+      localStorage.setItem(DEVICE_ID_KEY, created);
+      return created;
+    } catch {
+      return '';
+    }
+  }
+
+  /** Best-effort analytics ping to the admin app-install metrics endpoint (never throws). */
+  private track(event: PwaAnalyticsEvent, source: PwaInstallSource = 'unknown'): void {
+    if (!this.browser || typeof fetch !== 'function') return;
+    try {
+      const deviceId = this.deviceId();
+      if (!deviceId) return;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      try {
+        const raw = localStorage.getItem(TOKEN_KEY);
+        const token = raw ? JSON.parse(raw)?.accessToken : '';
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+      } catch {
+        /* ignore malformed stored session */
+      }
+      void fetch(`${API_BASE}/public/app-events`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          event,
+          deviceId,
+          platform: this.platform(),
+          source,
+          path: typeof location !== 'undefined' ? location.pathname : '',
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch {
+      /* analytics must never affect the app */
+    }
+  }
+
+  /** Record an installed-app launch once per browser session (standalone mode). */
+  private trackStandaloneLaunch(): void {
+    try {
+      if (sessionStorage.getItem(LAUNCH_SESSION_KEY)) return;
+      sessionStorage.setItem(LAUNCH_SESSION_KEY, '1');
+    } catch {
+      /* private mode: still send (server dedupes per device × day) */
+    }
+    this.track('standalone_launch', 'app_launch');
   }
 
   private watchDisplayMode(): void {
@@ -127,6 +194,7 @@ export class PwaInstallService {
       const standalone = media.matches || minimal.matches || iosStandalone;
       this.isStandalone.set(standalone);
       document.documentElement.classList.toggle('pwa-standalone', standalone);
+      if (standalone) this.trackStandaloneLaunch();
     };
     apply();
     try {
@@ -140,12 +208,15 @@ export class PwaInstallService {
   /**
    * Called by every Download/Install button.
    * Uses the captured native install prompt when available; otherwise opens the guided sheet.
+   * Tracks download clicks, guide opens, native prompt outcomes and install events for admin stats.
    */
-  async promptInstall(): Promise<void> {
+  async promptInstall(source: PwaInstallSource = 'unknown'): Promise<void> {
     if (!this.browser || this.isInstalled()) return;
+    this.lastClickSource = source;
+    this.track('download_click', source);
     const ev = this.deferredPrompt;
     if (!ev) {
-      this.openGuide();
+      this.openGuide(source);
       return;
     }
     this.deferredPrompt = null;
@@ -158,19 +229,22 @@ export class PwaInstallService {
         // Hide install CTAs immediately; the appinstalled event also fires and shows the toast.
         this.installedByEvent.set(true);
         this.guideOpen.set(false);
+        this.track('prompt_accepted', source);
       } else {
         // Dismissed the native dialog: keep the button available; next click opens the guide.
         this.deferredPrompt = null;
         this.canPrompt.set(false);
+        this.track('prompt_dismissed', source);
       }
     } catch {
-      this.openGuide();
+      this.openGuide(source);
     }
   }
 
-  openGuide(): void {
+  openGuide(source: PwaInstallSource = 'unknown'): void {
     if (this.isInstalled()) return;
     this.guideOpen.set(true);
+    this.track('guide_open', source);
   }
 
   closeGuide(): void {

@@ -18,7 +18,7 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
             <strong class="ib-title-short">Get the app</strong>
             <span class="ib-sub">Full-screen, faster &amp; works offline — free.</span>
           </div>
-          <button type="button" class="btn btn-primary btn-sm ib-cta" (click)="pwa.promptInstall()" aria-label="Download the Receipts.online app">
+          <button type="button" class="btn btn-primary btn-sm ib-cta" (click)="pwa.promptInstall('banner')" aria-label="Download the Receipts.online app">
             <app-ui-icon name="download" />
             <span>Download</span>
           </button>

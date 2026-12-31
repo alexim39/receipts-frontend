@@ -9,7 +9,7 @@
       </p>
       <div class="hero-ctas">
         <a class="btn btn-primary btn-lg" routerLink="/auth" [queryParams]="{ mode: 'register' }">Get Started Free</a>
-        <app-install-button class="hero-install" label="Download app" short-label="Download app" [large]="true" />
+        <app-install-button class="hero-install" label="Download app" short-label="Download app" [large]="true" source="hero" />
         <a class="btn btn-outline btn-lg" href="#how-it-works">See how it works</a>
       </div>
       <ul class="trust-list">
@@ -131,7 +131,7 @@
       @if (pwa.isInstalled()) {
         <span class="badge badge-paid install-done">Installed ✓ You’re using the app</span>
       } @else {
-        <app-install-button label="Download app" short-label="Download app" [primary]="true" [large]="true" />
+        <app-install-button label="Download app" short-label="Download app" [primary]="true" [large]="true" source="band" />
         <span class="hint">Free · Android, iPhone/iPad, Windows, macOS &amp; Linux</span>
       }
     </div>

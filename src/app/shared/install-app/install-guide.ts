@@ -33,7 +33,7 @@ import { UiIconComponent } from '../ui-icon/ui-icon';
           </header>
 
           @if (pwa.canPrompt()) {
-            <button type="button" class="btn btn-primary btn-block ig-install-now" (click)="pwa.promptInstall()">
+            <button type="button" class="btn btn-primary btn-block ig-install-now" (click)="pwa.promptInstall('guide')">
               <app-ui-icon name="download" /> Install app now
             </button>
             <p class="hint text-center" style="margin: 6px 0 0">One tap opens your browser’s secure install dialog.</p>

@@ -45,13 +45,13 @@
         } @else {
           <a class="btn btn-ghost btn-sm only-desktop" routerLink="/upgrade">Upgrade</a>
         }
-        <span class="install-topbar"><app-install-button [compact]="true" /></span>
+        <span class="install-topbar"><app-install-button [compact]="true" source="topbar" /></span>
         <button type="button" class="btn btn-outline btn-sm" (click)="auth.logout()">Log out</button>
       </div>
     } @else {
       <div class="top-actions">
         <a class="btn btn-ghost btn-sm" routerLink="/auth" [queryParams]="{ mode: 'login' }">Login</a>
-        <span class="install-topbar"><app-install-button [compact]="true" /></span>
+        <span class="install-topbar"><app-install-button [compact]="true" source="topbar" /></span>
         <a class="btn btn-primary btn-sm" routerLink="/auth" [queryParams]="{ mode: 'register' }">Get Started Free</a>
       </div>
     }
