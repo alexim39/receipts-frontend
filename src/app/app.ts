@@ -9,15 +9,30 @@ import { AuthService } from './core/auth.service';
 import { NetworkService } from './core/network.service';
 import { PlanService } from './core/plan.service';
 import { PrintService } from './core/print.service';
+import { PwaInstallService } from './core/pwa-install.service';
 import { SeoService } from './core/seo.service';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav';
 import { HelpWidgetComponent } from './shared/help-widget/help-widget';
 import { InvoiceRendererComponent } from './shared/invoice-renderer/invoice-renderer';
+import { InstallAppButtonComponent } from './shared/install-app/install-button';
+import { InstallBannerComponent } from './shared/install-app/install-banner';
+import { InstallGuideComponent } from './shared/install-app/install-guide';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, BottomNavComponent, HelpWidgetComponent, InvoiceRendererComponent, DatePipe],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    BottomNavComponent,
+    HelpWidgetComponent,
+    InvoiceRendererComponent,
+    InstallAppButtonComponent,
+    InstallBannerComponent,
+    InstallGuideComponent,
+    DatePipe,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +40,7 @@ import { InvoiceRendererComponent } from './shared/invoice-renderer/invoice-rend
 export class App {
   readonly auth = inject(AuthService);
   readonly network = inject(NetworkService);
+  readonly pwa = inject(PwaInstallService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private seo = inject(SeoService);

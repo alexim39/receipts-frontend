@@ -69,6 +69,18 @@
   background: rgba(242, 246, 243, 0.96);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Desktop Download app button in the header; smaller screens use the prominent install banner. */
+.install-topbar {
+  display: none;
+  align-items: center;
+}
+@media (min-width: 1024px) {
+  .install-topbar {
+    display: inline-flex;
+  }
 }
 
 .topbar-inner {

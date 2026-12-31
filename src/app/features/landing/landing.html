@@ -9,12 +9,13 @@
       </p>
       <div class="hero-ctas">
         <a class="btn btn-primary btn-lg" routerLink="/auth" [queryParams]="{ mode: 'register' }">Get Started Free</a>
+        <app-install-button class="hero-install" label="Download app" short-label="Download app" [large]="true" />
         <a class="btn btn-outline btn-lg" href="#how-it-works">See how it works</a>
       </div>
       <ul class="trust-list">
         <li><span aria-hidden="true">✅</span> {{ trialDays() }}-day free Pro trial — no card needed</li>
         <li><span aria-hidden="true">✅</span> Your customers don’t need an account</li>
-        <li><span aria-hidden="true">✅</span> Works on any phone — no app to download</li>
+        <li><span aria-hidden="true">✅</span> Install the free app on your phone &amp; desktop — or use it in your browser</li>
         <li><span aria-hidden="true">✅</span> Share via WhatsApp in one tap</li>
       </ul>
       @if (supportLink()) {
@@ -87,6 +88,53 @@
         </figcaption>
       </figure>
     }
+  </div>
+</section>
+
+<section class="section install-section" id="get-the-app">
+  <div class="card install-band">
+    <div class="install-band-head">
+      <img class="install-band-icon" src="icons/icon-192.png" alt="Receipts.online app icon" width="76" height="76" />
+      <div>
+        <span class="badge badge-paid">INSTALLABLE APP</span>
+        <h2 class="h2" style="margin: 6px 0 4px">Like a native app — on your phone and desktop</h2>
+        <p class="muted" style="margin: 0">
+          Install Receipts.online with one tap. It gets its own branded icon, opens full-screen without browser bars,
+          launches faster and keeps working offline. No app store needed.
+        </p>
+      </div>
+    </div>
+    <ul class="install-perks">
+      <li>
+        <span class="perk-ico" aria-hidden="true">📲</span>
+        <div>
+          <strong>Phones &amp; tablets</strong>
+          <span>Android installs in one tap; iPhone &amp; iPad use Safari → Add to Home Screen.</span>
+        </div>
+      </li>
+      <li>
+        <span class="perk-ico" aria-hidden="true">💻</span>
+        <div>
+          <strong>Windows, macOS &amp; Linux</strong>
+          <span>Install from Chrome or Edge — or Safari → Add to Dock on Mac. Own icon in your apps list.</span>
+        </div>
+      </li>
+      <li>
+        <span class="perk-ico" aria-hidden="true">⚡</span>
+        <div>
+          <strong>Native-like experience</strong>
+          <span>Full-screen, splash screen, home-screen shortcuts and offline access.</span>
+        </div>
+      </li>
+    </ul>
+    <div class="install-band-actions">
+      @if (pwa.isInstalled()) {
+        <span class="badge badge-paid install-done">Installed ✓ You’re using the app</span>
+      } @else {
+        <app-install-button label="Download app" short-label="Download app" [primary]="true" [large]="true" />
+        <span class="hint">Free · Android, iPhone/iPad, Windows, macOS &amp; Linux</span>
+      }
+    </div>
   </div>
 </section>
 

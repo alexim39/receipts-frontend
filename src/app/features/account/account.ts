@@ -10,6 +10,7 @@ import { ToastService } from '../../core/toast.service';
 import { extractApiError } from '../../core/http.utils';
 import { normalizePhone } from '../../core/phone.utils';
 import { supportWhatsAppLink } from '../../core/share.utils';
+import { PwaInstallService } from '../../core/pwa-install.service';
 import { SIGNATURE_STYLES } from '../../core/constants';
 import { resolveSignatureConfig } from '../../core/signature.utils';
 import { BankOption, Business, PaymentAccountSummary, PaymentAccountView, SignatureConfig, SignatureStyle } from '../../core/models';
@@ -523,6 +524,39 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
         </div>
       </section>
 
+      <!-- ============ Installable app ============ -->
+      <section class="card mb-16" id="app">
+        <div class="row-between wrap" style="gap: 12px">
+          <div style="display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1 1 260px">
+            <img src="icons/icon-192.png" alt="Receipts.online app icon" width="52" height="52" style="border-radius: 13px; flex: 0 0 auto; box-shadow: 0 5px 14px rgba(0, 60, 35, 0.22)" />
+            <div>
+              <h2 class="h3 sec-title" style="margin: 0"><span>Receipts.online app</span></h2>
+              @if (pwa.isInstalled()) {
+                <p class="muted" style="margin: 4px 0 0">
+                  <span class="badge badge-paid">Installed ✓</span>
+                  You’re using the installed app — full-screen with its own icon and offline access.
+                </p>
+              } @else {
+                <p class="muted" style="margin: 4px 0 0">
+                  Install Receipts.online on this device for a native-like experience: own icon on your home screen or
+                  desktop, full-screen without browser bars, faster launch and offline access.
+                </p>
+              }
+            </div>
+          </div>
+          <div class="row wrap">
+            @if (pwa.showInstallCta()) {
+              <button type="button" class="btn btn-primary btn-sm" (click)="pwa.promptInstall()">
+                <app-ui-icon class="btn-icon" name="download" />
+                <span>Download app</span>
+              </button>
+            } @else if (pwa.isInstalled()) {
+              <span class="badge badge-paid">Installed ✓</span>
+            }
+          </div>
+        </div>
+      </section>
+
       <!-- ============ Security ============ -->
       <section class="card stack mb-16">
         <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="lock" /></span><span>Change password</span></h2>
@@ -694,6 +728,7 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
 })
 export class AccountPage implements OnInit {
   readonly auth = inject(AuthService);
+  readonly pwa = inject(PwaInstallService);
   private businessService = inject(BusinessService);
   private drafts = inject(DraftService);
   private toast = inject(ToastService);

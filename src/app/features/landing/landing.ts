@@ -10,12 +10,14 @@ import { PlanPeriod, PricingTier } from '../../core/models';
 import { FALLBACK_TIERS, FALLBACK_FREE_LIMIT, FALLBACK_TRIAL_DAYS, homeSeo, landingFaqs } from '../../core/seo-content';
 import { SeoService, SITE_URL } from '../../core/seo.service';
 import { ShareBarComponent } from '../../shared/share-bar/share-bar';
+import { InstallAppButtonComponent } from '../../shared/install-app/install-button';
+import { PwaInstallService } from '../../core/pwa-install.service';
 import { GUIDE_META } from '../guides/guides.meta';
 
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, InvoiceRendererComponent, ShareBarComponent],
+  imports: [RouterLink, InvoiceRendererComponent, ShareBarComponent, InstallAppButtonComponent],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +26,7 @@ export class LandingPage {
   private auth = inject(AuthService);
   private plan = inject(PlanService);
   private seo = inject(SeoService);
+  readonly pwa = inject(PwaInstallService);
 
   constructor() {
     // Once live pricing loads in the browser, refresh the home page JSON-LD/meta with the

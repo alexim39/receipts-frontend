@@ -11,8 +11,14 @@
           "/favicon.svg",
           "/favicon-32x32.png",
           "/apple-touch-icon.png",
+          "/logo.webp",
+          "/logo.png",
+          "/icons/icon-192.png",
           "/index.csr.html",
+          "/install-prompt.js",
           "/manifest.webmanifest",
+          "/screenshots/mobile-dashboard.png",
+          "/screenshots/mobile-receipt.png",
           "/*.css",
           "/*.js"
         ]
@@ -23,7 +29,15 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/icons/**", "/logo.png", "/logo.webp", "/og/**", "/images/**"]
+        "files": [
+          "/icons/icon-512.png",
+          "/icons/icon-maskable-512.png",
+          "/icons/icon-1024.png",
+          "/splash/**",
+          "/screenshots/**",
+          "/og/**",
+          "/images/**"
+        ]
       }
     }
   ],

@@ -57,6 +57,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         color: #64748b;
         text-decoration: none;
         padding-top: 4px;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
       }
       .nav-icon {
         font-size: 20px;

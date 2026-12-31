@@ -47,7 +47,8 @@ export const appConfig: ApplicationConfig = {
     provideServiceWorker('ngsw-worker.js', {
       // Never register during server-side prerendering (no navigator/serviceWorker in Node).
       enabled: !isDevMode() && typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
-      registrationStrategy: 'registerWhenStable:30000',
+      // Register soon after startup so installability + offline shell are ready quickly.
+      registrationStrategy: 'registerWhenStable:3000',
     }),
   ],
 };
