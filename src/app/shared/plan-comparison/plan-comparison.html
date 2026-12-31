@@ -1,0 +1,86 @@
+<section class="pc-card" role="region" aria-label="Receipts.online tiers comparison">
+  <header class="pc-head">
+    <h3 class="pc-title">
+      <span class="pc-title-main">Receipts.online tiers — quick comparison</span>
+      <span class="pc-title-sub">(all tiers: invoices, public links, PDFs, online payments)</span>
+    </h3>
+  </header>
+
+  <div
+    class="pc-scroll"
+    tabindex="0"
+    role="region"
+    aria-label="Tier comparison table — scroll horizontally to see all plans"
+  >
+    <table class="pc-table">
+      <caption class="sr-only">
+        Comparison of Free, Starter, Pro and Business plans for Receipts.online
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="pc-feature-head"><span class="sr-only">Feature</span></th>
+          @for (c of columns(); track c.id) {
+            <th scope="col" class="pc-tier-head">
+              <span class="pc-tier-name">{{ c.name }}</span>
+              <span class="pc-tier-price">{{ priceText(c) }}</span>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.label) {
+          <tr [class.pc-row-featured]="row.featured">
+            <th scope="row">{{ row.label }}</th>
+            @for (cell of row.cells; track $index) {
+              <td>
+                @if (cell === '✓') {
+                  <span class="pc-yes" role="img" aria-label="Included">
+                    <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+                      <path
+                        d="M4.2 10.4 7.9 14.1 15.8 5.9"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </span>
+                } @else if (cell === '—') {
+                  <span class="pc-no" role="img" aria-label="Not included"><span aria-hidden="true">—</span></span>
+                } @else if (cell.startsWith('✓ ')) {
+                  <span class="pc-yes-text">
+                    <span class="pc-yes" role="img" aria-label="Included">
+                      <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+                        <path
+                          d="M4.2 10.4 7.9 14.1 15.8 5.9"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </span>
+                    <span class="pc-yes-label">{{ cell.slice(2) }}</span>
+                  </span>
+                } @else {
+                  <span class="pc-value">{{ cell }}</span>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="pc-notes">
+    <h4 class="pc-notes-title">Notes</h4>
+    <ul class="pc-notes-list">
+      @for (note of notes(); track note) {
+        <li>{{ note }}</li>
+      }
+    </ul>
+  </footer>
+</section>

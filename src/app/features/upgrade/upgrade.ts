@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { RouterLink, Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton';
+import { PlanComparisonComponent } from '../../shared/plan-comparison/plan-comparison';
 import { PlanService } from '../../core/plan.service';
 import { ToastService } from '../../core/toast.service';
 import { extractApiError } from '../../core/http.utils';
@@ -108,7 +109,7 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
 @Component({
   selector: 'app-upgrade',
   standalone: true,
-  imports: [RouterLink, SkeletonComponent],
+  imports: [RouterLink, SkeletonComponent, PlanComparisonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page">
@@ -322,6 +323,8 @@ const TIER_NAMES: Record<Plan, string> = { free: 'Free', starter: 'Starter', pro
           </article>
         }
       </div>
+
+      <app-plan-comparison [tiers]="tiers()" [trialDays]="trialDays()" />
 
       @if (!paymentsReady()) {
         <div class="banner banner-warn stack-sm mt-16">
@@ -662,6 +665,7 @@ export class UpgradePage implements OnInit {
   private route = inject(ActivatedRoute);
 
   readonly pricing = this.plan.pricing;
+  readonly trialDays = computed(() => this.plan.pricing()?.trial?.days ?? 14);
   readonly user = this.auth.user;
   readonly canCustomBrand = this.auth.canCustomBrand;
   readonly isTrial = this.auth.isTrial;

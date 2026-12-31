@@ -10,6 +10,7 @@ import { PlanPeriod, PricingTier } from '../../core/models';
 import { FALLBACK_TIERS, FALLBACK_FREE_LIMIT, FALLBACK_TRIAL_DAYS, homeSeo, landingFaqs } from '../../core/seo-content';
 import { SeoService, SITE_URL } from '../../core/seo.service';
 import { ShareBarComponent } from '../../shared/share-bar/share-bar';
+import { PlanComparisonComponent } from '../../shared/plan-comparison/plan-comparison';
 import { InstallAppButtonComponent } from '../../shared/install-app/install-button';
 import { PwaInstallService } from '../../core/pwa-install.service';
 import { GUIDE_META } from '../guides/guides.meta';
@@ -17,7 +18,7 @@ import { GUIDE_META } from '../guides/guides.meta';
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, InvoiceRendererComponent, ShareBarComponent, InstallAppButtonComponent],
+  imports: [RouterLink, InvoiceRendererComponent, ShareBarComponent, PlanComparisonComponent, InstallAppButtonComponent],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

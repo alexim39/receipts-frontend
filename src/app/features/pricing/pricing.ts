@@ -2,15 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 import { PlanService } from '../../core/plan.service';
 import { PlanPeriod, PricingTier } from '../../core/models';
-import { FALLBACK_FREE_LIMIT, FALLBACK_TIERS, FALLBACK_TRIAL_DAYS, PRICING_COMPARISON, PRICING_FAQS } from '../../core/seo-content';
+import { FALLBACK_FREE_LIMIT, FALLBACK_TIERS, FALLBACK_TRIAL_DAYS, PRICING_FAQS } from '../../core/seo-content';
 import { SITE_URL } from '../../core/seo.service';
 import { ShareBarComponent } from '../../shared/share-bar/share-bar';
+import { PlanComparisonComponent } from '../../shared/plan-comparison/plan-comparison';
 import { formatNairaFallback } from '../landing/landing.helpers';
 
 @Component({
   selector: 'app-pricing',
   standalone: true,
-  imports: [RouterLink, ShareBarComponent],
+  imports: [RouterLink, ShareBarComponent, PlanComparisonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page pricing-page">
@@ -70,43 +71,11 @@ import { formatNairaFallback } from '../landing/landing.helpers';
         }
       </div>
 
-      <section class="card compare-card" aria-labelledby="compare-title">
-        <h2 class="h2" id="compare-title">Compare all plans</h2>
-        <div class="compare-wrap">
-          <table class="compare-table">
-            <thead>
-              <tr>
-                <th scope="col">Feature</th>
-                <th scope="col">Free</th>
-                <th scope="col">Starter</th>
-                <th scope="col">Pro</th>
-                <th scope="col">Business</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of comparison; track row.feature) {
-                <tr>
-                  <th scope="row">{{ row.feature }}</th>
-                  @for (value of row.values; track $index) {
-                    <td [class.yes]="value === '✓'">{{ value }}</td>
-                  }
-                </tr>
-              }
-              <tr>
-                <th scope="row">{{ trialDays() }}-day Pro trial at sign-up</th>
-                <td class="yes">✓</td>
-                <td class="yes">✓</td>
-                <td class="yes">✓</td>
-                <td class="yes">✓</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="hint">
-          All prices are in Nigerian Naira (₦). Paid plans are billed through Paystack — card, bank transfer, USSD or QR.
-          Annual billing gives you 2 months free.
-        </p>
-      </section>
+      <app-plan-comparison [tiers]="tiers()" [trialDays]="trialDays()" />
+      <p class="hint" style="margin: 10px auto 0; max-width: 1080px">
+        All prices are in Nigerian Naira (₦). Paid plans are billed through Paystack — card, bank transfer, USSD or QR.
+        Annual billing gives you 2 months free.
+      </p>
 
       <section class="faq-section" aria-labelledby="pricing-faq-title">
         <h2 class="h2 text-center" id="pricing-faq-title">Pricing questions</h2>
@@ -360,7 +329,6 @@ export class PricingPage {
   readonly trialDays = computed(() => this.plan.pricing()?.trial?.days ?? FALLBACK_TRIAL_DAYS);
   readonly freeLimit = computed(() => this.plan.pricing()?.free.limit ?? FALLBACK_FREE_LIMIT);
   readonly tiers = computed<PricingTier[]>(() => this.plan.pricing()?.tiers ?? FALLBACK_TIERS);
-  readonly comparison = PRICING_COMPARISON;
   readonly faqs = PRICING_FAQS;
   readonly shareUrl = `${SITE_URL}/pricing`;
   readonly shareText =

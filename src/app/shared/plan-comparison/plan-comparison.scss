@@ -1,0 +1,257 @@
+:host {
+  display: block;
+  max-width: 1080px;
+  margin: 22px auto 0;
+}
+
+.pc-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.pc-head {
+  padding: 18px 20px 15px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--card-2), var(--card));
+  border-bottom: 1px solid var(--border);
+}
+
+.pc-title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--ink-strong);
+}
+
+.pc-title-main {
+  font-weight: 800;
+  letter-spacing: -0.1px;
+}
+
+.pc-title-sub {
+  font-weight: 500;
+  font-style: italic;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.pc-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.pc-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+
+.pc-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.pc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pc-scroll:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.pc-table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-table thead th {
+  padding: 13px 14px;
+  text-align: left;
+  vertical-align: bottom;
+  background: var(--card-2);
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.pc-feature-head {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  width: 24%;
+  min-width: 200px;
+}
+
+.pc-tier-head {
+  font-size: 12.5px;
+}
+
+.pc-tier-name {
+  font-weight: 800;
+  color: var(--ink-strong);
+}
+
+.pc-tier-price {
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 3px;
+}
+
+.pc-table tbody th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: 24%;
+  min-width: 200px;
+  padding: 11px 16px 11px 20px;
+  text-align: left;
+  vertical-align: middle;
+  background: var(--card);
+  color: var(--ink-strong);
+  font-weight: 700;
+  border-bottom: 1px solid var(--border);
+}
+
+.pc-table tbody td {
+  padding: 11px 14px;
+  vertical-align: middle;
+  background: var(--card);
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
+}
+
+.pc-table tbody tr:last-child th[scope='row'],
+.pc-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pc-row-featured th[scope='row'] {
+  color: var(--brand-ink);
+  font-weight: 800;
+}
+
+.pc-value {
+  color: var(--ink);
+}
+
+.pc-yes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  color: var(--brand-ink);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  flex: 0 0 auto;
+}
+
+.pc-no {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.pc-yes-text {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pc-yes-label {
+  font-weight: 700;
+  color: var(--brand-ink);
+}
+
+.pc-notes {
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}
+
+.pc-notes-title {
+  margin: 0 0 7px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pc-notes-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.pc-notes-list li::marker {
+  color: var(--brand);
+}
+
+@media (min-width: 820px) {
+  .pc-notes-list {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 26px;
+    row-gap: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  :host {
+    margin-top: 16px;
+  }
+  .pc-head {
+    padding: 14px 14px 12px;
+  }
+  .pc-title {
+    font-size: 13.5px;
+  }
+  .pc-title-sub {
+    font-size: 11.5px;
+  }
+  .pc-table {
+    min-width: 760px;
+  }
+  .pc-feature-head,
+  .pc-table tbody th[scope='row'] {
+    min-width: 168px;
+    width: 168px;
+  }
+  .pc-table tbody th[scope='row'] {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .pc-table tbody td {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .pc-table thead th {
+    padding: 11px 12px;
+    font-size: 12px;
+  }
+  .pc-notes {
+    padding: 12px 14px 14px;
+  }
+}
