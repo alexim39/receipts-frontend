@@ -210,11 +210,11 @@
               <div>
                 <div class="row-between wrap">
                   <h2 class="h3" style="margin: 0">Your logo</h2>
-                  @if (!isPro()) {
-                    <span class="badge badge-pro">PRO</span>
+                  @if (!canCustomBrand()) {
+                    <span class="badge badge-pro">STARTER+</span>
                   }
                 </div>
-                @if (isPro()) {
+                @if (canCustomBrand()) {
                   <p class="hint">Appears at the top of your receipts. Photos from your phone are compressed automatically.</p>
                   <div class="media-box mt-8">
                     <div class="media-preview">
@@ -248,8 +248,8 @@
                     <app-permission-denied
                       [compact]="true"
                       icon="🏪"
-                      title="Custom logo is a Pro feature"
-                      why="Uploading your own logo is part of the Pro plan. On Free, your receipts show a neat monogram with your business initials."
+                      title="Custom logo is a Starter feature"
+                      why="Uploading your own logo is part of the Starter plan and above. On Free, your receipts show a neat monogram with your business initials."
                       stillWorks="Create invoices, share them on WhatsApp, email or link, and accept payments."
                       [upgrade]="true"
                       [showBack]="false"
@@ -257,7 +257,7 @@
                   </div>
                   @if (logoUrl()) {
                     <div class="row wrap mt-8">
-                      <span class="badge badge-muted">Current logo kept from an earlier Pro period</span>
+                      <span class="badge badge-muted">Current logo kept from an earlier paid period</span>
                       <button type="button" class="btn btn-ghost btn-sm" (click)="removeImage('logo')">Remove</button>
                     </div>
                   }
@@ -269,11 +269,11 @@
               <div>
                 <div class="row-between wrap">
                   <h2 class="h3" style="margin: 0">Stamp or signature</h2>
-                  @if (!isPro()) {
-                    <span class="badge badge-pro">PRO</span>
+                  @if (!canCustomBrand()) {
+                    <span class="badge badge-pro">STARTER+</span>
                   }
                 </div>
-                @if (isPro()) {
+                @if (canCustomBrand()) {
                   <p class="hint">Shown near the signature area on receipts. Photos are compressed automatically.</p>
                   <div class="media-box mt-8">
                     <div class="media-preview">
@@ -307,8 +307,8 @@
                     <app-permission-denied
                       [compact]="true"
                       icon="✍️"
-                      title="Custom stamp or signature is a Pro feature"
-                      why="Uploading your own stamp or signature image is part of the Pro plan. On Free, paid receipts show an automatic “PAID — {{ businessName() || 'Your Business' }}” stamp and your typed digital signature."
+                      title="Custom stamp or signature is a Starter feature"
+                      why="Uploading your own stamp or signature image is part of the Starter plan and above. On Free, paid receipts show an automatic “PAID — {{ businessName() || 'Your Business' }}” stamp and your typed digital signature."
                       stillWorks="Automatic digital signature, invoices, sharing and payment tracking all work on Free."
                       [upgrade]="true"
                       [showBack]="false"
@@ -316,7 +316,7 @@
                   </div>
                   @if (stampUrl()) {
                     <div class="row wrap mt-8">
-                      <span class="badge badge-muted">Current stamp kept from an earlier Pro period</span>
+                      <span class="badge badge-muted">Current stamp kept from an earlier paid period</span>
                       <button type="button" class="btn btn-ghost btn-sm" (click)="removeImage('stamp')">Remove</button>
                     </div>
                   }

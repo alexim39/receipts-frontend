@@ -67,7 +67,7 @@ export interface EntitlementState {
   planName: string;
   isPaid: boolean;
   isTrial: boolean;
-  /** True for Pro/Business or an active Pro trial (custom-branding tier). */
+  /** True for Pro/Business or an active Pro trial (no-footer & priority-support tier). */
   isPro: boolean;
   planPeriod: PlanPeriod;
   limits: { monthlyInvoices: number | null; reminderSmsPerMonth: number };

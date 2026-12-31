@@ -93,7 +93,7 @@ export class MirrorSetupPage implements OnInit {
   readonly newItemDescription = signal('');
   readonly newItemPrice = signal('');
 
-  readonly isPro = computed(() => this.auth.isPro());
+  readonly canCustomBrand = this.auth.canCustomBrand;
   readonly presetItemsCount = computed(() => this.savedItems().length);
 
   readonly previewConfig = computed(() =>
@@ -350,11 +350,11 @@ export class MirrorSetupPage implements OnInit {
     const file = input.files && input.files[0];
     input.value = '';
     if (!file) return;
-    if (!this.isPro()) {
+    if (!this.canCustomBrand()) {
       this.toast.error(
         kind === 'logo'
-          ? 'Custom logo is a Pro feature. Upgrade to add yours.'
-          : 'Custom stamp or signature is a Pro feature. Upgrade to add yours.'
+          ? 'Custom logo is available on Starter and above. Upgrade to add yours.'
+          : 'Custom stamp or signature is available on Starter and above. Upgrade to add yours.'
       );
       return;
     }
@@ -523,14 +523,14 @@ export class MirrorSetupPage implements OnInit {
       email: this.email().trim(),
       rcNumber: this.rcNumber().trim(),
       currencyCode: this.currencyCode(),
-      // Pro uploads are sent as-is; a downgraded free account may only keep (or remove) an
+      // Starter+ uploads are sent as-is; a downgraded Free account may only keep (or remove) an
       // existing upload — the server rejects any new non-null URL with 403 PRO_FEATURE.
-      logoUrl: this.isPro()
+      logoUrl: this.canCustomBrand()
         ? this.logoUrl()
         : this.logoUrl() && this.auth.business()?.logoUrl === this.logoUrl()
           ? this.logoUrl()
           : null,
-      stampOrSignatureUrl: this.isPro()
+      stampOrSignatureUrl: this.canCustomBrand()
         ? this.stampUrl()
         : this.stampUrl() && this.auth.business()?.stampOrSignatureUrl === this.stampUrl()
           ? this.stampUrl()

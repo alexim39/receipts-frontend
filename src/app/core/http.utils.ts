@@ -115,12 +115,15 @@ export function describeError(errOrInfo: unknown): ErrorCopy {
     };
   }
   if (info.code === 'PRO_FEATURE' || (info.status === 403 && /pro/i.test(info.message))) {
+    const requiredPlan = String(info.meta?.['requiredPlan'] || '').toLowerCase();
+    const planName = requiredPlan === 'starter' ? 'Starter' : requiredPlan === 'business' ? 'Business' : 'Pro';
+    const includedIn = requiredPlan === 'starter' ? 'the Starter plan and above' : `the ${planName} plan`;
     return {
       ...base,
-      title: 'This is a Pro feature',
+      title: `This is a ${planName} feature`,
       what: info.message,
-      fault: 'Not a fault — this feature is included in the Pro plan.',
-      fix: 'Upgrade to Pro to use it. Everything on your current plan keeps working as before.',
+      fault: `Not a fault — this feature is included in ${includedIn}.`,
+      fix: `Upgrade to ${planName} to use it. Everything on your current plan keeps working as before.`,
       canRetry: false,
     };
   }

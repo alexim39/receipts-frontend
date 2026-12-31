@@ -52,6 +52,7 @@ export const FALLBACK_TIERS: PricingTier[] = [
       'All free tier features',
       'Up to 50 invoices or receipts each month',
       'Share by SMS too',
+      'Your custom logo, stamp or signature image',
       'Automatic payment reminders by email & SMS',
       'Online payments on invoice links (1.25% fee)',
     ],
@@ -123,7 +124,7 @@ export function landingFaqs(trialDays: number = FALLBACK_TRIAL_DAYS, freeLimit: 
     },
     {
       q: 'Can I keep my current receipt design?',
-      a: 'Yes — that is the whole point. Pro lets you add your logo, stamp or signature, choose your colour and one of 3 layouts that mirrors your paper booklet.',
+      a: 'Yes — that is the whole point. Starter, Pro and Business let you add your logo, stamp or signature, choose your colour and one of 3 layouts that mirrors your paper booklet.',
     },
     {
       q: 'Can my customers pay me online?',
@@ -173,7 +174,7 @@ export const PRICING_COMPARISON: { feature: string; values: [string, string, str
   { feature: 'All 3 receipt designs', values: ['✓', '✓', '✓', '✓'] },
   { feature: 'Share by WhatsApp, email or link', values: ['✓', '✓', '✓', '✓'] },
   { feature: 'Share by SMS', values: ['—', '✓', '✓', '✓'] },
-  { feature: 'Custom logo, stamp or signature image', values: ['—', '—', '✓', '✓'] },
+  { feature: 'Custom logo, stamp or signature image', values: ['—', '✓', '✓', '✓'] },
   { feature: 'Automatic payment reminders', values: ['—', '✓', '✓', '✓'] },
   { feature: 'Reminder SMS allowance', values: ['—', '30 / month', '100 / month', '300 / month'] },
   { feature: 'Remove “Powered by Receipts.online” footer', values: ['—', '—', '✓', '✓'] },
@@ -205,11 +206,11 @@ export const HELP_FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Can I add my own logo, stamp or signature?',
-    a: 'Yes — custom logo, stamp and signature uploads are Pro features. Every new account gets full Pro access free for 14 days from sign-up, so you can upload both right away in Receipt style & business profile → Logo & stamp. After the trial (or on the free plan) your receipts show a neat monogram with your business initials, and paid receipts get an automatic “PAID — your business name” stamp. Upgrade to Pro anytime to keep your custom branding.',
+    a: 'Yes — custom logo, stamp and signature uploads are available on Starter, Pro and Business. Every new account also gets full Pro access free for 14 days from sign-up, so you can upload both right away in Receipt style & business profile → Logo & stamp. On the Free plan your receipts show a neat monogram with your business initials, and paid receipts get an automatic “PAID — your business name” stamp. Upgrade to Starter anytime to add your custom branding.',
   },
   {
     q: 'Can I share receipts by SMS?',
-    a: 'Sharing by WhatsApp, email or link is free. SMS sharing is available on the Pro plan, together with unlimited invoices, your custom logo, stamp or signature image and payment reminders.',
+    a: 'Sharing by WhatsApp, email or link is free. SMS sharing, automatic payment reminders and your custom logo & stamp are available from the Starter plan; Pro adds unlimited invoices, no footer and priority support.',
   },
   {
     q: 'Who built Receipts.online?',
@@ -332,7 +333,7 @@ export function softwareApplicationNode(tiers: PricingTier[] = FALLBACK_TIERS): 
       '3 receipt designs: classic booklet, modern corporate and thermal POS',
       'Share by WhatsApp, email or link (SMS on paid plans)',
       'Automatic VAT (7.5%) and amount in words in 6 currencies',
-      'Custom logo, stamp or signature image (Pro)',
+      'Custom logo, stamp or signature image (Starter and above)',
       'Online payments on invoice links via Paystack',
       'Automatic payment reminders by email and SMS',
       'Partial payments, reversals and automatic receipt conversion',

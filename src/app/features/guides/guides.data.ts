@@ -503,7 +503,7 @@ export const GUIDES: Guide[] = [
         heading: 'How Receipts.online fits',
         paragraphs: [
           'Receipts.online is a lightweight invoicing and receipt app designed for Nigerian shops, traders, freelancers and service providers. It focuses on the documents your customers already recognise — classic booklet, modern corporate and thermal POS receipts — and on sharing them the way customers actually receive them: on WhatsApp.',
-          'Key features include automatic VAT and amount in words, partial payments, automatic conversion from invoice to receipt when fully paid, custom logo and stamp on Pro, automated payment reminders, and online payments on invoice links through Paystack. Every new account gets full Pro access free for 14 days from sign-up, and the Free plan allows up to 10 invoices or receipts each month.',
+          'Key features include automatic VAT and amount in words, partial payments, automatic conversion from invoice to receipt when fully paid, custom logo and stamp on Starter and above, automated payment reminders, and online payments on invoice links through Paystack. Every new account gets full Pro access free for 14 days from sign-up, and the Free plan allows up to 10 invoices or receipts each month.',
         ],
       },
       {
@@ -572,7 +572,7 @@ export const GUIDES: Guide[] = [
         steps: [
           'Open Receipt style & business profile from your dashboard or Account.',
           'Enter your business name, tagline, address, phone numbers and bank details — or pick a business type preset to fill in an example.',
-          'Upload your logo and stamp or signature image (Pro and during the 14-day trial).',
+          'Upload your logo and stamp or signature image (Starter and above, or during the 14-day Pro trial).',
           'Pick one of the 3 receipt designs and choose your brand colour.',
           'Check the live preview on the right, then save. Every new invoice or receipt uses your design.',
         ],
@@ -598,7 +598,7 @@ export const GUIDES: Guide[] = [
     ],
     faqs: [
       { q: 'Can I change my receipt template later?', a: 'Yes. Open Receipt style & business profile, pick a new design and save. New invoices and receipts use the new design; receipts you already issued keep their original design.' },
-      { q: 'Can I add my logo and stamp to receipts?', a: 'Yes. Custom logo, stamp and signature uploads are available on Pro, and every new account gets full Pro access free for 14 days from sign-up.' },
+      { q: 'Can I add my logo and stamp to receipts?', a: 'Yes. Custom logo, stamp and signature uploads are available on Starter and above, and every new account gets full Pro access free for 14 days from sign-up.' },
       { q: 'Are the templates free to use?', a: 'Yes. All 3 receipt designs are available on the Free plan, up to 10 invoices or receipts each month.' },
     ],
     related: ['how-to-create-an-invoice-in-nigeria', 'how-to-write-amount-in-words-on-nigerian-receipts', 'best-invoice-and-receipt-apps-for-small-businesses-in-nigeria'],

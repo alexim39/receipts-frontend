@@ -691,8 +691,8 @@ export class InvoiceEditorPage implements OnInit {
     if (info.code === 'PLAN_LIMIT_REACHED') {
       const data: ConfirmDialogData = {
         title: 'You’ve used all 10 free invoices this month',
-        message: `${info.message} Upgrade to Pro for unlimited invoices and your custom stamp.`,
-        confirmText: 'See Pro plan',
+        message: `${info.message} Upgrade to Starter for 50 invoices a month plus your custom logo & stamp, or Pro for unlimited invoices.`,
+        confirmText: 'See plans',
         cancelText: 'Not now',
       };
       this.dialog

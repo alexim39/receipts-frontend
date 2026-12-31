@@ -117,7 +117,7 @@ export class DashboardPage implements OnInit {
       },
       {
         key: 'logo',
-        label: 'Add your logo (and your stamp if you are on Pro)',
+        label: 'Add your logo & stamp (Starter and above)',
         done: !!(b && b.logoUrl),
         link: '/settings/mirror',
         action: 'Add logo',

@@ -18,7 +18,7 @@ import { RouterLink } from '@angular/router';
         <div class="row-between wrap" style="gap: 6px">
           <h3 class="h3">{{ title() }}</h3>
           @if (upgrade()) {
-            <span class="badge badge-pro">PRO</span>
+            <span class="badge badge-pro">UPGRADE</span>
           }
         </div>
         <p class="perm-why"><strong>Why:</strong> {{ why() }}</p>
@@ -27,7 +27,7 @@ import { RouterLink } from '@angular/router';
         }
         <div class="perm-actions">
           @if (upgrade()) {
-            <a class="btn btn-primary btn-sm" routerLink="/upgrade">See Pro plan</a>
+            <a class="btn btn-primary btn-sm" routerLink="/upgrade">See plans</a>
           }
           @if (showBack()) {
             <button type="button" class="btn btn-outline btn-sm" (click)="goBack()">{{ backLabel() }}</button>

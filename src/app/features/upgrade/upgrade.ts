@@ -39,7 +39,14 @@ const FALLBACK_TIERS: PricingTier[] = [
     currencySymbol: '₦',
     period: 'month',
     limit: 50,
-    features: ['All free tier features', 'Up to 50 invoices or receipts each month', 'Share by SMS too', 'Automatic payment reminders by email & SMS', 'Online payments on invoice links (1.25% fee)'],
+    features: [
+      'All free tier features',
+      'Up to 50 invoices or receipts each month',
+      'Share by SMS too',
+      'Your custom logo, stamp or signature image',
+      'Automatic payment reminders by email & SMS',
+      'Online payments on invoice links (1.25% fee)',
+    ],
     onlineFeeBps: 125,
     reminderSmsPerMonth: 30,
   },
@@ -118,14 +125,19 @@ const FALLBACK_TIERS: PricingTier[] = [
           <div class="big-emoji" aria-hidden="true">🎉</div>
           <h2 class="h3">You're on {{ planName() }}</h2>
           <p class="muted">
-            Unlimited invoices &amp; receipts and your plan features are active.
+            @if (currentPlan() === 'starter') {
+              Up to 50 invoices &amp; receipts a month, your custom logo &amp; stamp, SMS sharing and automated reminders
+              are active.
+            } @else {
+              Unlimited invoices &amp; receipts and your plan features are active.
+            }
             @if (renewsLabel()) {
               <br />Renews on <strong>{{ renewsLabel() }}</strong>.
             }
           </p>
           <div class="row wrap" style="justify-content: center">
             <a class="btn btn-primary" routerLink="/invoices/new">Create an invoice</a>
-            @if (isPro()) {
+            @if (canCustomBrand()) {
               <a class="btn btn-outline" routerLink="/settings/mirror">Add your logo &amp; stamp</a>
             }
           </div>
@@ -239,9 +251,9 @@ const FALLBACK_TIERS: PricingTier[] = [
         <details>
           <summary>Can I add my own logo, stamp or signature?</summary>
           <p class="muted">
-            Yes — Pro and Business let you upload your custom logo and a stamp or signature image in Receipt style &amp;
-            business profile; both appear on your receipts. Free and Starter receipts show a monogram with your initials and
-            an automatic “PAID — your business name” stamp instead.
+            Yes — Starter, Pro and Business let you upload your custom logo and a stamp or signature image in Receipt
+            style &amp; business profile; both appear on your receipts. Free receipts show a monogram with your initials
+            and an automatic “PAID — your business name” stamp instead.
           </p>
         </details>
       </div>
@@ -388,7 +400,7 @@ export class UpgradePage implements OnInit {
 
   readonly pricing = this.plan.pricing;
   readonly user = this.auth.user;
-  readonly isPro = this.auth.isPro;
+  readonly canCustomBrand = this.auth.canCustomBrand;
   readonly isTrial = this.auth.isTrial;
   readonly trialDaysLeft = this.auth.trialDaysLeft;
   readonly trialDaysText = trialDaysText;

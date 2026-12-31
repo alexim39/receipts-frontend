@@ -66,11 +66,19 @@ export class AuthService {
   readonly isLoggedIn = computed(() => !!this._user());
   /** Effective plan + entitlements resolved by the backend (trial-aware). */
   readonly entitlements = computed<EntitlementState | null>(() => this._user()?.entitlements ?? null);
-  /** Custom-branding tier: Pro/Business or an active Pro trial. */
+  /** No-footer / priority-support tier: Pro/Business or an active Pro trial. */
   readonly isPro = computed(() => {
     const u = this._user();
     if (!u) return false;
     return u.entitlements ? u.entitlements.isPro : u.plan === 'pro';
+  });
+  /** Custom logo, stamp or signature image: Starter and above, or an active Pro trial. */
+  readonly canCustomBrand = computed(() => {
+    const u = this._user();
+    if (!u) return false;
+    return u.entitlements
+      ? !!u.entitlements.features.customBranding
+      : u.plan === 'starter' || u.plan === 'pro' || u.plan === 'business';
   });
   readonly effectivePlan = computed<Plan>(() => this._user()?.entitlements?.effectivePlan ?? 'free');
   readonly planName = computed(() => {

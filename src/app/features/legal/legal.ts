@@ -47,7 +47,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
           <h2 class="h3">4. Sharing and storage</h2>
           <p>
             Data is stored on encrypted MongoDB Atlas databases. Images are processed to remove metadata (such as GPS
-            location) before storage. We do not sell personal data. Payment processing for Pro upgrades is handled by
+            location) before storage. We do not sell personal data. Payment processing for paid plan upgrades is handled by
             Paystack (or our support team); we never store card details.
           </p>
 
@@ -79,9 +79,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
           <h2 class="h3">1. The service</h2>
           <p>
             Receipts.online lets you create digital invoices and receipts, mirror your paper receipt design, and share
-            them through links, WhatsApp, SMS or email. The free plan allows up to 10 finalized invoices or receipts per
-            calendar month (Africa/Lagos). Pro removes that limit and adds your custom stamp or signature image, payment
-            reminders and priority support.
+            them through links, WhatsApp, SMS or email. The Free plan allows up to 10 finalized invoices or receipts per
+            calendar month (Africa/Lagos). Starter and above add your custom logo, stamp or signature image, SMS sharing
+            and automated payment reminders; Pro and Business remove the monthly invoice limit.
           </p>
 
           <h2 class="h3">2. Your responsibilities</h2>
@@ -91,11 +91,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
             <li>Do not use the service for unlawful, misleading or abusive content.</li>
           </ul>
 
-          <h2 class="h3">3. Pro billing &amp; renewal</h2>
+          <h2 class="h3">3. Paid plan billing &amp; renewal</h2>
           <p>
-            Pro is billed in Naira per month with no hidden charges. Unless cancelled, Pro renews manually or
-            automatically depending on the payment method used. If a Pro period ends without renewal, the account returns
-            to the Free plan — all invoices, receipts and links stay available and nothing is deleted.
+            Paid plans (Starter, Pro and Business) are billed in Naira per month or per year with no hidden charges.
+            Unless cancelled, a paid plan renews manually or automatically depending on the payment method used. If a
+            paid period ends without renewal, the account returns to the Free plan — all invoices, receipts and links stay
+            available and nothing is deleted.
           </p>
 
           <h2 class="h3">4. Availability &amp; data</h2>

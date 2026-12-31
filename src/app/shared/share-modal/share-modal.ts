@@ -336,7 +336,7 @@ export class ShareModalComponent {
 
   openSms(): void {
     if (!this.auth.canShareSms()) {
-      this.error.set('SMS sharing is on the Starter and Pro plans. Upgrade to send by SMS — or use WhatsApp, email or Copy link.');
+      this.error.set('SMS sharing is on the Starter plan and above. Upgrade to send by SMS — or use WhatsApp, email or Copy link.');
       return;
     }
     const phone = this.phone();

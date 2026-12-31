@@ -96,7 +96,7 @@ export class HelpPage {
       steps: [
         'Open Account → Receipt style & business profile (or tap “Set up” on the dashboard).',
         'Enter your business name, address, phone numbers and bank details — or choose a business type preset.',
-        'On Pro, upload your custom logo and your stamp or signature image — photos from your phone are compressed automatically. Free receipts show a monogram with your initials and an automatic PAID stamp.',
+        'On Starter and above, upload your custom logo and your stamp or signature image — photos from your phone are compressed automatically. Free receipts show a monogram with your initials and an automatic PAID stamp.',
         'Pick one of the 3 receipt designs, choose your colour and check the live preview.',
         'Tap “Save & finish” — every new invoice will use this design.',
       ],
@@ -125,12 +125,12 @@ export class HelpPage {
     },
     {
       icon: '📤',
-      title: 'How to upgrade to Pro',
+      title: 'How to choose a plan',
       steps: [
         'Open Dashboard → Upgrade (or Account → Upgrade).',
-        'Compare Free and Pro, then tap “Upgrade to Pro”.',
+        'Compare Free, Starter, Pro and Business, then pick your plan.',
         'Pay securely with Paystack. If card payment is not available yet, message support on WhatsApp to upgrade manually.',
-        'Pro gives you unlimited invoices, your custom stamp or signature image, and payment reminders.',
+        'Starter adds your custom logo & stamp, SMS sharing and reminders; Pro adds unlimited invoices, no footer and priority support; Business adds CSV export and 300 reminder SMS a month.',
       ],
     },
   ];

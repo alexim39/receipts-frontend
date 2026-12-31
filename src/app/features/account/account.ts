@@ -283,10 +283,10 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
               </span>
             </p>
           }
-        } @else if (!isPro()) {
+        } @else if (!canCustomBrand()) {
           <p class="hint">
-            Want a handwritten stamp or signature image instead of the typed signature? That’s available on Pro —
-            <a routerLink="/upgrade">upgrade</a> or upload one in <a routerLink="/settings/mirror">Receipt style</a>.
+            Want a handwritten stamp or signature image instead of the typed signature? That’s available on Starter and
+            above — <a routerLink="/upgrade">upgrade</a> or upload one in <a routerLink="/settings/mirror">Receipt style</a>.
           </p>
         } @else {
           <p class="hint">
@@ -489,7 +489,7 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
               <p class="muted" style="margin: 4px 0 0">
                 <span class="badge badge-pro">{{ auth.planName() }}</span>
                 @if (auth.effectivePlan() === 'starter') {
-                  Up to 50 invoices a month, SMS sharing &amp; automatic reminders.
+                  Up to 50 invoices a month, SMS sharing, automatic reminders &amp; custom logo/stamp.
                 } @else {
                   Unlimited invoices &amp; receipts, custom branding &amp; reminders.
                 }
@@ -502,7 +502,7 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
                 Free plan — up to 10 invoices or receipts each month.
                 @if (trialEnded()) {
                   <br /><span class="badge badge-muted">PRO TRIAL ENDED</span>
-                  Your 14-day Pro trial ended {{ trialEndsLabel() }}. Pro features are locked until you upgrade.
+                  Your 14-day Pro trial ended {{ trialEndsLabel() }}. Paid features are locked until you upgrade.
                 }
               </p>
             }
@@ -697,6 +697,7 @@ export class AccountPage implements OnInit {
 
   readonly user = this.auth.user;
   readonly isPro = this.auth.isPro;
+  readonly canCustomBrand = this.auth.canCustomBrand;
 
   constructor() {
     this.auth.registerBeforeSignOut(() => this.persistSigDraftIfDirty());
