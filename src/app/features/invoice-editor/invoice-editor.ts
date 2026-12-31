@@ -22,7 +22,7 @@ import { extractApiError, focusFirstInvalid } from '../../core/http.utils';
 import { addDays, formatDateReadable, todayWAT } from '../../core/date.utils';
 import { computeTotalsClient, formatMoney, minorToInput, parseAmountToMinor } from '../../core/money.utils';
 import { normalizePhone } from '../../core/phone.utils';
-import { currencySymbol, defaultTemplateConfig } from '../../core/constants';
+import { currencySymbol, defaultTemplateConfig, effectiveLayoutForPlan } from '../../core/constants';
 import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { DocumentType, Invoice, SavedCustomer, SavedItem } from '../../core/models';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
@@ -187,7 +187,15 @@ export class InvoiceEditorPage implements OnInit {
         rcNumber: b.rcNumber,
         logoUrl: b.logoUrl,
         stampOrSignatureUrl: b.stampOrSignatureUrl,
-        templateConfig: b.templateConfig,
+        // Match the server: a saved premium design on a downgraded/expired account falls back to
+        // Classic booklet for new invoices (the saved profile choice is kept for future upgrades).
+        templateConfig: {
+          ...b.templateConfig,
+          layoutStyle: effectiveLayoutForPlan(
+            b.templateConfig.layoutStyle,
+            this.auth.entitlements()?.effectivePlan ?? this.auth.user()?.plan
+          ),
+        },
         signature: previewSignature(resolveSignatureConfig(this.auth.user(), b)),
       };
     }

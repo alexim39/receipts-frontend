@@ -23,7 +23,7 @@ const FALLBACK_TIERS: PricingTier[] = [
     currencySymbol: '₦',
     period: 'month',
     limit: 10,
-    features: ['Up to 10 invoices or receipts each month', 'All 3 receipt designs', 'Share by WhatsApp, email or link', 'Public customer view with PDF download'],
+    features: ['Up to 10 invoices or receipts each month', 'All 3 base receipt designs', 'Share by WhatsApp, email or link', 'Public customer view with PDF download'],
     onlineFeeBps: 150,
     reminderSmsPerMonth: 0,
   },
@@ -65,6 +65,7 @@ const FALLBACK_TIERS: PricingTier[] = [
     features: [
       'All free tier features',
       'Unlimited invoices & receipts',
+      '8 receipt designs incl. Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice & Studio Serif',
       'Share by SMS too',
       'Your custom logo, stamp or signature image',
       'Payment reminders',
@@ -88,7 +89,14 @@ const FALLBACK_TIERS: PricingTier[] = [
     currencySymbol: '₦',
     period: 'month',
     limit: null,
-    features: ['All Pro features', 'CSV export of invoices & payments', 'Higher reminder SMS allowance (300 a month)', 'Lowest online payment fee (0.75%)', 'Priority WhatsApp support'],
+    features: [
+      'All Pro features',
+      'All 10 receipt designs incl. exclusive Heritage Booklet & Noir Prestige',
+      'CSV export of invoices & payments',
+      'Higher reminder SMS allowance (300 a month)',
+      'Lowest online payment fee (0.75%)',
+      'Priority WhatsApp support',
+    ],
     onlineFeeBps: 75,
     reminderSmsPerMonth: 300,
   },
@@ -222,9 +230,21 @@ const FALLBACK_TIERS: PricingTier[] = [
           <summary>How does the 14-day Pro trial work?</summary>
           <p class="muted">
             Every new account gets full Pro access for 14 days from the moment you sign up — no card needed. You get
-            unlimited invoices, your own logo &amp; stamp, SMS sharing, automatic reminders and no footer. When the trial
-            ends you move to Free automatically unless you choose a paid plan — all your invoices, links and data stay
-            available.
+            unlimited invoices, your own logo &amp; stamp, 8 receipt designs (including Metro Minimal, Emerald Bold,
+            Executive Letterhead, Global Invoice and Studio Serif), SMS sharing, automatic reminders and no footer.
+            When the trial ends you move to Free automatically unless you choose a paid plan — all your invoices, links
+            and data stay available.
+          </p>
+        </details>
+        <details>
+          <summary>Which receipt designs come with each plan?</summary>
+          <p class="muted">
+            Free and Starter include 3 base designs: Classic receipt booklet, Modern corporate and Shop slip (thermal).
+            Pro (and the 14-day Pro trial) adds 5 premium designs: Metro Minimal, Emerald Bold, Executive Letterhead,
+            Global Invoice and Studio Serif — 8 designs in total. Business adds the exclusive Heritage Booklet and Noir
+            Prestige, for all 10 designs. You can preview premium designs in Receipt style &amp; business profile before
+            upgrading; after a downgrade, new invoices use Classic booklet and your saved design returns when you upgrade
+            again.
           </p>
         </details>
         <details>

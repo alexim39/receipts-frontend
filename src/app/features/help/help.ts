@@ -97,7 +97,7 @@ export class HelpPage {
         'Open Account → Receipt style & business profile (or tap “Set up” on the dashboard).',
         'Enter your business name, address, phone numbers and bank details — or choose a business type preset.',
         'On Starter and above, upload your custom logo and your stamp or signature image — photos from your phone are compressed automatically. Free receipts show a monogram with your initials and an automatic PAID stamp.',
-        'Pick one of the 3 receipt designs, choose your colour and check the live preview.',
+        'Pick a receipt design — 3 base designs are included on every plan; Pro adds Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif (8 designs), and Business adds exclusive Heritage Booklet and Noir Prestige (10 designs). Tap any premium design to preview it, choose your colour and check the live preview.',
         'Tap “Save & finish” — every new invoice will use this design.',
       ],
     },

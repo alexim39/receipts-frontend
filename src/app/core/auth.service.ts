@@ -80,6 +80,20 @@ export class AuthService {
       ? !!u.entitlements.features.customBranding
       : u.plan === 'starter' || u.plan === 'pro' || u.plan === 'business';
   });
+  /** Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice & Studio Serif: Pro, Business or trial. */
+  readonly canUsePremiumTemplates = computed(() => {
+    const u = this._user();
+    if (!u) return false;
+    return u.entitlements
+      ? !!u.entitlements.features.premiumTemplates
+      : u.plan === 'pro' || u.plan === 'business';
+  });
+  /** Heritage Booklet: Business plans only (never included in a Pro trial). */
+  readonly canUseBusinessTemplates = computed(() => {
+    const u = this._user();
+    if (!u) return false;
+    return u.entitlements ? !!u.entitlements.features.businessTemplates : u.plan === 'business';
+  });
   readonly effectivePlan = computed<Plan>(() => this._user()?.entitlements?.effectivePlan ?? 'free');
   readonly planName = computed(() => {
     const u = this._user();

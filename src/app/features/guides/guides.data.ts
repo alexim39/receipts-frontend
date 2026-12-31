@@ -502,7 +502,7 @@ export const GUIDES: Guide[] = [
       {
         heading: 'How Receipts.online fits',
         paragraphs: [
-          'Receipts.online is a lightweight invoicing and receipt app designed for Nigerian shops, traders, freelancers and service providers. It focuses on the documents your customers already recognise — classic booklet, modern corporate and thermal POS receipts — and on sharing them the way customers actually receive them: on WhatsApp.',
+          'Receipts.online is a lightweight invoicing and receipt app designed for Nigerian shops, traders, freelancers and service providers. It focuses on the documents your customers already recognise — classic booklet, modern corporate and thermal POS receipts, plus premium designs such as Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice, Studio Serif, Heritage Booklet and Noir Prestige — and on sharing them the way customers actually receive them: on WhatsApp.',
           'Key features include automatic VAT and amount in words, partial payments, automatic conversion from invoice to receipt when fully paid, custom logo and stamp on Starter and above, automated payment reminders, and online payments on invoice links through Paystack. Every new account gets full Pro access free for 14 days from sign-up, and the Free plan allows up to 10 invoices or receipts each month.',
         ],
       },
@@ -524,7 +524,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     faqs: [
-      { q: 'Is there a free invoice and receipt app in Nigeria?', a: 'Yes. Receipts.online has a free plan that lets you create up to 10 invoices or receipts each month with all 3 receipt designs and sharing by WhatsApp, email or link.' },
+      { q: 'Is there a free invoice and receipt app in Nigeria?', a: 'Yes. Receipts.online has a free plan that lets you create up to 10 invoices or receipts each month with all 3 base receipt designs and sharing by WhatsApp, email or link.' },
       { q: 'Do I need accounting software to invoice customers?', a: 'No. If you mainly issue invoices and receipts and collect payments, a lightweight invoicing app is enough. You can add accounting software later as your business grows.' },
       { q: 'Can I accept online payments without a website?', a: 'Yes. Share a payment-enabled invoice link on WhatsApp. Customers pay by card, bank transfer, USSD or QR through Paystack and the money settles to your bank account.' },
     ],
@@ -535,14 +535,14 @@ export const GUIDES: Guide[] = [
     title: 'Free Receipt Templates for Nigerian Shops (Booklet, Modern & Thermal)',
     h1: 'Free Receipt Templates for Nigerian Shops (Booklet, Modern & Thermal)',
     description:
-      'Compare 3 receipt templates for Nigerian businesses — classic booklet, modern corporate and thermal POS — and learn what to include on every receipt.',
+      'Compare free and premium receipt templates for businesses anywhere — Classic booklet, Modern corporate and Thermal POS — plus Pro designs Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif, and Business-exclusive Heritage Booklet and Noir Prestige.',
     category: 'Templates',
-    readingMinutes: 5,
+    readingMinutes: 6,
     published: '2026-12-27',
-    updated: '2026-12-30',
+    updated: '2026-12-31',
     ogImage: '/og/guide-free-receipt-templates-for-nigerian-shops.png',
     tldr:
-      'Choose a receipt template that matches how your customers already see your paper receipts: the classic booklet layout for shops and traders, the modern corporate layout for service providers and consultants, or the thermal POS slip for quick counter sales. All three work on any phone and can include your logo, stamp and bank details.',
+      'Start with one of the 3 free receipt layouts: Classic booklet for shops and traders, Modern corporate for service providers and consultants, or Thermal POS for quick counter sales. Pro, Business and the 14-day Pro trial add Metro Minimal, Emerald Bold (built for electronics and retail counters), Executive Letterhead, Global Invoice and Studio Serif — 8 designs in total. Business adds the exclusive Heritage Booklet and Noir Prestige for 10 designs. Every design works on any phone, anywhere in the world, and can include your logo, stamp and bank details.',
     sections: [
       {
         heading: 'What makes a good receipt template?',
@@ -557,13 +557,31 @@ export const GUIDES: Guide[] = [
         ],
       },
       {
-        heading: 'The 3 receipt layouts compared',
+        heading: 'The 3 free receipt layouts compared',
         table: {
           headers: ['Template', 'Looks like', 'Best for'],
           rows: [
-            ['Classic booklet', 'Traditional Nigerian receipt booklet with a bold header and bordered table', 'Shops, traders, building materials, provisions, tailors'],
-            ['Modern corporate', 'Clean, minimal layout with a coloured accent and generous spacing', 'Consultants, salons, repairs, agencies, service providers'],
-            ['Thermal POS', 'Compact shop-slip layout with monospace numbers', 'Counter sales, quick-service food, pharmacies, phone accessories'],
+            ['Classic booklet', 'Refined traditional booklet with double rules, clean ruled tables and signature boxes', 'Shops, traders, building materials, provisions, electronics dealers, tailors'],
+            ['Modern corporate', 'Crisp corporate invoice with a brand accent bar, dark document strip and sleek summary box', 'Consultants, agencies, service providers, contractors, B2B suppliers'],
+            ['Thermal POS', 'Clean narrow shop slip with clear totals and roomy item lines for 80mm printers or phones', 'Counter sales, quick-service food, pharmacies, phone accessories'],
+          ],
+        },
+      },
+      {
+        heading: 'Pro & Business designs for every kind of business',
+        paragraphs: [
+          'Pro, Business and the 14-day Pro trial unlock five premium designs built for modern shops, global trade and professional services — especially electronics, appliance and gadget sellers who hand receipts over the counter for phones, chargers, TVs, laptops and home appliances. Business adds two exclusive designs for established retailers, high-volume dealers and premium brands.',
+        ],
+        table: {
+          headers: ['Template', 'Looks like', 'Best for'],
+          rows: [
+            ['Metro Minimal (Pro)', 'Airy gallery-style layout with fine rules, a framed customer block and a large, clean total', 'Gadget shops, salons, barbers, consultants, agencies'],
+            ['Emerald Bold (Pro)', 'Full-colour brand header band with a bold total block and clear item table', 'Electronics, appliance and retail counters — phones, chargers, TVs, appliances'],
+            ['Executive Letterhead (Pro)', 'Formal serif letterhead with double rules and a boxed summary', 'Corporate suppliers, contractors, B2B service firms'],
+            ['Global Invoice (Pro)', 'Structured international invoice with a document panel, headline amount and tax summary', 'Import/export, wholesale, cross-border and B2B billing anywhere in the world'],
+            ['Studio Serif (Pro)', 'Editorial serif layout with elegant typography, fine rules and a statement total', 'Boutiques, creative studios, hospitality and premium services'],
+            ['Heritage Booklet (Business)', 'Ornamental double-rule booklet with an embossed monogram and premium summary', 'Established electronics dealers and high-volume retailers'],
+            ['Noir Prestige (Business)', 'Luxury dark-panel design with serif accents and a dark statement total box', 'High-end retail, hospitality, private practices and premium brands'],
           ],
         },
       },
@@ -571,10 +589,10 @@ export const GUIDES: Guide[] = [
         heading: 'How to customise your receipt in Receipts.online',
         steps: [
           'Open Receipt style & business profile from your dashboard or Account.',
-          'Enter your business name, tagline, address, phone numbers and bank details — or pick a business type preset to fill in an example.',
+          'Enter your business name, tagline, address, phone numbers and bank details — or pick a business type preset (such as Electronics or General Retail) to fill in an example.',
           'Upload your logo and stamp or signature image (Starter and above, or during the 14-day Pro trial).',
-          'Pick one of the 3 receipt designs and choose your brand colour.',
-          'Check the live preview on the right, then save. Every new invoice or receipt uses your design.',
+          'Pick a design: the 3 base layouts are included on every plan. On Free or Starter, tap a Pro or Business design to preview it on the right, then upgrade (or use your 14-day Pro trial) to save and use it.',
+          'Choose your brand colour and check the live preview, then save. Every new invoice or receipt uses your design.',
         ],
       },
       {
@@ -593,13 +611,15 @@ export const GUIDES: Guide[] = [
         heading: 'One link, your design',
         paragraphs: [
           'With Receipts.online, your receipt design is applied automatically to every invoice and receipt you create — on the public link, the PDF and the print view. Existing receipts keep the design they were issued with, so your records stay consistent even if you change your branding later.',
+          'If a plan ends and your saved design needs Pro or Business, new invoices use Classic booklet so you can keep selling without interruption. Your saved design choice is kept and returns as soon as you upgrade again.',
         ],
       },
     ],
     faqs: [
       { q: 'Can I change my receipt template later?', a: 'Yes. Open Receipt style & business profile, pick a new design and save. New invoices and receipts use the new design; receipts you already issued keep their original design.' },
       { q: 'Can I add my logo and stamp to receipts?', a: 'Yes. Custom logo, stamp and signature uploads are available on Starter and above, and every new account gets full Pro access free for 14 days from sign-up.' },
-      { q: 'Are the templates free to use?', a: 'Yes. All 3 receipt designs are available on the Free plan, up to 10 invoices or receipts each month.' },
+      { q: 'Are the templates free to use?', a: 'The 3 base receipt designs (Classic booklet, Modern corporate and Thermal POS) are free on every plan, up to 10 invoices or receipts each month on Free. Pro, Business and the 14-day Pro trial add Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif (8 designs in total). Business adds the exclusive Heritage Booklet and Noir Prestige for 10 designs.' },
+      { q: 'Which design is best for an electronics or gadget shop?', a: 'Emerald Bold is made for electronics, appliance and retail counters: it has a strong brand-colour header, a clear product table and a bold total block. Metro Minimal suits smaller gadget shops, Studio Serif works for premium boutiques, and Business adds Heritage Booklet and Noir Prestige for established dealers. If you are on Free or Starter, tap any premium design in Receipt style & business profile to preview it live before upgrading.' },
     ],
     related: ['how-to-create-an-invoice-in-nigeria', 'how-to-write-amount-in-words-on-nigerian-receipts', 'best-invoice-and-receipt-apps-for-small-businesses-in-nigeria'],
   },

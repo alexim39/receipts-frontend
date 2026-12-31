@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { isThermalLayout } from './constants';
 
 export interface PdfOptions {
   layoutStyle: string;
@@ -55,7 +56,8 @@ export class PdfService {
 
   /**
    * Capture the rendered invoice element and download a real PDF.
-   * - classic-booklet / modern-corporate: A4, multi-page sliced vertically
+   * - A4 designs (Classic, Modern, Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice,
+   *   Studio Serif, Heritage Booklet, Noir Prestige): A4, multi-page sliced vertically
    * - thermal-pos: single tall 80mm-wide receipt page
    */
   async download(element: HTMLElement, opts: PdfOptions, onProgress?: (stage: string, pct: number) => void): Promise<void> {
@@ -82,7 +84,7 @@ export class PdfService {
     const imgData = canvas.toDataURL('image/jpeg', 0.95);
     notify('Saving PDF…', 85);
 
-    if (opts.layoutStyle === 'thermal-pos') {
+    if (isThermalLayout(opts.layoutStyle)) {
       const pageWidth = 80;
       const margin = 4;
       const contentWidth = pageWidth - margin * 2;

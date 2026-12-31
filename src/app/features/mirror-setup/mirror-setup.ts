@@ -16,21 +16,40 @@ import {
   CURRENCIES,
   FOOTER_DEFAULT,
   LAYOUTS,
+  LAYOUT_BY_ID,
+  LayoutOption,
   PRESETS,
   SAMPLE_BUSINESS,
   currencySymbol,
   defaultTemplateConfig,
+  isKnownLayout,
+  requiredPlanLabel,
 } from '../../core/constants';
 import { Business, LayoutStyle, SavedItem } from '../../core/models';
 import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
 import { ErrorStateComponent } from '../../shared/error-state/error-state';
 import { PermissionDeniedComponent } from '../../shared/permission-denied/permission-denied';
+import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
+
+interface LayoutGroupView {
+  key: 'base' | 'pro' | 'business';
+  label: string;
+  hint: string;
+  items: Array<LayoutOption & { locked: boolean }>;
+}
 
 @Component({
   selector: 'app-mirror-setup',
   standalone: true,
-  imports: [FormsModule, RouterLink, InvoiceRendererComponent, ErrorStateComponent, PermissionDeniedComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    InvoiceRendererComponent,
+    ErrorStateComponent,
+    PermissionDeniedComponent,
+    UiIconComponent,
+  ],
   templateUrl: './mirror-setup.html',
   styleUrl: './mirror-setup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,8 +64,9 @@ export class MirrorSetupPage implements OnInit {
 
   @ViewChild('mirrorForm') mirrorForm?: ElementRef<HTMLElement>;
 
-  readonly layouts = LAYOUTS;
   readonly presets = PRESETS;
+  readonly classicFallback = LAYOUT_BY_ID['classic-booklet'];
+  readonly requiredPlanLabel = requiredPlanLabel;
   readonly colors = BRAND_COLORS;
   readonly currencies = CURRENCIES;
   readonly footerDefault = FOOTER_DEFAULT;
@@ -80,6 +100,8 @@ export class MirrorSetupPage implements OnInit {
   readonly stampUrl = signal<string | null>(null);
 
   readonly layoutStyle = signal<LayoutStyle>('classic-booklet');
+  /** Layout currently stored on the business profile (used to allow keeping a downgraded design). */
+  readonly savedLayout = signal<LayoutStyle>('classic-booklet');
   readonly primaryColor = signal('#008751');
   readonly headerAlignment = signal<'left' | 'center'>('center');
   readonly showBorderGrid = signal(true);
@@ -95,6 +117,73 @@ export class MirrorSetupPage implements OnInit {
 
   readonly canCustomBrand = this.auth.canCustomBrand;
   readonly presetItemsCount = computed(() => this.savedItems().length);
+
+  /** True when the signed-in plan (trial-aware effectivePlan) includes this design. */
+  private layoutIncluded(layout: LayoutOption | null | undefined): boolean {
+    if (!layout) return false;
+    if (layout.requiredPlan === 'pro') return this.auth.canUsePremiumTemplates();
+    if (layout.requiredPlan === 'business') return this.auth.canUseBusinessTemplates();
+    return true;
+  }
+
+  /** Grouped template picker: base designs, Pro designs and the Business-exclusive design. */
+  readonly layoutGroups = computed<LayoutGroupView[]>(() => {
+    const premium = this.auth.canUsePremiumTemplates();
+    const business = this.auth.canUseBusinessTemplates();
+    const decorate = (l: LayoutOption) => ({ ...l, locked: !this.layoutIncluded(l) });
+    return [
+      {
+        key: 'base',
+        label: 'Base designs',
+        hint: 'Included on every plan, including Free.',
+        items: LAYOUTS.filter((l) => l.requiredPlan === 'free').map(decorate),
+      },
+      {
+        key: 'pro',
+        label: premium ? 'Pro designs — included in your plan' : 'Pro designs — preview free, upgrade to use',
+        hint: premium
+          ? 'Included in Pro, Business and your 14-day Pro trial.'
+          : 'Tap any design to preview it on the right. Upgrade to Pro to save it and use it on real invoices.',
+        items: LAYOUTS.filter((l) => l.requiredPlan === 'pro').map(decorate),
+      },
+      {
+        key: 'business',
+        label: business ? 'Business designs — included in your plan' : 'Business designs — preview only',
+        hint: business
+          ? 'Exclusive to Business: Heritage Booklet and Noir Prestige.'
+          : 'Exclusive to Business: Heritage Booklet and Noir Prestige. Preview them free, then upgrade to save and use them on real invoices.',
+        items: LAYOUTS.filter((l) => l.requiredPlan === 'business').map(decorate),
+      },
+    ];
+  });
+
+  readonly selectedLayout = computed<LayoutOption>(() => LAYOUT_BY_ID[this.layoutStyle()] || this.classicFallback);
+  readonly selectedLayoutLocked = computed(() => !this.layoutIncluded(this.selectedLayout()));
+  /** Locked design that is NOT the saved profile choice: preview-only, saving is blocked. */
+  readonly previewOnly = computed(() => this.selectedLayoutLocked() && this.layoutStyle() !== this.savedLayout());
+  /** Saved premium design on a downgraded/expired account: keep it, new invoices fall back to Classic. */
+  readonly keepSavedLocked = computed(() => this.selectedLayoutLocked() && this.layoutStyle() === this.savedLayout());
+
+  readonly previewCaption = computed(() => {
+    if (this.previewOnly()) {
+      const l = this.selectedLayout();
+      return `Preview only — ${l.name} is a ${requiredPlanLabel(l.requiredPlan)} design. Upgrade to ${requiredPlanLabel(l.requiredPlan)} to use it on real invoices.`;
+    }
+    if (this.keepSavedLocked()) {
+      const l = this.selectedLayout();
+      return `Saved design preview — new invoices use ${this.classicFallback.name} until you upgrade to ${requiredPlanLabel(l.requiredPlan)}.`;
+    }
+    return this.previewMode() === 'public'
+      ? 'This is exactly what your customer sees when they open the link.'
+      : 'Updates as you type — your real invoices use this design.';
+  });
+
+  readonly upgradeLinkText = computed(() => {
+    const plan = requiredPlanLabel(this.selectedLayout().requiredPlan);
+    return this.keepSavedLocked()
+      ? `Upgrade to ${plan} to use it on new invoices`
+      : `Upgrade to ${plan} to use this design`;
+  });
 
   readonly previewConfig = computed(() =>
     defaultTemplateConfig({
@@ -207,7 +296,7 @@ export class MirrorSetupPage implements OnInit {
     if (typeof data.email === 'string') this.email.set(data.email);
     if (typeof data.rcNumber === 'string') this.rcNumber.set(data.rcNumber);
     if (typeof data.currencyCode === 'string') this.currencyCode.set(data.currencyCode);
-    if (['classic-booklet', 'modern-corporate', 'thermal-pos'].includes(data.layoutStyle)) this.layoutStyle.set(data.layoutStyle);
+    if (isKnownLayout(data.layoutStyle)) this.layoutStyle.set(data.layoutStyle);
     if (typeof data.primaryColor === 'string') this.primaryColor.set(data.primaryColor);
     if (data.headerAlignment === 'left' || data.headerAlignment === 'center') this.headerAlignment.set(data.headerAlignment);
     if (typeof data.showBorderGrid === 'boolean') this.showBorderGrid.set(data.showBorderGrid);
@@ -257,6 +346,7 @@ export class MirrorSetupPage implements OnInit {
           this.stampUrl.set(business.stampOrSignatureUrl || null);
           const t = defaultTemplateConfig(business.templateConfig || {});
           this.layoutStyle.set(t.layoutStyle);
+          this.savedLayout.set(t.layoutStyle);
           this.primaryColor.set(t.primaryColor);
           this.headerAlignment.set(t.headerAlignment);
           this.showBorderGrid.set(t.showBorderGrid);
@@ -310,7 +400,12 @@ export class MirrorSetupPage implements OnInit {
   applyPreset(preset: BusinessPreset): void {
     if (!this.tagline().trim()) this.tagline.set(preset.tagline);
     const t = preset.template;
-    if (t.layoutStyle) this.layoutStyle.set(t.layoutStyle);
+    let lockedPresetLayout: LayoutOption | null = null;
+    if (t.layoutStyle) {
+      const option = LAYOUT_BY_ID[t.layoutStyle];
+      if (option && this.layoutIncluded(option)) this.layoutStyle.set(t.layoutStyle);
+      else if (option) lockedPresetLayout = option;
+    }
     if (t.primaryColor) this.primaryColor.set(t.primaryColor);
     if (t.showBorderGrid !== undefined) this.showBorderGrid.set(t.showBorderGrid);
     if (t.headerAlignment) this.headerAlignment.set(t.headerAlignment);
@@ -318,7 +413,13 @@ export class MirrorSetupPage implements OnInit {
     if (this.savedItems().length === 0) {
       this.savedItems.set(preset.items.map((i) => ({ ...i })));
     }
-    this.toast.success(`${preset.name} preset applied — edit anything you like`);
+    if (lockedPresetLayout) {
+      this.toast.info(
+        `${preset.name} preset applied. Its ${lockedPresetLayout.name} layout is a ${requiredPlanLabel(lockedPresetLayout.requiredPlan)} design — preview it in step 3 or upgrade to use it.`
+      );
+    } else {
+      this.toast.success(`${preset.name} preset applied — edit anything you like`);
+    }
   }
 
   loadSample(): void {
@@ -489,6 +590,16 @@ export class MirrorSetupPage implements OnInit {
     return formatMoney(item.defaultUnitPriceMinor, this.currencyCode());
   }
 
+  /* ------------------------- Template picker ------------------------- */
+  selectLayout(id: LayoutStyle): void {
+    this.layoutStyle.set(id);
+    this.error.set('');
+  }
+
+  useClassicLayout(): void {
+    this.selectLayout('classic-booklet');
+  }
+
   /* ------------------------- Save ------------------------- */
   private buildPayload(complete: boolean) {
     const rawPhones = this.phones().map((p) => p.trim()).filter(Boolean);
@@ -554,6 +665,13 @@ export class MirrorSetupPage implements OnInit {
   }
 
   private saveInternal(complete: boolean): Promise<boolean> {
+    if (this.previewOnly()) {
+      const l = this.selectedLayout();
+      const message = `${l.name} is preview only — choose an included design or upgrade to ${requiredPlanLabel(l.requiredPlan)} before saving.`;
+      this.error.set(message);
+      this.toast.error(message);
+      return Promise.resolve(false);
+    }
     const payload = this.buildPayload(complete);
     if (!payload) return Promise.resolve(false);
     return new Promise((resolve) => {
@@ -571,21 +689,26 @@ export class MirrorSetupPage implements OnInit {
   }
 
   async save(complete: boolean): Promise<void> {
-    if (this.saving()) return;
+    if (this.saving() || this.previewOnly()) return;
+    // Capture the design being saved: the user may change the preview while the request is in flight.
+    const layoutAtSave = this.layoutStyle();
+    const savedLockedDesign = !this.layoutIncluded(LAYOUT_BY_ID[layoutAtSave]);
     this.error.set('');
     this.saving.set(true);
     const ok = await this.saveInternal(complete);
     this.saving.set(false);
     if (!ok) return;
+    this.savedLayout.set(layoutAtSave);
     this.savedOnce = true;
     this.drafts.clearMirrorDraft();
     this.restorePending.set(false);
     this.pendingDraft.set(null);
+    const lockedNotice = 'Saved ✓ Profile updated. New invoices will use Classic receipt booklet until you upgrade.';
     if (complete) {
-      this.toast.success('Template saved ✓ Every new invoice will use this design — it’s live now.');
+      this.toast.success(savedLockedDesign ? lockedNotice : 'Template saved ✓ Every new invoice will use this design — it’s live now.');
       this.router.navigate(['/dashboard']);
     } else {
-      this.toast.success('Saved ✓ Your receipt style is up to date. New invoices will use it.');
+      this.toast.success(savedLockedDesign ? lockedNotice : 'Saved ✓ Your receipt style is up to date. New invoices will use it.');
     }
   }
 

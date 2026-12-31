@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { SignatureSnapshot, TemplateConfig } from '../../core/models';
-import { defaultTemplateConfig, FOOTER_DEFAULT } from '../../core/constants';
+import { defaultTemplateConfig, FOOTER_DEFAULT, isThermalLayout } from '../../core/constants';
 import { formatMoney } from '../../core/money.utils';
 import { computeTotalsClient } from '../../core/money.utils';
 import { formatDateReadable, formatSignedAt } from '../../core/date.utils';
@@ -139,6 +139,16 @@ export class InvoiceRendererComponent {
     };
   });
 
+  readonly layoutStyle = computed(() => this.template().layoutStyle);
+
+  /** Thermal slip designs print as an 80mm roll (no watermark, compact signatures). */
+  readonly isThermal = computed(() => isThermalLayout(this.layoutStyle()));
+
+  /** Traditional two-box signatures (Customer's Sign / Manager's Sign) for booklet designs. */
+  readonly usesBookletSignatures = computed(
+    () => this.layoutStyle() === 'classic-booklet' || this.layoutStyle() === 'heritage-booklet'
+  );
+
   readonly totals = computed(() => {
     const d = this.doc();
     return computeTotalsClient(
@@ -189,6 +199,22 @@ export class InvoiceRendererComponent {
   });
 
   readonly isPaid = computed(() => this.doc().status === 'PAID');
+
+  /** Headline amount/label for structured layouts (Global Invoice): amount due, balance or total paid. */
+  readonly amountHeadlineLabel = computed(() => {
+    const status = this.doc().status;
+    return status === 'PAID' ? 'Total paid' : status === 'PARTIAL' ? 'Balance due' : 'Amount due';
+  });
+
+  readonly amountHeadlineMinor = computed(() => {
+    const d = this.doc();
+    const c = this.totals();
+    if (d.status === 'PAID') return c.grandTotalMinor;
+    if (d.status === 'PARTIAL') {
+      return d.balanceDueMinor ?? Math.max(0, c.grandTotalMinor - (d.amountPaidMinor || 0));
+    }
+    return c.grandTotalMinor;
+  });
 
   readonly showBank = computed(() => {
     const bank = this.template().bankDetails;

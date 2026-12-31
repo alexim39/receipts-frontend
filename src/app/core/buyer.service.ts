@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE } from './config';
-import { BuyerLookup, BuyerReceiptDetail, BuyerReceiptsPage, BuyerSummary } from './models';
+import { BuyerLookup, BuyerReceiptDetail, BuyerReceiptsPage, BuyerSummary, PublicPaymentResult } from './models';
 
 export interface BuyerReceiptQuery {
   page?: number;
@@ -37,6 +37,28 @@ export class BuyerService {
 
   downloadPdf(id: string): Observable<Blob> {
     return this.http.post(`${API_BASE}/buyer/receipts/${encodeURIComponent(id)}/pdf`, {}, { responseType: 'blob' });
+  }
+
+  /** Start a Paystack checkout for this wallet receipt (same flow as the public receipt link). */
+  startOnlinePayment(
+    id: string
+  ): Observable<{ authorizationUrl: string; reference: string; amountMinor: number; feeBps: number; currency: string }> {
+    return this.http.post<{ authorizationUrl: string; reference: string; amountMinor: number; feeBps: number; currency: string }>(
+      `${API_BASE}/buyer/receipts/${encodeURIComponent(id)}/pay`,
+      {}
+    );
+  }
+
+  /** Confirm the Paystack reference after checkout and get the refreshed receipt. */
+  verifyOnlinePayment(id: string, reference: string): Observable<BuyerReceiptDetail & { payment: PublicPaymentResult }> {
+    return this.http.get<BuyerReceiptDetail & { payment: PublicPaymentResult }>(
+      `${API_BASE}/buyer/receipts/${encodeURIComponent(id)}/payments/verify/${encodeURIComponent(reference)}`
+    );
+  }
+
+  /** Tell the seller the buyer has sent payment. */
+  claimPayment(id: string): Observable<{ claimed: boolean }> {
+    return this.http.post<{ claimed: boolean }>(`${API_BASE}/buyer/receipts/${encodeURIComponent(id)}/claim-payment`, {});
   }
 
   lookup(slug: string): Observable<BuyerLookup> {

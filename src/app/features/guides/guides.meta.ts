@@ -89,11 +89,11 @@ export const GUIDE_META: GuideMeta[] = [
     slug: 'free-receipt-templates-for-nigerian-shops',
     title: 'Free Receipt Templates for Nigerian Shops (Booklet, Modern & Thermal)',
     h1: 'Free Receipt Templates for Nigerian Shops (Booklet, Modern & Thermal)',
-    description: 'Compare 3 receipt templates for Nigerian businesses — classic booklet, modern corporate and thermal POS — and learn what to include on every receipt.',
+    description: 'Compare free and premium receipt templates for businesses anywhere — Classic booklet, Modern corporate and Thermal POS — plus Pro designs Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif, and Business-exclusive Heritage Booklet and Noir Prestige.',
     category: 'Templates',
-    readingMinutes: 5,
+    readingMinutes: 6,
     published: '2026-12-27',
-    updated: '2026-12-30',
+    updated: '2026-12-31',
     ogImage: '/og/guide-free-receipt-templates-for-nigerian-shops.png'
   },
   {

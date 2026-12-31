@@ -4,69 +4,71 @@
 @let c = totals();
 @let items = displayItems();
 
-<div [class]="paperClasses()" [style.--brand]="t.primaryColor" [style.--brand-soft]="softColor()">
-  @if (t.showWatermark && t.layoutStyle !== 'thermal-pos') {
-    <div class="watermark" aria-hidden="true">{{ d.status === 'PAID' ? 'PAID' : (biz.businessName || 'ORIGINAL') }}</div>
-  }
-
-  <header class="inv-header">
-    <div class="brand-mark">
+@if (isThermal()) {
+  <!-- ===================== Shop slip (thermal) — dedicated 80mm / phone-slip layout ===================== -->
+  <div [class]="paperClasses()" [style.--brand]="t.primaryColor" [style.--brand-soft]="softColor()">
+    <header class="th-head">
       @if (showLogo()) {
         <img
           [src]="biz.logoUrl"
           alt="Business logo"
-          class="logo"
+          class="th-logo"
           crossorigin="anonymous"
           (error)="markImageFailed(biz.logoUrl)"
         />
       } @else {
-        <div class="monogram" aria-hidden="true">{{ monogram() }}</div>
+        <div class="th-monogram" aria-hidden="true">{{ monogram() }}</div>
       }
-    </div>
-    <div class="biz-info">
-      <h1 class="biz-name">{{ biz.businessName || 'Your Business Name' }}</h1>
+      <h1 class="th-name">{{ biz.businessName || 'Your Business Name' }}</h1>
       @if (biz.tagline) {
-        <p class="biz-tagline">{{ biz.tagline }}</p>
+        <p class="th-tagline">{{ biz.tagline }}</p>
       }
       @if (biz.address) {
-        <p class="biz-line">{{ biz.address }}</p>
+        <p class="th-line">{{ biz.address }}</p>
       }
-      @if ((biz.phones && biz.phones.length) || biz.email) {
-        <p class="biz-line">
-          @if (biz.phones && biz.phones.length) {
-            <span>{{ biz.phones.join(' · ') }}</span>
-          }
-          @if (biz.email) {
-            <span>@if (biz.phones && biz.phones.length) { · } {{ biz.email }}</span>
-          }
-        </p>
+      @if (biz.phones && biz.phones.length) {
+        <p class="th-line">{{ biz.phones.join(' · ') }}</p>
+      }
+      @if (biz.email) {
+        <p class="th-line">{{ biz.email }}</p>
       }
       @if (biz.rcNumber) {
-        <p class="biz-line">RC: {{ biz.rcNumber }}</p>
+        <p class="th-line">RC: {{ biz.rcNumber }}</p>
       }
-    </div>
-  </header>
+    </header>
 
-  <div class="doc-banner">
-    <div class="doc-title">{{ docLabel() }}</div>
-    <div class="doc-meta">
-      @if (displayNumber()) {
-        <div><span class="muted">No:</span> <strong>{{ displayNumber() }}</strong></div>
-      }
-      @if (referenceNumber()) {
-        <div><span class="muted">Ref:</span> {{ referenceNumber() }}</div>
-      }
-      @if (d.issueDate) {
-        <div><span class="muted">Date:</span> {{ readableDate(d.issueDate) }}</div>
-      }
-      @if (d.dueDate) {
-        <div><span class="muted">Due:</span> {{ readableDate(d.dueDate) }}</div>
-      }
-    </div>
-  </div>
+    <div class="th-sep"></div>
 
-  <section class="customer-row">
-    <div class="cust-block">
+    <div class="th-doc">
+      <div class="th-doc-head">
+        <span class="th-doc-title">{{ docLabel() }}</span>
+        @if (isPaid()) {
+          <span class="paid-stamp">PAID ✓</span>
+        } @else if (d.status === 'PARTIAL') {
+          <span class="status-pill partial">PARTLY PAID</span>
+        } @else {
+          <span class="status-pill unpaid">UNPAID</span>
+        }
+      </div>
+      <div class="th-meta">
+        @if (displayNumber()) {
+          <div><span>No</span><strong>{{ displayNumber() }}</strong></div>
+        }
+        @if (referenceNumber()) {
+          <div><span>Ref</span><span>{{ referenceNumber() }}</span></div>
+        }
+        @if (d.issueDate) {
+          <div><span>Date</span><span>{{ readableDate(d.issueDate) }}</span></div>
+        }
+        @if (d.dueDate) {
+          <div><span>Due</span><span>{{ readableDate(d.dueDate) }}</span></div>
+        }
+      </div>
+    </div>
+
+    <div class="th-sep"></div>
+
+    <section class="th-customer">
       <div class="label">Billed To</div>
       <div class="cust-name">{{ d.customer.name || 'Customer' }}</div>
       @if (d.customer.address) {
@@ -78,116 +80,108 @@
       @if (d.customer.email) {
         <div class="cust-line">{{ d.customer.email }}</div>
       }
-    </div>
-    <div class="status-block">
-      @if (isPaid()) {
-        <span class="paid-stamp">PAID ✓</span>
-      } @else if (d.status === 'PARTIAL') {
-        <span class="status-pill partial">PARTLY PAID</span>
-      } @else {
-        <span class="status-pill unpaid">UNPAID</span>
-      }
-    </div>
-  </section>
+    </section>
 
-  <table class="items-table">
-    <thead>
-      <tr>
-        <th class="col-no">#</th>
-        <th class="col-desc">Description</th>
-        <th class="col-qty">Qty</th>
-        <th class="col-price">Unit Price</th>
-        <th class="col-amt">Amount</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (item of items; track $index; let i = $index) {
+    <div class="th-sep"></div>
+
+    <table class="th-items">
+      <thead>
         <tr>
-          <td class="col-no">{{ i + 1 }}</td>
-          <td class="col-desc">{{ item.description }}</td>
-          <td class="col-qty">{{ item.quantity }}</td>
-          <td class="col-price">{{ money(item.unitPriceMinor, d.currencyCode) }}</td>
-          <td class="col-amt">{{ money(item.totalMinor, d.currencyCode) }}</td>
+          <th class="th-desc">Item</th>
+          <th class="th-qty">Qty</th>
+          <th class="th-amt">Amount</th>
         </tr>
-      } @empty {
-        <tr>
-          <td colspan="5" class="empty-row">No items yet — add your first item to see it here.</td>
-        </tr>
-      }
-    </tbody>
-  </table>
-
-  <section class="summary">
-    <div class="words">
-      <span class="label">Amount in words</span>
-      <p>{{ amountInWords() }}</p>
-    </div>
-    <div class="totals">
-      <div class="row">
-        <span>Subtotal</span><span>{{ money(c.subTotalMinor, d.currencyCode) }}</span>
-      </div>
-      @if (c.discountMinor > 0) {
-        <div class="row">
-          <span>Discount</span><span>− {{ money(c.discountMinor, d.currencyCode) }}</span>
-        </div>
-      }
-      @if (c.vatRate > 0) {
-        <div class="row">
-          <span>VAT ({{ c.vatRate }}%)</span><span>{{ money(c.vatAmountMinor, d.currencyCode) }}</span>
-        </div>
-      }
-      <div class="row grand">
-        <span>Grand Total</span><span>{{ money(c.grandTotalMinor, d.currencyCode) }}</span>
-      </div>
-      @if ((d.amountPaidMinor || 0) > 0) {
-        <div class="row">
-          <span>Amount Paid</span><span>{{ money(d.amountPaidMinor, d.currencyCode) }}</span>
-        </div>
-      }
-      @if (d.status === 'PARTIAL') {
-        <div class="row balance">
-          <span>Balance Due</span>
-          <span>{{ money(d.balanceDueMinor ?? (c.grandTotalMinor - (d.amountPaidMinor || 0)), d.currencyCode) }}</span>
-        </div>
-      }
-    </div>
-  </section>
-
-  @if (showBank()) {
-    <section class="bank-box">
-      <div class="label">Pay to this account</div>
-      <div class="bank-grid">
-        @if (t.bankDetails.bankName) {
-          <div><span class="muted">Bank</span><strong>{{ t.bankDetails.bankName }}</strong></div>
+      </thead>
+      <tbody>
+        @for (item of items; track $index) {
+          <tr>
+            <td class="th-desc">
+              <span class="th-item-name">{{ item.description }}</span>
+              <span class="th-unit">{{ money(item.unitPriceMinor, d.currencyCode) }} each</span>
+            </td>
+            <td class="th-qty">{{ item.quantity }}</td>
+            <td class="th-amt">{{ money(item.totalMinor, d.currencyCode) }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="3" class="empty-row">No items yet — add your first item to see it here.</td>
+          </tr>
         }
-        @if (t.bankDetails.accountName) {
-          <div><span class="muted">Account Name</span><strong>{{ t.bankDetails.accountName }}</strong></div>
+      </tbody>
+    </table>
+
+    <div class="th-sep"></div>
+
+    <section class="summary th-summary">
+      <div class="words">
+        <span class="label">Amount in words</span>
+        <p>{{ amountInWords() }}</p>
+      </div>
+      <div class="totals th-totals">
+        <div class="row">
+          <span>Subtotal</span><span>{{ money(c.subTotalMinor, d.currencyCode) }}</span>
+        </div>
+        @if (c.discountMinor > 0) {
+          <div class="row">
+            <span>Discount</span><span>− {{ money(c.discountMinor, d.currencyCode) }}</span>
+          </div>
         }
-        @if (t.bankDetails.accountNumber) {
-          <div><span class="muted">Account Number</span><strong class="acct">{{ t.bankDetails.accountNumber }}</strong></div>
+        @if (c.vatRate > 0) {
+          <div class="row">
+            <span>VAT ({{ c.vatRate }}%)</span><span>{{ money(c.vatAmountMinor, d.currencyCode) }}</span>
+          </div>
+        }
+        <div class="row grand">
+          <span>Grand Total</span><span>{{ money(c.grandTotalMinor, d.currencyCode) }}</span>
+        </div>
+        @if ((d.amountPaidMinor || 0) > 0) {
+          <div class="row">
+            <span>Amount Paid</span><span>{{ money(d.amountPaidMinor, d.currencyCode) }}</span>
+          </div>
+        }
+        @if (d.status === 'PARTIAL') {
+          <div class="row balance">
+            <span>Balance Due</span>
+            <span>{{ money(d.balanceDueMinor ?? (c.grandTotalMinor - (d.amountPaidMinor || 0)), d.currencyCode) }}</span>
+          </div>
         }
       </div>
     </section>
-  }
 
-  @if (d.notes) {
-    <p class="notes"><span class="label">Notes:</span> {{ d.notes }}</p>
-  }
-
-  <footer class="inv-footer">
-    @if (t.layoutStyle === 'classic-booklet') {
-      <div class="sign-area">
-        <div class="sign-box sign-box-customer">
-          @if (customerSig(); as cs) {
-            <ng-container [ngTemplateOutlet]="custSigTpl" [ngTemplateOutletContext]="{ $implicit: cs }" />
+    @if (showBank()) {
+      <section class="bank-box th-bank">
+        <div class="label">Pay to this account</div>
+        <div class="th-bank-lines">
+          @if (t.bankDetails.bankName) {
+            <div><span class="muted">Bank</span><strong>{{ t.bankDetails.bankName }}</strong></div>
           }
-          <span>Customer's Sign</span>
+          @if (t.bankDetails.accountName) {
+            <div><span class="muted">Account Name</span><strong>{{ t.bankDetails.accountName }}</strong></div>
+          }
+          @if (t.bankDetails.accountNumber) {
+            <div><span class="muted">Account Number</span><strong class="acct">{{ t.bankDetails.accountNumber }}</strong></div>
+          }
         </div>
-        <div class="sign-box sign-box-manager">
-          @if (signature(); as sig) {
-            <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: false }" />
-          } @else {
-            @if (showStamp()) {
+      </section>
+    }
+
+    @if (d.notes) {
+      <p class="notes"><span class="label">Notes:</span> {{ d.notes }}</p>
+    }
+
+    <footer class="inv-footer th-footer">
+      @if (signature() || showStamp() || customerSig() || isPaid()) {
+        <div class="th-sign">
+          @if (customerSig(); as cs) {
+            <div class="th-sign-block">
+              <ng-container [ngTemplateOutlet]="custSigTpl" [ngTemplateOutletContext]="{ $implicit: cs }" />
+              <span class="th-sign-label">Customer's Signature</span>
+            </div>
+          }
+          <div class="th-sign-block">
+            @if (signature(); as sig) {
+              <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: true }" />
+            } @else if (showStamp()) {
               <img
                 [src]="biz.stampOrSignatureUrl"
                 alt="Stamp or signature"
@@ -198,11 +192,198 @@
             } @else if (isPaid()) {
               <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
             }
+            @if (t.bankDetails.accountName || biz.businessName) {
+              <span class="th-sign-label">For: {{ t.bankDetails.accountName || biz.businessName }}</span>
+            }
+          </div>
+        </div>
+      }
+      @if (t.footerNote) {
+        <p class="footer-note">{{ t.footerNote }}</p>
+      }
+      <p class="powered">Generated with Receipts.online</p>
+    </footer>
+  </div>
+} @else if (layoutStyle() === 'global-invoice') {
+  <!-- ===================== Global Invoice — structured international invoice layout ===================== -->
+  <div [class]="paperClasses()" [style.--brand]="t.primaryColor" [style.--brand-soft]="softColor()">
+    @if (t.showWatermark) {
+      <div class="watermark" aria-hidden="true">{{ d.status === 'PAID' ? 'PAID' : (biz.businessName || 'ORIGINAL') }}</div>
+    }
+
+    <div class="gi-masthead">
+      <div class="gi-brand">
+        <div class="brand-mark">
+          @if (showLogo()) {
+            <img
+              [src]="biz.logoUrl"
+              alt="Business logo"
+              class="logo"
+              crossorigin="anonymous"
+              (error)="markImageFailed(biz.logoUrl)"
+            />
+          } @else {
+            <div class="monogram" aria-hidden="true">{{ monogram() }}</div>
           }
-          <span>Manager's Sign</span>
+        </div>
+        <div class="biz-info">
+          <h1 class="biz-name">{{ biz.businessName || 'Your Business Name' }}</h1>
+          @if (biz.tagline) {
+            <p class="biz-tagline">{{ biz.tagline }}</p>
+          }
+          @if (biz.address) {
+            <p class="biz-line">{{ biz.address }}</p>
+          }
+          @if ((biz.phones && biz.phones.length) || biz.email) {
+            <p class="biz-line">
+              @if (biz.phones && biz.phones.length) {
+                <span>{{ biz.phones.join(' · ') }}</span>
+              }
+              @if (biz.email) {
+                <span>@if (biz.phones && biz.phones.length) { · } {{ biz.email }}</span>
+              }
+            </p>
+          }
+          @if (biz.rcNumber) {
+            <p class="biz-line">RC: {{ biz.rcNumber }}</p>
+          }
         </div>
       </div>
-    } @else {
+
+      <aside class="gi-doc-panel">
+        <div class="gi-doc-title">{{ docLabel() }}</div>
+        <div class="gi-meta">
+          @if (displayNumber()) {
+            <div><span>Document No.</span><strong>{{ displayNumber() }}</strong></div>
+          }
+          @if (referenceNumber()) {
+            <div><span>Reference</span><strong>{{ referenceNumber() }}</strong></div>
+          }
+          @if (d.issueDate) {
+            <div><span>Issue Date</span><strong>{{ readableDate(d.issueDate) }}</strong></div>
+          }
+          @if (d.dueDate) {
+            <div><span>Due Date</span><strong>{{ readableDate(d.dueDate) }}</strong></div>
+          }
+        </div>
+      </aside>
+    </div>
+
+    <div class="gi-parties">
+      <section class="gi-party">
+        <div class="label">Billed To</div>
+        <div class="cust-name">{{ d.customer.name || 'Customer' }}</div>
+        @if (d.customer.address) {
+          <div class="cust-line">{{ d.customer.address }}</div>
+        }
+        @if (d.customer.phone) {
+          <div class="cust-line">{{ d.customer.phone }}</div>
+        }
+        @if (d.customer.email) {
+          <div class="cust-line">{{ d.customer.email }}</div>
+        }
+      </section>
+
+      <aside class="gi-amount-panel">
+        <div class="gi-amount-label">{{ amountHeadlineLabel() }}</div>
+        <div class="gi-amount-value">{{ money(amountHeadlineMinor(), d.currencyCode) }}</div>
+        <div class="gi-status">
+          @if (isPaid()) {
+            <span class="paid-stamp">PAID ✓</span>
+          } @else if (d.status === 'PARTIAL') {
+            <span class="status-pill partial">PARTLY PAID</span>
+          } @else {
+            <span class="status-pill unpaid">UNPAID</span>
+          }
+        </div>
+      </aside>
+    </div>
+
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th class="col-no">#</th>
+          <th class="col-desc">Description</th>
+          <th class="col-qty">Qty</th>
+          <th class="col-price">Unit Price</th>
+          <th class="col-amt">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of items; track $index; let i = $index) {
+          <tr>
+            <td class="col-no">{{ i + 1 }}</td>
+            <td class="col-desc">{{ item.description }}</td>
+            <td class="col-qty">{{ item.quantity }}</td>
+            <td class="col-price">{{ money(item.unitPriceMinor, d.currencyCode) }}</td>
+            <td class="col-amt">{{ money(item.totalMinor, d.currencyCode) }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty-row">No items yet — add your first item to see it here.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <section class="summary">
+      <div class="words">
+        <span class="label">Amount in words</span>
+        <p>{{ amountInWords() }}</p>
+      </div>
+      <div class="totals">
+        <div class="row">
+          <span>Subtotal</span><span>{{ money(c.subTotalMinor, d.currencyCode) }}</span>
+        </div>
+        @if (c.discountMinor > 0) {
+          <div class="row">
+            <span>Discount</span><span>− {{ money(c.discountMinor, d.currencyCode) }}</span>
+          </div>
+        }
+        @if (c.vatRate > 0) {
+          <div class="row">
+            <span>VAT ({{ c.vatRate }}%)</span><span>{{ money(c.vatAmountMinor, d.currencyCode) }}</span>
+          </div>
+        }
+        <div class="row grand">
+          <span>Grand Total</span><span>{{ money(c.grandTotalMinor, d.currencyCode) }}</span>
+        </div>
+        @if ((d.amountPaidMinor || 0) > 0) {
+          <div class="row">
+            <span>Amount Paid</span><span>{{ money(d.amountPaidMinor, d.currencyCode) }}</span>
+          </div>
+        }
+        @if (d.status === 'PARTIAL') {
+          <div class="row balance">
+            <span>Balance Due</span>
+            <span>{{ money(d.balanceDueMinor ?? (c.grandTotalMinor - (d.amountPaidMinor || 0)), d.currencyCode) }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (showBank()) {
+      <section class="bank-box">
+        <div class="label">Pay to this account</div>
+        <div class="bank-grid">
+          @if (t.bankDetails.bankName) {
+            <div><span class="muted">Bank</span><strong>{{ t.bankDetails.bankName }}</strong></div>
+          }
+          @if (t.bankDetails.accountName) {
+            <div><span class="muted">Account Name</span><strong>{{ t.bankDetails.accountName }}</strong></div>
+          }
+          @if (t.bankDetails.accountNumber) {
+            <div><span class="muted">Account Number</span><strong class="acct">{{ t.bankDetails.accountNumber }}</strong></div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (d.notes) {
+      <p class="notes"><span class="label">Notes:</span> {{ d.notes }}</p>
+    }
+
+    <footer class="inv-footer">
       <div class="sign-area" [class.sign-area-split]="!!customerSig()">
         @if (customerSig(); as cs) {
           <div class="sign-col sign-col-left">
@@ -212,9 +393,214 @@
         }
         <div class="sign-col sign-col-right">
           @if (signature(); as sig) {
-            <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: t.layoutStyle === 'thermal-pos' }" />
-          } @else {
-            @if (showStamp()) {
+            <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: false }" />
+          } @else if (showStamp()) {
+            <img
+              [src]="biz.stampOrSignatureUrl"
+              alt="Stamp or signature"
+              class="stamp-img"
+              crossorigin="anonymous"
+              (error)="markImageFailed(biz.stampOrSignatureUrl)"
+            />
+          } @else if (isPaid()) {
+            <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
+          }
+          @if (t.bankDetails.accountName || biz.businessName) {
+            <div class="sign-line sign-col-label">For: {{ t.bankDetails.accountName || biz.businessName }}</div>
+          }
+        </div>
+      </div>
+      @if (t.footerNote) {
+        <p class="footer-note">{{ t.footerNote }}</p>
+      }
+      <p class="powered">Generated with Receipts.online</p>
+    </footer>
+  </div>
+} @else {
+  <!-- ===================== Shared A4 layout (Classic, Modern, Metro, Emerald Bold, Executive, Studio Serif, Heritage, Noir) ===================== -->
+  <div [class]="paperClasses()" [style.--brand]="t.primaryColor" [style.--brand-soft]="softColor()">
+    @if (t.showWatermark) {
+      <div class="watermark" aria-hidden="true">{{ d.status === 'PAID' ? 'PAID' : (biz.businessName || 'ORIGINAL') }}</div>
+    }
+
+    <header class="inv-header">
+      <div class="brand-mark">
+        @if (showLogo()) {
+          <img
+            [src]="biz.logoUrl"
+            alt="Business logo"
+            class="logo"
+            crossorigin="anonymous"
+            (error)="markImageFailed(biz.logoUrl)"
+          />
+        } @else {
+          <div class="monogram" aria-hidden="true">{{ monogram() }}</div>
+        }
+      </div>
+      <div class="biz-info">
+        <h1 class="biz-name">{{ biz.businessName || 'Your Business Name' }}</h1>
+        @if (biz.tagline) {
+          <p class="biz-tagline">{{ biz.tagline }}</p>
+        }
+        @if (biz.address) {
+          <p class="biz-line">{{ biz.address }}</p>
+        }
+        @if ((biz.phones && biz.phones.length) || biz.email) {
+          <p class="biz-line">
+            @if (biz.phones && biz.phones.length) {
+              <span>{{ biz.phones.join(' · ') }}</span>
+            }
+            @if (biz.email) {
+              <span>@if (biz.phones && biz.phones.length) { · } {{ biz.email }}</span>
+            }
+          </p>
+        }
+        @if (biz.rcNumber) {
+          <p class="biz-line">RC: {{ biz.rcNumber }}</p>
+        }
+      </div>
+    </header>
+
+    <div class="doc-banner">
+      <div class="doc-title">{{ docLabel() }}</div>
+      <div class="doc-meta">
+        @if (displayNumber()) {
+          <div><span class="muted">No:</span> <strong>{{ displayNumber() }}</strong></div>
+        }
+        @if (referenceNumber()) {
+          <div><span class="muted">Ref:</span> {{ referenceNumber() }}</div>
+        }
+        @if (d.issueDate) {
+          <div><span class="muted">Date:</span> {{ readableDate(d.issueDate) }}</div>
+        }
+        @if (d.dueDate) {
+          <div><span class="muted">Due:</span> {{ readableDate(d.dueDate) }}</div>
+        }
+      </div>
+    </div>
+
+    <section class="customer-row">
+      <div class="cust-block">
+        <div class="label">Billed To</div>
+        <div class="cust-name">{{ d.customer.name || 'Customer' }}</div>
+        @if (d.customer.address) {
+          <div class="cust-line">{{ d.customer.address }}</div>
+        }
+        @if (d.customer.phone) {
+          <div class="cust-line">{{ d.customer.phone }}</div>
+        }
+        @if (d.customer.email) {
+          <div class="cust-line">{{ d.customer.email }}</div>
+        }
+      </div>
+      <div class="status-block">
+        @if (isPaid()) {
+          <span class="paid-stamp">PAID ✓</span>
+        } @else if (d.status === 'PARTIAL') {
+          <span class="status-pill partial">PARTLY PAID</span>
+        } @else {
+          <span class="status-pill unpaid">UNPAID</span>
+        }
+      </div>
+    </section>
+
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th class="col-no">#</th>
+          <th class="col-desc">Description</th>
+          <th class="col-qty">Qty</th>
+          <th class="col-price">Unit Price</th>
+          <th class="col-amt">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of items; track $index; let i = $index) {
+          <tr>
+            <td class="col-no">{{ i + 1 }}</td>
+            <td class="col-desc">{{ item.description }}</td>
+            <td class="col-qty">{{ item.quantity }}</td>
+            <td class="col-price">{{ money(item.unitPriceMinor, d.currencyCode) }}</td>
+            <td class="col-amt">{{ money(item.totalMinor, d.currencyCode) }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty-row">No items yet — add your first item to see it here.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <section class="summary">
+      <div class="words">
+        <span class="label">Amount in words</span>
+        <p>{{ amountInWords() }}</p>
+      </div>
+      <div class="totals">
+        <div class="row">
+          <span>Subtotal</span><span>{{ money(c.subTotalMinor, d.currencyCode) }}</span>
+        </div>
+        @if (c.discountMinor > 0) {
+          <div class="row">
+            <span>Discount</span><span>− {{ money(c.discountMinor, d.currencyCode) }}</span>
+          </div>
+        }
+        @if (c.vatRate > 0) {
+          <div class="row">
+            <span>VAT ({{ c.vatRate }}%)</span><span>{{ money(c.vatAmountMinor, d.currencyCode) }}</span>
+          </div>
+        }
+        <div class="row grand">
+          <span>Grand Total</span><span>{{ money(c.grandTotalMinor, d.currencyCode) }}</span>
+        </div>
+        @if ((d.amountPaidMinor || 0) > 0) {
+          <div class="row">
+            <span>Amount Paid</span><span>{{ money(d.amountPaidMinor, d.currencyCode) }}</span>
+          </div>
+        }
+        @if (d.status === 'PARTIAL') {
+          <div class="row balance">
+            <span>Balance Due</span>
+            <span>{{ money(d.balanceDueMinor ?? (c.grandTotalMinor - (d.amountPaidMinor || 0)), d.currencyCode) }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (showBank()) {
+      <section class="bank-box">
+        <div class="label">Pay to this account</div>
+        <div class="bank-grid">
+          @if (t.bankDetails.bankName) {
+            <div><span class="muted">Bank</span><strong>{{ t.bankDetails.bankName }}</strong></div>
+          }
+          @if (t.bankDetails.accountName) {
+            <div><span class="muted">Account Name</span><strong>{{ t.bankDetails.accountName }}</strong></div>
+          }
+          @if (t.bankDetails.accountNumber) {
+            <div><span class="muted">Account Number</span><strong class="acct">{{ t.bankDetails.accountNumber }}</strong></div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (d.notes) {
+      <p class="notes"><span class="label">Notes:</span> {{ d.notes }}</p>
+    }
+
+    <footer class="inv-footer">
+      @if (usesBookletSignatures()) {
+        <div class="sign-area">
+          <div class="sign-box sign-box-customer">
+            @if (customerSig(); as cs) {
+              <ng-container [ngTemplateOutlet]="custSigTpl" [ngTemplateOutletContext]="{ $implicit: cs }" />
+            }
+            <span>Customer's Sign</span>
+          </div>
+          <div class="sign-box sign-box-manager">
+            @if (signature(); as sig) {
+              <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: false }" />
+            } @else if (showStamp()) {
               <img
                 [src]="biz.stampOrSignatureUrl"
                 alt="Stamp or signature"
@@ -225,19 +611,44 @@
             } @else if (isPaid()) {
               <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
             }
-          }
-          @if (t.bankDetails.accountName || biz.businessName) {
-            <div class="sign-line sign-col-label">For: {{ t.bankDetails.accountName || biz.businessName }}</div>
-          }
+            <span>Manager's Sign</span>
+          </div>
         </div>
-      </div>
-    }
-    @if (t.footerNote) {
-      <p class="footer-note">{{ t.footerNote }}</p>
-    }
-    <p class="powered">Generated with Receipts.online</p>
-  </footer>
-</div>
+      } @else {
+        <div class="sign-area" [class.sign-area-split]="!!customerSig()">
+          @if (customerSig(); as cs) {
+            <div class="sign-col sign-col-left">
+              <ng-container [ngTemplateOutlet]="custSigTpl" [ngTemplateOutletContext]="{ $implicit: cs }" />
+              <div class="sign-line sign-col-label">Customer's Signature</div>
+            </div>
+          }
+          <div class="sign-col sign-col-right">
+            @if (signature(); as sig) {
+              <ng-container [ngTemplateOutlet]="ownerSigTpl" [ngTemplateOutletContext]="{ $implicit: sig, compact: false }" />
+            } @else if (showStamp()) {
+              <img
+                [src]="biz.stampOrSignatureUrl"
+                alt="Stamp or signature"
+                class="stamp-img"
+                crossorigin="anonymous"
+                (error)="markImageFailed(biz.stampOrSignatureUrl)"
+              />
+            } @else if (isPaid()) {
+              <div class="auto-stamp">PAID — {{ biz.businessName }}</div>
+            }
+            @if (t.bankDetails.accountName || biz.businessName) {
+              <div class="sign-line sign-col-label">For: {{ t.bankDetails.accountName || biz.businessName }}</div>
+            }
+          </div>
+        </div>
+      }
+      @if (t.footerNote) {
+        <p class="footer-note">{{ t.footerNote }}</p>
+      }
+      <p class="powered">Generated with Receipts.online</p>
+    </footer>
+  </div>
+}
 
 <!-- ===== Reusable signature blocks (rendered inside the paper above) ===== -->
 <ng-template #ownerSigTpl let-sig let-compact="compact">

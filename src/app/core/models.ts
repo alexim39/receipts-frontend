@@ -3,7 +3,19 @@ export type PlanPeriod = 'monthly' | 'annual';
 export type DocumentType = 'INVOICE' | 'RECEIPT';
 export type InvoiceStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
 export type PaymentMethod = 'cash' | 'transfer' | 'pos' | 'online' | 'other';
-export type LayoutStyle = 'classic-booklet' | 'modern-corporate' | 'thermal-pos';
+export type LayoutStyle =
+  | 'classic-booklet'
+  | 'modern-corporate'
+  | 'thermal-pos'
+  | 'metro-minimal'
+  | 'emerald-bold'
+  | 'executive-letterhead'
+  | 'global-invoice'
+  | 'studio-serif'
+  | 'heritage-booklet'
+  | 'noir-prestige';
+export type TemplateRequiredPlan = 'free' | 'pro' | 'business';
+export type TemplatePrintFamily = 'a4' | 'thermal';
 export type SignatureStyle = 'classic' | 'casual' | 'minimal';
 export type SignatureImagePlacement = 'above' | 'instead';
 
@@ -50,6 +62,10 @@ export interface EntitlementFeatures {
   hideFooter: boolean;
   csvExport: boolean;
   prioritySupport: boolean;
+  /** Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice & Studio Serif (Pro, Business, trial). */
+  premiumTemplates: boolean;
+  /** Heritage Booklet & Noir Prestige (Business only). */
+  businessTemplates: boolean;
   onlinePayments: boolean;
   onlineFeeBps: number;
 }
@@ -467,6 +483,8 @@ export interface PricingTier {
   period: string;
   limit: number | null;
   features: string[];
+  /** Layout ids included in this tier (from the backend template catalogue). */
+  templates?: LayoutStyle[];
   onlineFeeBps: number;
   reminderSmsPerMonth: number;
 }
@@ -493,9 +511,21 @@ export interface Pricing {
     features: string[];
   };
   tiers?: PricingTier[];
+  /** Full template catalogue with required plans (authoritative server copy). */
+  templates?: TemplateCatalogueItem[];
   trial?: TrialInfo;
   paymentsConfigured: boolean;
   supportWhatsapp: string;
+}
+
+export interface TemplateCatalogueItem {
+  id: LayoutStyle;
+  name: string;
+  short: string;
+  description: string;
+  requiredPlan: TemplateRequiredPlan;
+  badge: string;
+  printFamily: TemplatePrintFamily;
 }
 
 export interface Tokens {

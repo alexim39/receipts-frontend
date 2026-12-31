@@ -83,7 +83,7 @@ export class LandingPage {
   ];
 
   readonly features = [
-    { icon: '📖', title: 'Looks like your booklet', text: 'Classic Nigerian booklet, modern corporate or thermal shop slip — with your logo, colours, watermark and signature.' },
+    { icon: '📖', title: '10 professional designs', text: 'Classic booklet, modern corporate and thermal shop slip on every plan — plus premium Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice, Studio Serif, Heritage Booklet and Noir Prestige designs, with your logo, colours, watermark and signature.' },
     { icon: '💬', title: 'WhatsApp-first sharing', text: 'A ready-to-send message with a link that shows a rich preview: business name, invoice number and amount.' },
     { icon: '🧮', title: 'No more maths mistakes', text: 'Line totals, discounts, 7.5% VAT and “Amount in Words” are calculated automatically.' },
     { icon: '💳', title: 'Get paid faster', text: 'Customers pay the balance right on the invoice link — card, bank transfer, USSD or QR — and the receipt marks itself PAID automatically. Or they copy your account number in one tap.' },

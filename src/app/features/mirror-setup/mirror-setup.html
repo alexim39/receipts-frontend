@@ -337,26 +337,86 @@
             <div class="card stack">
               <div>
                 <h2 class="h3">Pick your receipt style</h2>
-                <p class="hint">Tap a design — the preview updates instantly.</p>
-                <div class="layout-grid mt-8">
-                  @for (l of layouts; track l.id) {
-                    <button
-                      type="button"
-                      class="layout-card"
-                      [class.active]="layoutStyle() === l.id"
-                      [attr.aria-pressed]="layoutStyle() === l.id"
-                      (click)="layoutStyle.set(l.id)"
-                    >
-                      <span class="thumb" [class]="'thumb thumb-' + l.id" aria-hidden="true">
-                        <i class="t-head"></i>
-                        <i class="t-line"></i>
-                        <i class="t-line short"></i>
-                        <i class="t-grid"></i>
-                        <i class="t-line short"></i>
+                <p class="hint">
+                  Tap a design — the preview updates instantly. Pro &amp; Business designs can be previewed before you upgrade.
+                </p>
+
+                @if (previewOnly()) {
+                  <div class="banner banner-warn layout-notice" role="status">
+                    <div class="grow">
+                      <strong>Preview only — {{ selectedLayout().name }} is a {{ requiredPlanLabel(selectedLayout().requiredPlan) }} design.</strong>
+                      <span class="layout-notice-text">
+                        Preview it here as much as you like. Upgrade to {{ requiredPlanLabel(selectedLayout().requiredPlan) }} to save it and use it
+                        on real invoices — or pick an included design to keep saving.
                       </span>
-                      <span class="layout-name">{{ l.name }}</span>
-                      <span class="hint">{{ l.description }}</span>
-                    </button>
+                    </div>
+                    <div class="row wrap">
+                      <a class="btn btn-primary btn-sm" routerLink="/upgrade">See plans</a>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="useClassicLayout()">Use {{ classicFallback.short }}</button>
+                    </div>
+                  </div>
+                } @else if (keepSavedLocked()) {
+                  <div class="banner banner-info layout-notice" role="status">
+                    <div class="grow">
+                      <strong>Your saved design {{ selectedLayout().name }} needs {{ requiredPlanLabel(selectedLayout().requiredPlan) }}.</strong>
+                      <span class="layout-notice-text">
+                        New invoices will use {{ classicFallback.name }} for now so nothing breaks. Your saved choice is kept and comes back as
+                        soon as you upgrade.
+                      </span>
+                    </div>
+                    <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade to {{ requiredPlanLabel(selectedLayout().requiredPlan) }}</a>
+                  </div>
+                }
+
+                <div class="layout-groups mt-8">
+                  @for (group of layoutGroups(); track group.key) {
+                    <section class="layout-group" [attr.aria-label]="group.label">
+                      <div class="layout-group-head">
+                        <h3 class="layout-group-title">{{ group.label }}</h3>
+                        <p class="hint">{{ group.hint }}</p>
+                      </div>
+                      <div class="layout-grid">
+                        @for (l of group.items; track l.id) {
+                          <button
+                            type="button"
+                            class="layout-card"
+                            [class.active]="layoutStyle() === l.id"
+                            [class.locked]="l.locked"
+                            [class.previewing]="layoutStyle() === l.id && l.locked && l.id !== savedLayout()"
+                            [attr.aria-pressed]="layoutStyle() === l.id"
+                            [disabled]="saving()"
+                            (click)="selectLayout(l.id)"
+                          >
+                            <span class="thumb" [class]="'thumb thumb-' + l.id" aria-hidden="true">
+                              <i class="t-head"></i>
+                              <i class="t-line"></i>
+                              <i class="t-line short"></i>
+                              <i class="t-grid"></i>
+                              <i class="t-line short"></i>
+                            </span>
+                            <span class="layout-name">
+                              {{ l.name }}
+                              @if (l.badge) {
+                                <span class="layout-badge" [class.business]="l.badge === 'BUSINESS'">{{ l.badge }}</span>
+                              }
+                            </span>
+                            <span class="layout-desc hint">{{ l.description }}</span>
+                            <span class="layout-meta">
+                              @if (l.locked) {
+                                <span class="layout-status is-locked">
+                                  <app-ui-icon name="lock" />
+                                  {{ l.id === savedLayout() ? 'Saved · needs ' + requiredPlanLabel(l.requiredPlan) : 'Preview only' }}
+                                </span>
+                              } @else if (l.badge) {
+                                <span class="layout-status is-included"><app-ui-icon name="check" /> Included in your plan</span>
+                              } @else {
+                                <span class="layout-status is-included"><app-ui-icon name="check" /> Included</span>
+                              }
+                            </span>
+                          </button>
+                        }
+                      </div>
+                    </section>
                   }
                 </div>
               </div>
@@ -478,13 +538,18 @@
 
               <div class="row-between wrap mt-8 save-bar">
                 <button type="button" class="btn btn-outline" (click)="back()">← Back</button>
-                <div class="row wrap">
-                  <button type="button" class="btn btn-outline" [disabled]="saving()" (click)="save(false)">
-                    {{ saving() ? 'Saving…' : 'Save' }}
-                  </button>
-                  <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save(true)">
-                    {{ saving() ? 'Saving…' : 'Save & finish ✓' }}
-                  </button>
+                <div class="save-actions">
+                  @if (previewOnly()) {
+                    <span class="hint save-hint">Preview only — pick an included design or upgrade to save.</span>
+                  }
+                  <div class="row wrap">
+                    <button type="button" class="btn btn-outline" [disabled]="saving() || previewOnly()" (click)="save(false)">
+                      {{ saving() ? 'Saving…' : 'Save' }}
+                    </button>
+                    <button type="button" class="btn btn-primary" [disabled]="saving() || previewOnly()" (click)="save(true)">
+                      {{ saving() ? 'Saving…' : 'Save & finish ✓' }}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -504,9 +569,14 @@
         <div class="preview-frame">
           <app-invoice-renderer [doc]="previewDoc()" [business]="previewBusiness()" [printable]="false" />
         </div>
-        <p class="hint text-center mt-8">
-          {{ previewMode() === 'public' ? 'This is exactly what your customer sees when they open the link.' : 'Updates as you type — your real invoices use this design.' }}
+        <p class="hint text-center mt-8" [class.preview-warning]="previewOnly() || keepSavedLocked()">
+          {{ previewCaption() }}
         </p>
+        @if (previewOnly() || keepSavedLocked()) {
+          <p class="hint text-center mt-4">
+            <a class="upgrade-link" routerLink="/upgrade">{{ upgradeLinkText() }}</a>
+          </p>
+        }
       </aside>
     </div>
   }

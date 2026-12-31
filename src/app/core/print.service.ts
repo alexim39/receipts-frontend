@@ -31,8 +31,8 @@ export class PrintService {
 
   private layoutOf(business: any, doc: any): string {
     return (
-      business?.templateConfig?.layoutStyle ||
       (doc as any)?.businessSnapshot?.templateConfig?.layoutStyle ||
+      business?.templateConfig?.layoutStyle ||
       'classic-booklet'
     );
   }

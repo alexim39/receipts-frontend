@@ -52,7 +52,7 @@ import { ShareBarComponent } from '../../shared/share-bar/share-bar';
         <div class="about-grid">
           <article class="about-feature">
             <h3 class="h3">Mirrors your paper booklet</h3>
-            <p class="muted">Classic booklet, modern corporate or thermal POS layouts — so customers recognise your receipt instantly.</p>
+            <p class="muted">Ten professional receipt and invoice designs — from Classic booklet, Modern corporate and thermal POS to premium Metro Minimal, Emerald Bold (made for electronics &amp; retail counters), Executive Letterhead, Global Invoice, Studio Serif, Heritage Booklet and Noir Prestige — built to be used anywhere in the world.</p>
           </article>
           <article class="about-feature">
             <h3 class="h3">WhatsApp-first sharing</h3>

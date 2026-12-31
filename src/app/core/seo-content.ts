@@ -29,7 +29,7 @@ export const FALLBACK_TIERS: PricingTier[] = [
     limit: 10,
     features: [
       'Up to 10 invoices or receipts each month',
-      'All 3 receipt designs',
+      'All 3 base receipt designs',
       'Share by WhatsApp, email or link',
       'Public customer view with PDF download',
     ],
@@ -74,6 +74,7 @@ export const FALLBACK_TIERS: PricingTier[] = [
     features: [
       'All free tier features',
       'Unlimited invoices & receipts',
+      '8 receipt designs incl. Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice & Studio Serif',
       'Share by SMS too',
       'Your custom logo, stamp or signature image',
       'Payment reminders',
@@ -98,6 +99,7 @@ export const FALLBACK_TIERS: PricingTier[] = [
     limit: null,
     features: [
       'All Pro features',
+      'All 10 receipt designs incl. exclusive Heritage Booklet & Noir Prestige',
       'CSV export of invoices & payments',
       'Higher reminder SMS allowance (300 a month)',
       'Lowest online payment fee (0.75%)',
@@ -124,7 +126,7 @@ export function landingFaqs(trialDays: number = FALLBACK_TRIAL_DAYS, freeLimit: 
     },
     {
       q: 'Can I keep my current receipt design?',
-      a: 'Yes — that is the whole point. Starter, Pro and Business let you add your logo, stamp or signature, choose your colour and one of 3 layouts that mirrors your paper booklet.',
+      a: 'Yes — that is the whole point. Every plan includes 3 base layouts, Pro adds Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif (8 in total), and Business adds the exclusive Heritage Booklet and Noir Prestige (10 in total). Choose your colour and a layout that suits your business — and add your logo, stamp or signature.',
     },
     {
       q: 'Can my customers pay me online?',
@@ -140,11 +142,15 @@ export function landingFaqs(trialDays: number = FALLBACK_TRIAL_DAYS, freeLimit: 
 export const PRICING_FAQS: { q: string; a: string }[] = [
   {
     q: 'Is there a free plan?',
-    a: 'Yes. The Free plan lets you create up to 10 invoices or receipts each month, with all 3 receipt designs and sharing by WhatsApp, email or link — no card needed.',
+    a: 'Yes. The Free plan lets you create up to 10 invoices or receipts each month, with all 3 base receipt designs and sharing by WhatsApp, email or link — no card needed.',
   },
   {
     q: 'How does the 14-day Pro trial work?',
-    a: 'Every new account gets full Pro access free for 14 days from sign-up — no card needed. It unlocks unlimited invoices, your custom logo & stamp, SMS sharing, automatic reminders and no footer. When it ends you move to Free automatically unless you choose a paid plan.',
+    a: 'Every new account gets full Pro access free for 14 days from sign-up — no card needed. It unlocks unlimited invoices, your custom logo & stamp, 8 receipt designs (including Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif), SMS sharing, automatic reminders and no footer. When it ends you move to Free automatically unless you choose a paid plan.',
+  },
+  {
+    q: 'Which receipt designs can I use on each plan?',
+    a: 'Free and Starter include 3 base designs: Classic receipt booklet, Modern corporate and Shop slip (thermal). Pro (and the 14-day Pro trial) adds 5 premium designs: Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif — 8 in total. Business adds the exclusive Heritage Booklet and Noir Prestige for 10 designs in total. You can preview any premium design before upgrading.',
   },
   {
     q: 'What payment methods can I use?',
@@ -171,7 +177,9 @@ export const PRICING_FAQS: { q: string; a: string }[] = [
 /** Rows for the pricing comparison table: [feature, free, starter, pro, business]. */
 export const PRICING_COMPARISON: { feature: string; values: [string, string, string, string] }[] = [
   { feature: 'Invoices / receipts per month', values: ['10', '50', 'Unlimited', 'Unlimited'] },
-  { feature: 'All 3 receipt designs', values: ['✓', '✓', '✓', '✓'] },
+  { feature: 'Receipt designs included', values: ['3', '3', '8', '10'] },
+  { feature: 'Pro designs: Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice, Studio Serif', values: ['—', '—', '✓', '✓'] },
+  { feature: 'Exclusive Business designs: Heritage Booklet, Noir Prestige', values: ['—', '—', '—', '✓'] },
   { feature: 'Share by WhatsApp, email or link', values: ['✓', '✓', '✓', '✓'] },
   { feature: 'Share by SMS', values: ['—', '✓', '✓', '✓'] },
   { feature: 'Custom logo, stamp or signature image', values: ['—', '✓', '✓', '✓'] },
@@ -207,6 +215,10 @@ export const HELP_FAQS: { q: string; a: string }[] = [
   {
     q: 'Can I add my own logo, stamp or signature?',
     a: 'Yes — custom logo, stamp and signature uploads are available on Starter, Pro and Business. Every new account also gets full Pro access free for 14 days from sign-up, so you can upload both right away in Receipt style & business profile → Logo & stamp. On the Free plan your receipts show a neat monogram with your business initials, and paid receipts get an automatic “PAID — your business name” stamp. Upgrade to Starter anytime to add your custom branding.',
+  },
+  {
+    q: 'How do I use a Pro or Business receipt design?',
+    a: 'Open Account → Receipt style & business profile → Template & bank. Pro designs (Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio Serif) are included on Pro, Business and during your 14-day Pro trial; Heritage Booklet and Noir Prestige are exclusive to Business. On Free or Starter you can tap any premium design to preview it, then upgrade to save and use it. If your plan later ends, new invoices fall back to Classic booklet while your saved design comes back when you upgrade.',
   },
   {
     q: 'Can I share receipts by SMS?',
@@ -330,7 +342,7 @@ export function softwareApplicationNode(tiers: PricingTier[] = FALLBACK_TIERS): 
     ],
     featureList: [
       'Digital invoices and receipts that mirror your paper booklet',
-      '3 receipt designs: classic booklet, modern corporate and thermal POS',
+      '10 receipt designs: 3 base (Classic booklet, Modern corporate, Shop slip thermal), 5 Pro (Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice, Studio Serif) and 2 exclusive Business designs (Heritage Booklet, Noir Prestige)',
       'Share by WhatsApp, email or link (SMS on paid plans)',
       'Automatic VAT (7.5%) and amount in words in 6 currencies',
       'Custom logo, stamp or signature image (Starter and above)',
