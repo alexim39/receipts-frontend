@@ -57,7 +57,22 @@ export class App {
         // Keeps title, description, canonical, robots, OG/Twitter tags and JSON-LD in sync
         // with the active route (also runs during Angular prerendering).
         this.seo.applyFromRoute(this.route.snapshot, event.urlAfterRedirects);
+        // Refresh plan/trial countdown (throttled) so long-open sessions never show stale days-left.
+        if (this.auth.isLoggedIn()) this.auth.refreshUser();
       });
+
+    // Refresh the user when the tab regains focus/visibility (throttled inside AuthService).
+    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+      const refreshOnReturn = () => {
+        if (document.visibilityState === 'visible' && this.auth.isLoggedIn()) this.auth.refreshUser();
+      };
+      window.addEventListener('focus', refreshOnReturn);
+      document.addEventListener('visibilitychange', refreshOnReturn);
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener('focus', refreshOnReturn);
+        document.removeEventListener('visibilitychange', refreshOnReturn);
+      });
+    }
 
     if (this.swUpdate && this.swUpdate.isEnabled) {
       this.swUpdate.versionUpdates

@@ -41,13 +41,11 @@
         <div class="row-between wrap">
           <div>
             <span class="badge badge-pro">PRO TRIAL</span>
-            <strong>
-              {{ ent.trial.daysLeft }} day{{ ent.trial.daysLeft === 1 ? '' : 's' }} left</strong
-            >
+            <strong>{{ trialDaysText(ent.trial.daysLeft) }}</strong>
             <div class="muted small">
               Full Pro access until {{ readableDate(ent.trial.endsAt) }} — unlimited invoices, your logo &amp; stamp, SMS
-              sharing, reminders and no footer. After that everything stays safe and your account moves to Free
-              automatically.
+              sharing, reminders and no footer. Your trial started automatically at sign-up and counts down daily; after
+              that everything stays safe and your account moves to Free automatically unless you choose a plan.
             </div>
           </div>
           <a class="btn btn-primary btn-sm" routerLink="/upgrade">Keep Pro</a>

@@ -5,6 +5,7 @@ import { SkeletonComponent } from '../../shared/skeleton/skeleton';
 import { PlanService } from '../../core/plan.service';
 import { ToastService } from '../../core/toast.service';
 import { extractApiError } from '../../core/http.utils';
+import { trialDaysText } from '../../core/date.utils';
 import { formatMoney } from '../../core/money.utils';
 import { supportWhatsAppLink } from '../../core/share.utils';
 import { Plan, PlanPeriod, PricingTier } from '../../core/models';
@@ -109,7 +110,7 @@ const FALLBACK_TIERS: PricingTier[] = [
 
       @if (isTrial()) {
         <div class="banner banner-info mt-12" role="status">
-          🎉 You're on a <strong>Pro trial</strong> — {{ trialDaysLeft() }} day{{ trialDaysLeft() === 1 ? '' : 's' }} left. Paying
+          🎉 You're on a <strong>Pro trial</strong> — {{ trialDaysText(trialDaysLeft()) }}. Paying
           now adds your new plan on top of your remaining trial days.
         </div>
       } @else if (paidActive()) {
@@ -390,6 +391,7 @@ export class UpgradePage implements OnInit {
   readonly isPro = this.auth.isPro;
   readonly isTrial = this.auth.isTrial;
   readonly trialDaysLeft = this.auth.trialDaysLeft;
+  readonly trialDaysText = trialDaysText;
   readonly currentPlan = computed<Plan>(() => this.auth.entitlements()?.effectivePlan ?? 'free');
   readonly planName = this.auth.planName;
   readonly paidActive = computed(() => !!this.auth.entitlements()?.isPaid);

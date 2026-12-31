@@ -11,7 +11,7 @@ import { NetworkService } from '../../core/network.service';
 import { ToastService } from '../../core/toast.service';
 import { DraftService } from '../../core/draft.service';
 import { extractApiError } from '../../core/http.utils';
-import { formatDateReadable, formatDateTime, monthLabel } from '../../core/date.utils';
+import { formatDateReadable, formatDateTime, monthLabel, trialDaysText } from '../../core/date.utils';
 import { formatMoney } from '../../core/money.utils';
 import { Invoice, InvoiceListItem, Stats } from '../../core/models';
 import { StatusBadgeComponent } from '../../shared/status-badge/status-badge';
@@ -283,6 +283,10 @@ export class DashboardPage implements OnInit {
 
   readableDate(value: string | null | undefined): string {
     return formatDateReadable(value);
+  }
+
+  trialDaysText(daysLeft: number): string {
+    return trialDaysText(daysLeft);
   }
 
   goNew(): void {

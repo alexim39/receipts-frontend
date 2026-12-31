@@ -53,6 +53,8 @@ export class AuthService {
   private refreshInFlight$: Observable<Tokens> | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private beforeSignOutHooks = new Set<() => void>();
+  private userRefreshInFlight = false;
+  private lastUserRefreshAt = 0;
   private readonly readyPromise: Promise<void>;
   private resolveReady!: () => void;
 
@@ -160,6 +162,29 @@ export class AuthService {
   /** Resolves once the initial session restore (stored tokens -> /auth/me) has finished. */
   whenReady(): Promise<void> {
     return this.readyPromise;
+  }
+
+  /**
+   * Re-fetch the signed-in user (fresh plan/trial countdown + entitlements) — throttled so
+   * long-open tabs and route changes stay accurate without hammering the API. Prevents the
+   * trial badge from staying stuck on yesterday's "X days left" until a hard reload.
+   */
+  refreshUser(force = false): void {
+    if (!this.accessToken || this.userRefreshInFlight) return;
+    const now = Date.now();
+    if (!force && now - this.lastUserRefreshAt < 60000) return;
+    this.lastUserRefreshAt = now;
+    this.userRefreshInFlight = true;
+    this.http.get<{ user: User }>(`${API_BASE}/auth/me`).subscribe({
+      next: ({ user }) => {
+        this.userRefreshInFlight = false;
+        this._user.set(user);
+        this.rememberUser(user.id);
+      },
+      error: () => {
+        this.userRefreshInFlight = false;
+      },
+    });
   }
 
   private get stored(): StoredTokens | null {

@@ -16,6 +16,15 @@ export function addDays(dateStr: string, days: number): string {
   return dt.toISOString().slice(0, 10);
 }
 
+/**
+ * Human label for the trial countdown. `daysLeft` is whole WAT calendar days from the API:
+ * 14 on sign-up day, 13 the next day, 0 on the final day while the trial is still active.
+ */
+export function trialDaysText(daysLeft: number): string {
+  if (!Number.isFinite(daysLeft) || daysLeft <= 0) return 'Ends today';
+  return `${daysLeft} day${daysLeft === 1 ? '' : 's'} left`;
+}
+
 /** Format YYYY-MM-DD for display, e.g. "29 Dec 2026" (timezone-safe). */
 export function formatDateReadable(dateStr: string | null | undefined): string {
   if (!dateStr) return '';

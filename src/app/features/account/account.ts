@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../core/auth.service';
+import { trialDaysText } from '../../core/date.utils';
 import { BusinessService } from '../../core/business.service';
 import { DraftService } from '../../core/draft.service';
 import { ToastService } from '../../core/toast.service';
@@ -478,9 +479,10 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
             <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="award" /></span><span>Plan</span></h2>
             @if (auth.isTrial()) {
               <p class="muted" style="margin: 4px 0 0">
-                <span class="badge badge-pro">PRO TRIAL</span> {{ auth.trialDaysLeft() }} day{{ auth.trialDaysLeft() === 1 ? '' : 's' }} left — full Pro access.
+                <span class="badge badge-pro">PRO TRIAL</span> <strong>{{ trialDaysLabel() }}</strong> — full Pro access.
                 @if (trialEndsLabel()) {
                   <br />Trial ends {{ trialEndsLabel() }}
+                  <br /><span class="hint">Starts automatically when you sign up and counts down daily — “Keep Pro” upgrades you to a paid plan.</span>
                 }
               </p>
             } @else if (isPro() || auth.isPaid()) {
@@ -496,7 +498,13 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
                 }
               </p>
             } @else {
-              <p class="muted" style="margin: 4px 0 0">Free plan — up to 10 invoices or receipts each month.</p>
+              <p class="muted" style="margin: 4px 0 0">
+                Free plan — up to 10 invoices or receipts each month.
+                @if (trialEnded()) {
+                  <br /><span class="badge badge-muted">PRO TRIAL ENDED</span>
+                  Your 14-day Pro trial ended {{ trialEndsLabel() }}. Pro features are locked until you upgrade.
+                }
+              </p>
             }
           </div>
           <div class="row wrap">
@@ -799,13 +807,24 @@ export class AccountPage implements OnInit {
     }
   });
 
+  readonly trialDaysLabel = computed(() => trialDaysText(this.auth.trialDaysLeft()));
+  readonly trialEnded = computed(() => !!this.auth.entitlements()?.trial?.expired);
   readonly trialEndsLabel = computed(() => {
     const value = this.auth.trialEndsAt();
     if (!value) return '';
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return '';
     try {
-      return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+      const formatted = new Intl.DateTimeFormat('en-NG', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: 'Africa/Lagos',
+      }).format(d);
+      return `${formatted} WAT`;
     } catch {
       return d.toDateString();
     }
@@ -996,6 +1015,8 @@ export class AccountPage implements OnInit {
   }
 
   ngOnInit(): void {
+    // Always show a fresh plan/trial countdown when opening Account settings.
+    this.auth.refreshUser(true);
     const u = this.user();
     this.fullName.set(u?.fullName || '');
     this.email.set(u?.email || '');

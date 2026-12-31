@@ -77,7 +77,12 @@ export interface EntitlementState {
     used: boolean;
     startedAt: string | null;
     endsAt: string | null;
+    /** Whole WAT calendar days remaining: 14 on sign-up day, 13 next day, 0 on the final day. */
     daysLeft: number;
+    /** True on the final calendar day while the trial is still active. */
+    endsToday: boolean;
+    /** True once a sign-up trial has run out and the account is back on Free. */
+    expired: boolean;
     available: boolean;
   };
 }

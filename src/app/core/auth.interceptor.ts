@@ -32,7 +32,7 @@ function isAuthCall(url: string): boolean {
 
 function isAppRoute(url: string): boolean {
   const clean = url.split('?')[0];
-  return ['/dashboard', '/invoices', '/settings', '/upgrade'].some((p) => clean === p || clean.startsWith(p + '/'));
+  return ['/dashboard', '/receipts', '/invoices', '/settings', '/upgrade'].some((p) => clean === p || clean.startsWith(p + '/'));
 }
 
 function toHttpError(err: unknown): HttpErrorResponse {
