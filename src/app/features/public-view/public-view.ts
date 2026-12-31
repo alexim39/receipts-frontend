@@ -4,6 +4,8 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
+import { BuyerService } from '../../core/buyer.service';
 import { InvoiceService } from '../../core/invoice.service';
 import { NetworkService } from '../../core/network.service';
 import { PdfService } from '../../core/pdf.service';
@@ -14,7 +16,7 @@ import { normalizePhone } from '../../core/phone.utils';
 import { copyToClipboard, isWhatsAppBrowser, toWaMeLink, whatsappShareLink } from '../../core/share.utils';
 import { appLink } from '../../shared/share-modal/share-messages';
 import { randomCustomerRef } from '../../core/signature.utils';
-import { InvoiceStatus, PublicBusiness, PublicInvoice, PublicInvoicePayload, SignatureSnapshot } from '../../core/models';
+import { BuyerLookup, InvoiceStatus, PublicBusiness, PublicInvoice, PublicInvoicePayload, SignatureSnapshot } from '../../core/models';
 import { InvoiceRendererComponent } from '../../shared/invoice-renderer/invoice-renderer';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton';
 import { ErrorStateComponent } from '../../shared/error-state/error-state';
@@ -41,6 +43,8 @@ export class PublicViewPage implements OnInit {
   private title = inject(Title);
   private meta = inject(Meta);
   private dialog = inject(MatDialog);
+  readonly auth = inject(AuthService);
+  private buyer = inject(BuyerService);
   readonly network = inject(NetworkService);
 
   @ViewChild('paper') paper?: ElementRef<HTMLElement>;
@@ -49,6 +53,9 @@ export class PublicViewPage implements OnInit {
 
   readonly loading = signal(true);
   readonly slowLoad = signal(false);
+  /** Buyer-wallet status for a signed-in viewer (My receipts): Save to my receipts / already included. */
+  readonly walletLookup = signal<BuyerLookup | null>(null);
+  readonly savingToWallet = signal(false);
   readonly goneState = signal<'gone' | 'not_found' | 'error' | null>(null);
   readonly goneMessage = signal('');
   readonly goneError = signal<unknown>(null);
@@ -151,6 +158,54 @@ export class PublicViewPage implements OnInit {
     const ref = qp.get('reference') || qp.get('trxref') || '';
     if (/^roip_[A-Za-z0-9_-]{6,100}$/.test(ref)) this.pendingReference.set(ref);
     this.load();
+    // Session restore may finish after the receipt loads — check the buyer wallet once auth is ready.
+    void this.auth.whenReady().then(() => {
+      if (this.auth.isLoggedIn()) this.refreshWalletLookup();
+    });
+  }
+
+  /** Ask the API whether this receipt is already in the signed-in viewer's My receipts. */
+  private refreshWalletLookup(): void {
+    if (!this.auth.isLoggedIn() || !this.slug) {
+      this.walletLookup.set(null);
+      return;
+    }
+    this.buyer.lookup(this.slug).subscribe({
+      next: (lookup) => this.walletLookup.set(lookup),
+      error: () => this.walletLookup.set(null),
+    });
+  }
+
+  /** Explicitly save this receipt to the signed-in viewer's My receipts (covers mismatched contact details). */
+  saveToReceipts(): void {
+    if (this.savingToWallet()) return;
+    this.savingToWallet.set(true);
+    this.buyer.save(this.slug).subscribe({
+      next: (res) => {
+        this.savingToWallet.set(false);
+        if (res.own) {
+          this.walletLookup.set({ exists: true, ownInvoice: true, autoMatched: false, savedManually: false, inWallet: false, id: null });
+          this.toast.info('This is your own invoice — manage it from your dashboard.');
+          return;
+        }
+        this.walletLookup.set({
+          exists: true,
+          ownInvoice: false,
+          autoMatched: res.autoIncluded,
+          savedManually: true,
+          inWallet: true,
+          id: res.invoiceId,
+        });
+        this.toast.success(
+          res.autoIncluded ? 'This receipt is in My receipts ✓' : 'Saved to My receipts ✓ Find it under My receipts any time.'
+        );
+      },
+      error: (err) => {
+        this.savingToWallet.set(false);
+        const info = extractApiError(err);
+        this.toast.error(info.message);
+      },
+    });
   }
 
   toggleLite(): void {
@@ -174,6 +229,7 @@ export class PublicViewPage implements OnInit {
         const inv = payload.invoice;
         const label = inv.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice';
         this.title.setTitle(`${label} ${inv.invoiceNumber} — ${payload.business.businessName || 'Receipts.online'}`);
+        this.refreshWalletLookup();
         this.maybeVerifyPendingPayment();
       },
       error: (err) => {
@@ -213,6 +269,7 @@ export class PublicViewPage implements OnInit {
         this.loading.set(false);
         this.goneState.set(null);
         this.payload.set({ invoice: res.invoice, business: res.business });
+        this.refreshWalletLookup();
         const inv = res.invoice;
         const label = inv.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice';
         this.title.setTitle(`${label} ${inv.invoiceNumber} — ${res.business.businessName || 'Receipts.online'}`);

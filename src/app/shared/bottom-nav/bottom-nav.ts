@@ -12,6 +12,10 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         <span class="nav-icon" aria-hidden="true">🏠</span>
         <span>Home</span>
       </a>
+      <a class="nav-item" routerLink="/receipts" routerLinkActive="active">
+        <span class="nav-icon" aria-hidden="true">🧾</span>
+        <span>Receipts</span>
+      </a>
       <a class="nav-item nav-new" routerLink="/invoices/new" routerLinkActive="active" aria-label="New invoice">
         <span class="nav-new-circle" aria-hidden="true">＋</span>
         <span>New</span>

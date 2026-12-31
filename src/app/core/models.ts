@@ -88,6 +88,8 @@ export interface User {
   phone: string;
   phoneVerified: boolean;
   email: string;
+  /** True after the user confirms the 6-digit code sent to this email (lets email-matched receipts appear in My receipts). */
+  emailVerified?: boolean;
   role?: 'user' | 'admin';
   isAdmin?: boolean;
   plan: Plan;
@@ -367,6 +369,84 @@ export interface PublicInvoice {
 export interface PublicInvoicePayload {
   invoice: PublicInvoice;
   business: PublicBusiness;
+}
+
+/* ---------------- Buyer wallet ("My receipts") ---------------- */
+
+export interface BuyerIdentity {
+  phone: string;
+  phoneVerified: boolean;
+  email: string;
+  emailVerified: boolean;
+}
+
+export interface BuyerCurrencyTotal {
+  currencyCode: string;
+  currencySymbol: string;
+  totalPaidMinor: number;
+  count: number;
+}
+
+export interface BuyerSummary {
+  totalReceipts: number;
+  paidReceipts: number;
+  sellersCount: number;
+  totalsByCurrency: BuyerCurrencyTotal[];
+  /** Receipts sent to this account's email while it is still unverified. */
+  pendingEmailReceipts: number;
+  identity: BuyerIdentity;
+}
+
+export interface BuyerReceiptItem {
+  id: string;
+  documentType: DocumentType;
+  invoiceNumber: string;
+  receiptNumber: string | null;
+  status: InvoiceStatus;
+  issueDate: string;
+  dueDate: string | null;
+  grandTotalMinor: number;
+  amountPaidMinor: number;
+  balanceDueMinor: number;
+  currencyCode: string;
+  currencySymbol: string;
+  businessName: string;
+  businessLogoUrl: string | null;
+  autoMatched: boolean;
+  savedManually: boolean;
+  source: 'phone' | 'email' | 'saved';
+  publicSlug: string | null;
+  linkActive: boolean;
+  finalizedAt: string | null;
+}
+
+export interface BuyerReceiptsPage {
+  items: BuyerReceiptItem[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface BuyerReceiptDetail extends PublicInvoicePayload {
+  receipt: {
+    id: string;
+    autoMatched: boolean;
+    savedManually: boolean;
+    source: 'phone' | 'email' | 'saved';
+    publicSlug: string | null;
+    linkActive: boolean;
+    finalizedAt: string | null;
+  };
+}
+
+export interface BuyerLookup {
+  exists: boolean;
+  ownInvoice: boolean;
+  autoMatched: boolean;
+  savedManually: boolean;
+  inWallet: boolean;
+  id: string | null;
 }
 
 export interface PricingTier {

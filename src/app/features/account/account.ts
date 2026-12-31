@@ -45,6 +45,57 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
             } @else {
               <p class="hint">Used for email receipts and account recovery.</p>
             }
+
+            @if (user()?.email) {
+              <div class="row wrap" style="margin-top: 6px; gap: 6px; align-items: center">
+                @if (user()?.emailVerified) {
+                  <span class="badge badge-paid">Verified ✓</span>
+                  <span class="hint">Receipts sent to this email appear in <a routerLink="/receipts">My receipts</a>.</span>
+                } @else {
+                  <span class="badge badge-muted">Not verified</span>
+                  <button type="button" class="btn btn-outline btn-sm" [disabled]="emailVerifySending()" (click)="sendEmailVerificationCode()">
+                    {{ emailVerifySending() ? 'Sending…' : 'Verify email' }}
+                  </button>
+                }
+              </div>
+              @if (!user()?.emailVerified) {
+                <p class="hint" style="margin: 4px 0 0">
+                  Verify your email so receipts sellers send to it appear in <a routerLink="/receipts">My receipts</a>.
+                </p>
+              }
+            }
+
+            @if (emailVerifySent()) {
+              <div class="verify-email-box">
+                <p class="small" style="margin: 0 0 6px">
+                  Enter the 6-digit code sent to <strong>{{ emailVerifyHint() || user()?.email }}</strong>.
+                </p>
+                @if (emailVerifyDevOtp()) {
+                  <p class="hint" style="margin: 0 0 6px">Development mode: your code is <strong>{{ emailVerifyDevOtp() }}</strong></p>
+                }
+                <div class="row wrap">
+                  <input
+                    class="plain-input"
+                    style="max-width: 160px"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    aria-label="6-digit email verification code"
+                    placeholder="6-digit code"
+                    [ngModel]="emailVerifyCode()"
+                    (ngModelChange)="emailVerifyCode.set($event)"
+                  />
+                  <button type="button" class="btn btn-primary btn-sm" [disabled]="emailVerifyBusy()" (click)="confirmEmailVerification()">
+                    {{ emailVerifyBusy() ? 'Verifying…' : 'Verify email' }}
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="cancelEmailVerification()">Cancel</button>
+                </div>
+                @if (emailVerifyError()) {
+                  <p class="error-text" style="margin: 4px 0 0" role="alert">{{ emailVerifyError() }}</p>
+                }
+              </div>
+            }
           </div>
         </div>
         <div>
@@ -618,6 +669,13 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
         font-size: 16px;
         margin-top: 1px;
       }
+      .verify-email-box {
+        margin-top: 8px;
+        padding: 10px;
+        border: 1px dashed #b7dcc9;
+        border-radius: 10px;
+        background: #f2fbf6;
+      }
     `,
   ],
 })
@@ -698,6 +756,13 @@ export class AccountPage implements OnInit {
   readonly profileSaving = signal(false);
   readonly profileFields = signal<Record<string, string>>({});
   readonly largeTextSaving = signal(false);
+  readonly emailVerifySending = signal(false);
+  readonly emailVerifySent = signal(false);
+  readonly emailVerifyHint = signal('');
+  readonly emailVerifyDevOtp = signal('');
+  readonly emailVerifyCode = signal('');
+  readonly emailVerifyBusy = signal(false);
+  readonly emailVerifyError = signal('');
 
   // Password
   readonly currentPassword = signal('');
@@ -1048,10 +1113,21 @@ export class AccountPage implements OnInit {
     if (this.profileSaving()) return;
     this.profileFields.set({});
     this.profileSaving.set(true);
-    this.auth.updateProfile({ fullName: this.fullName().trim(), email: this.email().trim() }).subscribe({
+    const previousEmail = (this.user()?.email || '').trim().toLowerCase();
+    const nextEmail = this.email().trim();
+    this.auth.updateProfile({ fullName: this.fullName().trim(), email: nextEmail }).subscribe({
       next: () => {
         this.profileSaving.set(false);
-        this.toast.success('Profile updated ✓');
+        const emailChanged = nextEmail.toLowerCase() !== previousEmail;
+        if (emailChanged) {
+          this.emailVerifySent.set(false);
+          this.emailVerifyCode.set('');
+          this.emailVerifyError.set('');
+          this.toast.success('Profile updated ✓');
+          if (nextEmail) this.toast.info('Email changed — verify it to include receipts sent to this address in My receipts.');
+        } else {
+          this.toast.success('Profile updated ✓');
+        }
       },
       error: (err) => {
         this.profileSaving.set(false);
@@ -1060,6 +1136,66 @@ export class AccountPage implements OnInit {
         this.toast.error(info.message);
       },
     });
+  }
+
+  /* ---------------- Email verification (for My receipts email matching) ---------------- */
+
+  sendEmailVerificationCode(): void {
+    if (this.emailVerifySending()) return;
+    this.emailVerifyError.set('');
+    this.emailVerifySending.set(true);
+    this.auth.requestEmailVerification().subscribe({
+      next: (res) => {
+        this.emailVerifySending.set(false);
+        if (res.alreadyVerified) {
+          this.emailVerifySent.set(false);
+          this.toast.info('This email is already verified ✓');
+          return;
+        }
+        this.emailVerifySent.set(true);
+        this.emailVerifyHint.set(res.emailHint || '');
+        this.emailVerifyDevOtp.set(res.devOtp || '');
+        this.toast.success('Verification code sent — enter it below.');
+      },
+      error: (err) => {
+        this.emailVerifySending.set(false);
+        const message = extractApiError(err).message;
+        this.emailVerifyError.set(message);
+        this.toast.error(message);
+      },
+    });
+  }
+
+  confirmEmailVerification(): void {
+    if (this.emailVerifyBusy()) return;
+    this.emailVerifyError.set('');
+    const code = this.emailVerifyCode().trim();
+    if (!/^\d{6}$/.test(code)) {
+      this.emailVerifyError.set('Enter the 6-digit code from the email (numbers only).');
+      return;
+    }
+    this.emailVerifyBusy.set(true);
+    this.auth.verifyEmail(code).subscribe({
+      next: () => {
+        this.emailVerifyBusy.set(false);
+        this.emailVerifySent.set(false);
+        this.emailVerifyCode.set('');
+        this.emailVerifyDevOtp.set('');
+        this.emailVerifyHint.set('');
+        this.toast.success('Email verified ✓ Receipts sent to this email now appear in My receipts.');
+      },
+      error: (err) => {
+        this.emailVerifyBusy.set(false);
+        this.emailVerifyError.set(extractApiError(err).message);
+      },
+    });
+  }
+
+  cancelEmailVerification(): void {
+    this.emailVerifySent.set(false);
+    this.emailVerifyCode.set('');
+    this.emailVerifyError.set('');
+    this.emailVerifyDevOtp.set('');
   }
 
   toggleLargeText(value: boolean): void {

@@ -177,7 +177,26 @@
           {{ paymentClaimed() ? 'Payment reported — awaiting confirmation' : claiming() ? 'Sending…' : "I've sent payment" }}
         </button>
       }
+      @if (auth.isLoggedIn() && walletLookup(); as wl) {
+        @if (wl.ownInvoice) {
+          <a class="btn btn-outline" routerLink="/dashboard"><span aria-hidden="true">🏠</span> Your invoice — open dashboard</a>
+        } @else if (wl.inWallet) {
+          <a class="btn btn-outline" routerLink="/receipts"><span aria-hidden="true">✓</span> In My receipts</a>
+        } @else if (wl.exists) {
+          <button type="button" class="btn btn-outline" [disabled]="savingToWallet()" (click)="saveToReceipts()">
+            <span aria-hidden="true">📥</span> {{ savingToWallet() ? 'Saving…' : 'Save to my receipts' }}
+          </button>
+        }
+      }
     </div>
+
+    @if (!auth.isLoggedIn()) {
+      <p class="hint no-print text-center" style="margin: 8px 0 0">
+        Already have a Receipts.online account?
+        <a routerLink="/auth" [queryParams]="{ mode: 'login', returnUrl: '/v/' + slug }">Log in</a>
+        to keep this receipt in <strong>My receipts</strong> alongside purchases from other businesses.
+      </p>
+    }
 
     @if (p.business.showFooter !== false) {
       <a

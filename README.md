@@ -37,7 +37,9 @@ The backend must be running (`receipts-backend`: `npm run dev`, port 5000). Demo
 | `/privacy`, `/terms`, `/help` | Legal pages, FAQ + WhatsApp support |
 | `/v/:slug` | Public customer view (no login, `noindex`, PDF/print, copy bank account, optional “Add signature” for download/print or save-to-receipt, WhatsApp chat, “I’ve sent payment”, 410/404 states) |
 | `/settings/mirror` | Mirror Setup wizard — business details, logo & stamp (client-side compression ≤500KB, Pro-only stamp), 3 layout thumbnails, colours, bank details, saved items, live preview |
-| `/dashboard` | Stats, onboarding checklist, quota bar, search/filter/sort, invoice cards/table, share, record payment sheet, delete + Undo, link lifecycle |
+| `/dashboard` | Seller dashboard — stats, onboarding checklist, quota bar, search/filter/sort, invoice cards/table, share, record payment sheet, delete + Undo, link lifecycle |
+| `/receipts` | **My receipts (buyer wallet)** — receipts & invoices sent to the signed-in user by *any* seller, matched by verified phone, verified email (with in-page email verification + pending-email prompt) or explicit “Save to my receipts”; summary tiles (receipts count, sellers, paid totals per currency), search, status chips, newest/oldest sort, 20-per-page Load more, skeletons/empty/error/no-results/offline states |
+| `/receipts/:id` | Buyer receipt detail — full receipt renderer, Download PDF (server buyer PDF → on-device fallback), Print, Open shared link, Message seller, source note (matched by phone/email or saved), Remove manually saved receipts |
 | `/invoices/new`, `/invoices/:id/edit` | Invoice editor — Bill/Receipt toggle, saved items/customers, line items, discount/VAT, amount in words, local + server draft autosave, live preview, “Preview what customer sees”, sticky Save / Save & Share |
 | `/upgrade` | Free vs Pro plans, Paystack checkout, verify, dev-only activation on localhost |
 | `/settings/account` | Profile, **Digital signature settings (auto signature on by default, editable name/title/email/phone + visibility toggles + style + live preview)**, Large text toggle, change password, change phone via OTP, download data, delete account, logout |
@@ -55,7 +57,7 @@ frontend/
 └── src/app/
     ├── core/               # auth, invoice, business, plan, draft, print, pdf, toast, seo services; seo-content (FAQ/pricing/JSON-LD); money/words/phone/date/share utils; guards; interceptor; constants; models
     ├── shared/             # invoice-renderer (classic-booklet, modern-corporate, thermal-pos), ui-icon, share-modal (WhatsApp-first; SMS = Pro), record-payment-sheet, status-badge, confirm-dialog, empty-state, bottom-nav, help-widget
-    └── features/           # landing, pricing, about, guides (hub + article + guides.meta/data), auth, mirror-setup, dashboard, invoice-editor, public-view, upgrade, account, help, legal, not-found, print
+    └── features/           # landing, pricing, about, guides (hub + article + guides.meta/data), buyer-receipts (My receipts + detail), auth, mirror-setup, dashboard, invoice-editor, public-view, upgrade, account, help, legal, not-found, print
 ```
 
 ## SEO & prerendering (SSG)
@@ -72,6 +74,15 @@ frontend/
 - **`app-share-bar`** (`shared/share-bar`): WhatsApp primary button + X, Facebook, LinkedIn, Telegram, Email, Copy link and More… (native share sheet, falls back to copy). Platform links carry UTM parameters (`withUtm` in `core/share.utils.ts`). Placed on guide articles, `/pricing`, `/about` and the landing “Know a business that needs this?” section.
 - **Share modal** (`shared/share-modal`): WhatsApp-first — bold WhatsApp-formatted message with the link on its own line, fallback to WhatsApp's chat picker (`wa.me/?text=…`) when no phone is saved or via “Choose another WhatsApp chat”, live WhatsApp preview card (`/og/invoice/:slug.png` thumbnail + title/description/domain), **Share receipt as image** (Web Share files, download + caption fallback), Copy message de-duplicates the link (`messageWithLink`), readable reminder due dates (`formatDateReadable`), native share passes title + composed message once. Production share links use canonical `https://receipts.online` (`appLink` in `share-messages.ts`; localhost keeps its origin for dev). `proxy.conf.json` proxies `/og` for `ng serve`.
 - **Public receipt (`/v/:slug`)**: “Share receipt” action (Web Share → WhatsApp fallback), updated privacy copy, optimized `logo.webp`.
+
+## Buyer wallet (“My receipts”)
+
+- **One account, two roles:** any signed-in account keeps all seller features (Dashboard, `/invoices/new`, business profile, trial/plans) **and** gets `/receipts` (“My receipts”) for receipts issued to it by other sellers — no separate account type.
+- `core/buyer.service.ts` wraps `/api/v1/buyer/*` (`summary`, `list`, `get`, `downloadPdf`, `lookup`, `save`, `unsave`); `features/buyer-receipts/buyer-receipts.ts` is the wallet page and `buyer-receipt-detail.ts` the buyer-safe receipt viewer (reuses `InvoiceRendererComponent`, `PrintService`, `PdfService`).
+- Navigation: desktop top nav (`Dashboard · My Receipts · New Invoice · Help · Account`) and mobile bottom nav (`Home · Receipts · New · Help · Account`).
+- **Public receipt `/v/:slug`:** when signed in, `BuyerService.lookup(slug)` drives `Save to my receipts` / `In My receipts` / `Your invoice — open dashboard`; logged-out visitors see a “Log in to keep this receipt in My receipts” link with `returnUrl`.
+- **Account settings:** email field shows `Not verified` / `Verified ✓`, with “Verify email” → 6-digit code box (dev OTP shown in non-production); changing the email resets verification server-side and in the UI. Verified email lets email-matched receipts appear automatically in My receipts.
+- `AuthService` adds `requestEmailVerification()` / `verifyEmail(code)`; `User.emailVerified` is in `core/models.ts`.
 
 ## Key behaviours
 

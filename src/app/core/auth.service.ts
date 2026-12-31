@@ -373,6 +373,18 @@ export class AuthService {
     return this.http.patch<{ user: User }>(`${API_BASE}/users/me`, payload).pipe(tap(({ user }) => this._user.set(user)));
   }
 
+  /** Send a 6-digit verification code to the account email (receipts sent to a verified email appear in My receipts). */
+  requestEmailVerification(): Observable<{ sent: boolean; alreadyVerified?: boolean; emailHint?: string; devOtp?: string }> {
+    return this.http.post<{ sent: boolean; alreadyVerified?: boolean; emailHint?: string; devOtp?: string }>(
+      `${API_BASE}/users/me/email/verify/request`,
+      {}
+    );
+  }
+
+  verifyEmail(code: string): Observable<{ user: User }> {
+    return this.http.post<{ user: User }>(`${API_BASE}/users/me/email/verify`, { code }).pipe(tap(({ user }) => this._user.set(user)));
+  }
+
   changePhoneRequest(newPhone: string): Observable<{ sent: boolean; phoneHint?: string; devOtp?: string }> {
     return this.http.post<{ sent: boolean; phoneHint?: string; devOtp?: string }>(`${API_BASE}/users/me/change-phone/request`, {
       newPhone,

@@ -122,6 +122,20 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.DashboardPage),
   },
   {
+    path: 'receipts',
+    title: 'My receipts — Receipts.online',
+    canActivate: [authGuard],
+    data: { seo: privateSeo('My receipts — Receipts.online', '/receipts') },
+    loadComponent: () => import('./features/buyer-receipts/buyer-receipts').then((m) => m.MyReceiptsPage),
+  },
+  {
+    path: 'receipts/:id',
+    title: 'Receipt details — Receipts.online',
+    canActivate: [authGuard],
+    data: { seo: privateSeo('Receipt details — Receipts.online', '/receipts') },
+    loadComponent: () => import('./features/buyer-receipts/buyer-receipt-detail').then((m) => m.BuyerReceiptDetailPage),
+  },
+  {
     path: 'invoices/new',
     title: 'New invoice — Receipts.online',
     canActivate: [authGuard],
