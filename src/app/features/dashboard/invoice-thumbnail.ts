@@ -110,11 +110,11 @@ function readableInkOn(hex: string): '#ffffff' | '#0f172a' {
         position: relative;
         container-type: inline-size;
         width: 100%;
-        aspect-ratio: 1 / 1.23;
+        aspect-ratio: 1 / 1.17;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 10px 10px 12px;
+        padding: 9px 9px 10px;
         border-radius: 14px;
         overflow: hidden;
         background:
@@ -140,7 +140,7 @@ function readableInkOn(hex: string): '#ffffff' | '#0f172a' {
         position: relative;
         z-index: 1;
         width: 86%;
-        aspect-ratio: 1 / 1.28;
+        aspect-ratio: 1 / 1.2;
         background: #ffffff;
         color: var(--p-ink);
         border-radius: 4px;
@@ -150,7 +150,7 @@ function readableInkOn(hex: string): '#ffffff' | '#0f172a' {
           0 1px 2px rgba(15, 23, 42, 0.16),
           0 14px 30px rgba(15, 23, 42, 0.2);
         font-family: var(--font);
-        font-size: clamp(7px, 3.05cqw, 11.5px);
+        font-size: clamp(7px, 3.15cqw, 11.5px);
         line-height: 1.3;
         box-sizing: border-box;
       }
@@ -528,11 +528,11 @@ function readableInkOn(hex: string): '#ffffff' | '#0f172a' {
 
       /* Shop slip (thermal): narrow monospace receipt */
       .paper.is-thermal {
-        width: 64%;
-        aspect-ratio: 1 / 1.62;
+        width: 62%;
+        aspect-ratio: 1 / 1.48;
         border-radius: 3px;
         font-family: ui-monospace, 'Courier New', monospace;
-        font-size: clamp(6px, 2.55cqw, 9px);
+        font-size: clamp(6px, 2.6cqw, 9px);
       }
       .paper.is-thermal .paper-inner {
         padding: 0.9em 0.85em 0.65em;

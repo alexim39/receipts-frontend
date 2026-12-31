@@ -333,6 +333,12 @@
   border-color: var(--brand);
 }
 
+.ledger-chips .chip.active {
+  background: var(--primary-bg);
+  border-color: var(--primary-bg);
+  color: var(--on-primary);
+}
+
 .chip-count {
   display: inline-flex;
   align-items: center;
@@ -356,9 +362,7 @@
 }
 
 .ledger-hint {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
+  display: block;
   margin: 0;
   font-size: 12px;
   line-height: 1.45;
@@ -366,12 +370,13 @@
 }
 
 .hint-dot {
+  display: inline-block;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--brand);
-  margin-top: 5px;
-  flex: 0 0 auto;
+  margin: 0 7px 1px 0;
+  vertical-align: middle;
 }
 
 /* ---------- Shared list / grid states ---------- */
