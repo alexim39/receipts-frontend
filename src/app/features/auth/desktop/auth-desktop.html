@@ -1,0 +1,484 @@
+<div class="auth-desktop-page">
+  <div class="auth-shell">
+    <!-- ================= Brand / value panel ================= -->
+    <aside class="auth-brand-panel" aria-label="About Receipts.online">
+      <a class="brand-lockup" routerLink="/" aria-label="Receipts.online home">
+        <span class="brand-mark">
+          <img src="icons/icon-192.png" alt="" width="30" height="30" />
+        </span>
+        <span class="brand-word">Receipts<span>.online</span></span>
+      </a>
+
+      <div class="brand-main">
+        <span class="brand-eyebrow">Built for Nigerian businesses</span>
+        @if (mode() === 'register') {
+          <h2 class="brand-title">Start sending professional receipts in minutes.</h2>
+          <p class="brand-lead">
+            Create a free account and turn every sale into a trusted digital receipt your customers can view, download
+            and pay — right from their phone.
+          </p>
+        } @else {
+          <h2 class="brand-title">Invoices and receipts your customers trust.</h2>
+          <p class="brand-lead">
+            Log in to create invoices, record payments and share receipts your customers can view, download and pay from
+            any phone.
+          </p>
+        }
+
+        <ul class="brand-benefits">
+          <li>
+            <span class="benefit-ico"><app-ui-icon name="message" /></span>
+            <div class="benefit-copy">
+              <strong>Share on WhatsApp in one tap</strong>
+              <span>Every invoice and receipt gets a secure link ready to send.</span>
+            </div>
+          </li>
+          <li>
+            <span class="benefit-ico"><app-ui-icon name="card" /></span>
+            <div class="benefit-copy">
+              <strong>Get paid faster</strong>
+              <span>Online payments plus cash, transfer and POS recording.</span>
+            </div>
+          </li>
+          <li>
+            <span class="benefit-ico"><app-ui-icon name="shield" /></span>
+            <div class="benefit-copy">
+              <strong>Built for how Nigeria does business</strong>
+              <span>Naira pricing, 7.5% VAT, amount in words and local bank details.</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="brand-foot">
+        <span class="brand-trust"><app-ui-icon name="check" /> 14-day Pro trial · No card required</span>
+        <span class="brand-copy">© Receipts.online</span>
+      </div>
+    </aside>
+
+    <!-- ================= Form panel ================= -->
+    <section class="auth-form-panel">
+      <div class="auth-form-top">
+        @if (supportLink()) {
+          <span class="auth-help">
+            Need help? <a [href]="supportLink()" target="_blank" rel="noopener">Chat on WhatsApp</a>
+          </span>
+        }
+      </div>
+
+      <div class="auth-card" #authCard>
+        @if (mode() === 'login' || mode() === 'register') {
+          <div class="auth-switch" role="group" aria-label="Log in or create an account">
+            <button
+              type="button"
+              class="auth-switch-btn"
+              [class.active]="mode() === 'login'"
+              [attr.aria-pressed]="mode() === 'login'"
+              (click)="switchMode('login')"
+            >
+              Log in
+            </button>
+            <button
+              type="button"
+              class="auth-switch-btn"
+              [class.active]="mode() === 'register'"
+              [attr.aria-pressed]="mode() === 'register'"
+              (click)="switchMode('register')"
+            >
+              Create account
+            </button>
+          </div>
+        } @else {
+          <button type="button" class="auth-back-mode" (click)="switchMode('login')">
+            <span aria-hidden="true">←</span> Back to login
+          </button>
+        }
+
+        @switch (mode()) {
+          @case ('login') {
+            <h1 class="auth-title">Welcome back</h1>
+            <p class="auth-subtitle">
+              Log in with your phone number or email to continue. Staff members: use the email and password from your
+              employer.
+            </p>
+            @if (info()) {
+              <p class="banner banner-success" role="status">{{ info() }}</p>
+            }
+            @if (error()) {
+              <p class="banner banner-danger" role="alert">{{ error() }}</p>
+            }
+            <form class="auth-form" (ngSubmit)="submitLogin()" novalidate>
+              <div class="auth-field">
+                <label class="field-label" for="login-id">Phone number or email</label>
+                <input
+                  id="login-id"
+                  name="identifier"
+                  data-field="identifier"
+                  class="plain-input auth-input"
+                  [class.invalid]="!!fieldError('identifier')"
+                  [attr.aria-invalid]="!!fieldError('identifier')"
+                  type="text"
+                  autocomplete="username"
+                  placeholder="e.g. 08031234567"
+                  [ngModel]="identifier()"
+                  (ngModelChange)="identifier.set($event)"
+                />
+                @if (fieldError('identifier')) {
+                  <p class="error-text">{{ fieldError('identifier') }}</p>
+                }
+              </div>
+              <div class="auth-field">
+                <div class="auth-label-row">
+                  <label class="field-label" for="login-password">Password</label>
+                  <button type="button" class="link-btn label-link" (click)="switchMode('forgot')">Forgot password?</button>
+                </div>
+                <div class="pw-wrap">
+                  <input
+                    id="login-password"
+                    name="password"
+                    data-field="password"
+                    class="plain-input auth-input"
+                    [class.invalid]="!!fieldError('password')"
+                    [attr.aria-invalid]="!!fieldError('password')"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    autocomplete="current-password"
+                    placeholder="Your password"
+                    [ngModel]="password()"
+                    (ngModelChange)="password.set($event)"
+                  />
+                  <button
+                    type="button"
+                    class="pw-toggle"
+                    (click)="showPassword.set(!showPassword())"
+                    [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                  >
+                    {{ showPassword() ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+                @if (fieldError('password')) {
+                  <p class="error-text">{{ fieldError('password') }}</p>
+                }
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block auth-submit" [disabled]="busy()">
+                {{ busy() ? 'Logging in…' : 'Log in' }}
+              </button>
+            </form>
+            <div class="auth-links">
+              <button type="button" class="btn btn-outline btn-block auth-alt-btn" (click)="switchMode('otp-request')">
+                <app-ui-icon name="phone" />
+                <span>Login with OTP instead</span>
+              </button>
+            </div>
+          }
+
+          @case ('register') {
+            <h1 class="auth-title">Create your free account</h1>
+            <p class="auth-subtitle">
+              Start with just your phone number — no email needed. Includes a 14-day Pro trial with full access.
+            </p>
+            @if (error()) {
+              <p class="banner banner-danger" role="alert">{{ error() }}</p>
+            }
+            <form class="auth-form" (ngSubmit)="submitRegister()" novalidate>
+              <div class="auth-field">
+                <label class="field-label" for="reg-name">Full name</label>
+                <input
+                  id="reg-name"
+                  name="fullName"
+                  data-field="fullName"
+                  class="plain-input auth-input"
+                  [class.invalid]="!!fieldError('fullName')"
+                  [attr.aria-invalid]="!!fieldError('fullName')"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="e.g. Chinedu Okafor"
+                  [ngModel]="regFullName()"
+                  (ngModelChange)="regFullName.set($event)"
+                />
+                @if (fieldError('fullName')) {
+                  <p class="error-text">{{ fieldError('fullName') }}</p>
+                }
+              </div>
+              <div class="auth-field">
+                <label class="field-label" for="reg-phone">Phone number (WhatsApp)</label>
+                <input
+                  id="reg-phone"
+                  name="phone"
+                  data-field="phone"
+                  class="plain-input auth-input"
+                  [class.invalid]="!!fieldError('phone')"
+                  [attr.aria-invalid]="!!fieldError('phone')"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="e.g. 08031234567"
+                  [ngModel]="regPhone()"
+                  (ngModelChange)="regPhone.set($event)"
+                />
+                @if (fieldError('phone')) {
+                  <p class="error-text">{{ fieldError('phone') }}</p>
+                } @else {
+                  <p class="hint">We’ll send a 6-digit code to confirm it. Spaces and +234 are fine.</p>
+                }
+              </div>
+              <div class="auth-field">
+                <label class="field-label" for="reg-password">Password</label>
+                <div class="pw-wrap">
+                  <input
+                    id="reg-password"
+                    name="password"
+                    data-field="password"
+                    class="plain-input auth-input"
+                    [class.invalid]="!!fieldError('password')"
+                    [attr.aria-invalid]="!!fieldError('password')"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    autocomplete="new-password"
+                    placeholder="At least 8 characters"
+                    [ngModel]="regPassword()"
+                    (ngModelChange)="regPassword.set($event)"
+                  />
+                  <button
+                    type="button"
+                    class="pw-toggle"
+                    (click)="showPassword.set(!showPassword())"
+                    [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                  >
+                    {{ showPassword() ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+                @if (fieldError('password')) {
+                  <p class="error-text">{{ fieldError('password') }}</p>
+                } @else {
+                  <p class="hint">At least 8 characters.</p>
+                }
+              </div>
+              <div class="auth-field">
+                <label class="field-label" for="reg-email">Email <span class="optional-tag">(optional)</span></label>
+                <input
+                  id="reg-email"
+                  name="email"
+                  data-field="email"
+                  class="plain-input auth-input"
+                  [class.invalid]="!!fieldError('email')"
+                  [attr.aria-invalid]="!!fieldError('email')"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="email"
+                  placeholder="e.g. sales@myshop.ng"
+                  [ngModel]="regEmail()"
+                  (ngModelChange)="regEmail.set($event)"
+                />
+                @if (fieldError('email')) {
+                  <p class="error-text">{{ fieldError('email') }}</p>
+                } @else {
+                  <p class="hint">Used for receipts sent by email and account recovery. You can add it later.</p>
+                }
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block auth-submit" [disabled]="busy()">
+                {{ busy() ? 'Creating account…' : 'Create Account' }}
+              </button>
+            </form>
+            <p class="auth-terms">
+              By continuing you agree to our <a routerLink="/terms">Terms</a> and
+              <a routerLink="/privacy">Privacy Policy</a>.
+            </p>
+          }
+
+          @case ('otp-request') {
+            <h1 class="auth-title">Login with a code</h1>
+            <p class="auth-subtitle">Enter your phone number and we’ll send you a 6-digit login code by SMS.</p>
+            @if (error()) {
+              <p class="banner banner-danger" role="alert">{{ error() }}</p>
+            }
+            <form class="auth-form" (ngSubmit)="requestLoginOtp()" novalidate>
+              <div class="auth-field">
+                <label class="field-label" for="otp-phone">Phone number</label>
+                <input
+                  id="otp-phone"
+                  name="phone"
+                  data-field="phone"
+                  class="plain-input auth-input"
+                  [class.invalid]="!!fieldError('phone')"
+                  [attr.aria-invalid]="!!fieldError('phone')"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  placeholder="e.g. 08031234567"
+                  [ngModel]="otpPhone()"
+                  (ngModelChange)="otpPhone.set($event)"
+                />
+                @if (fieldError('phone')) {
+                  <p class="error-text">{{ fieldError('phone') }}</p>
+                }
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block auth-submit" [disabled]="busy()">
+                {{ busy() ? 'Sending code…' : 'Send me a code' }}
+              </button>
+            </form>
+            <p class="auth-bottom-note">
+              New here?
+              <button type="button" class="link-btn" (click)="switchMode('register')">Create a free account</button>
+            </p>
+          }
+
+          @case ('otp') {
+            <h1 class="auth-title">{{ otpTitle() }}</h1>
+            @if (info()) {
+              <p class="banner banner-info" role="status">{{ info() }}</p>
+            }
+            @if (devOtp()) {
+              <div class="banner banner-warn dev-otp">
+                <div class="grow">
+                  <strong>Development mode:</strong> SMS is not configured, so your code is
+                  <strong class="otp-code">{{ devOtp() }}</strong>.
+                </div>
+                <button type="button" class="btn btn-sm btn-outline" (click)="useDevOtp()">Use code</button>
+              </div>
+            }
+            @if (error()) {
+              <p class="banner banner-danger" role="alert">{{ error() }}</p>
+            }
+            <form class="auth-form" (ngSubmit)="submitOtp()" novalidate>
+              <div class="auth-field">
+                <label class="field-label" for="otp-code">6-digit code</label>
+                <input
+                  id="otp-code"
+                  name="code"
+                  data-field="code"
+                  class="plain-input auth-input otp-input"
+                  [class.invalid]="!!fieldError('code')"
+                  [attr.aria-invalid]="!!fieldError('code')"
+                  type="tel"
+                  inputmode="numeric"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  placeholder="••••••"
+                  [ngModel]="otpCode()"
+                  (ngModelChange)="otpCode.set($event)"
+                />
+                @if (fieldError('code')) {
+                  <p class="error-text">{{ fieldError('code') }}</p>
+                }
+                @if (otpPhoneHint()) {
+                  <p class="hint">Sent to {{ otpPhoneHint() }}</p>
+                }
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block auth-submit" [disabled]="busy()">
+                {{ busy() ? 'Checking…' : otpPurpose() === 'reset' ? 'Verify code' : 'Verify & Continue' }}
+              </button>
+            </form>
+            <div class="auth-links auth-links-row">
+              <button type="button" class="link-btn" (click)="resendOtp()" [disabled]="cooldown() > 0 || busy()">
+                {{ cooldown() > 0 ? 'Resend code in ' + cooldown() + 's' : 'Resend code' }}
+              </button>
+              <button
+                type="button"
+                class="link-btn"
+                (click)="otpPurpose() === 'reset' ? switchMode('forgot') : switchMode('login')"
+              >
+                ← Start over
+              </button>
+            </div>
+          }
+
+          @case ('forgot') {
+            <h1 class="auth-title">Forgot your password?</h1>
+            <p class="auth-subtitle">
+              Enter your phone number or email and we’ll send a 6-digit reset code to the phone number on your account.
+            </p>
+            @if (error()) {
+              <p class="banner banner-danger" role="alert">{{ error() }}</p>
+            }
+            <form class="auth-form" (ngSubmit)="submitForgot()" novalidate>
+              <div class="auth-field">
+                <label class="field-label" for="forgot-id">Phone number or email</label>
+                <input
+                  id="forgot-id"
+                  name="identifier"
+                  data-field="identifier"
+                  class="plain-input auth-input"
+                  [class.invalid]="!!fieldError('identifier')"
+                  [attr.aria-invalid]="!!fieldError('identifier')"
+                  type="text"
+                  autocomplete="username"
+                  placeholder="e.g. 08031234567"
+                  [ngModel]="identifier()"
+                  (ngModelChange)="identifier.set($event)"
+                />
+                @if (fieldError('identifier')) {
+                  <p class="error-text">{{ fieldError('identifier') }}</p>
+                }
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block auth-submit" [disabled]="busy()">
+                {{ busy() ? 'Sending code…' : 'Send reset code' }}
+              </button>
+            </form>
+          }
+
+          @case ('reset') {
+            <h1 class="auth-title">Choose a new password</h1>
+            <p class="auth-subtitle">Pick a password you’ll remember. At least 8 characters.</p>
+            @if (error()) {
+              <p class="banner banner-danger" role="alert">{{ error() }}</p>
+            }
+            <form class="auth-form" (ngSubmit)="submitReset()" novalidate>
+              <div class="auth-field">
+                <label class="field-label" for="reset-pw">New password</label>
+                <div class="pw-wrap">
+                  <input
+                    id="reset-pw"
+                    name="newPassword"
+                    data-field="password"
+                    class="plain-input auth-input"
+                    [class.invalid]="!!fieldError('password')"
+                    [attr.aria-invalid]="!!fieldError('password')"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    autocomplete="new-password"
+                    [ngModel]="newPassword()"
+                    (ngModelChange)="newPassword.set($event)"
+                  />
+                  <button type="button" class="pw-toggle" (click)="showPassword.set(!showPassword())">
+                    {{ showPassword() ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+                @if (fieldError('password')) {
+                  <p class="error-text">{{ fieldError('password') }}</p>
+                }
+              </div>
+              <div class="auth-field">
+                <label class="field-label" for="reset-confirm">Confirm new password</label>
+                <input
+                  id="reset-confirm"
+                  name="confirmPassword"
+                  data-field="confirmPassword"
+                  class="plain-input auth-input"
+                  [class.invalid]="!!fieldError('confirmPassword')"
+                  [attr.aria-invalid]="!!fieldError('confirmPassword')"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  [ngModel]="confirmPassword()"
+                  (ngModelChange)="confirmPassword.set($event)"
+                />
+                @if (fieldError('confirmPassword')) {
+                  <p class="error-text">{{ fieldError('confirmPassword') }}</p>
+                }
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block auth-submit" [disabled]="busy()">
+                {{ busy() ? 'Saving…' : 'Save new password' }}
+              </button>
+            </form>
+          }
+        }
+      </div>
+
+      <div class="auth-foot">
+        <a class="muted" routerLink="/">← Back to home</a>
+        <span class="foot-links">
+          <a class="muted" routerLink="/terms">Terms</a>
+          <span aria-hidden="true">·</span>
+          <a class="muted" routerLink="/privacy">Privacy</a>
+        </span>
+      </div>
+    </section>
+  </div>
+</div>

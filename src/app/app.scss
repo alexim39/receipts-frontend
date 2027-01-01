@@ -213,6 +213,14 @@
   }
 }
 
+/* Desktop auth has its own support link inside the form panel — hide the floating pill there
+   so it never overlaps the taller register form on shorter desktop viewports. */
+@media (min-width: 960px) {
+  :host(.auth-route) app-help-widget {
+    display: none;
+  }
+}
+
 /* Extra-narrow phones (≤370px): keep the public header brand + Login + Get Started
    inside the viewport without clipping or widening the layout viewport. */
 @media (max-width: 370px) {

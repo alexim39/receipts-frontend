@@ -38,6 +38,7 @@ import { UiIconComponent } from './shared/ui-icon/ui-icon';
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  host: { '[class.auth-route]': 'isAuthView()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
@@ -72,8 +73,11 @@ export class App {
   });
   /** Internal receipt-only route rendered by the server-side PDF renderer — no app chrome. */
   readonly isPrintView = computed(() => this.url().startsWith('/print/'));
+  readonly isAuthView = computed(() => this.url().startsWith('/auth'));
   // Logged-in pages already have Help in the top/bottom navigation, so the floating
   // widget is only shown on public marketing/auth pages to avoid overlapping save bars.
+  // Desktop auth has its own support link in the form panel, so app.scss hides the floating
+  // pill there at >=960px (mobile keeps the existing widget).
   readonly showHelpWidget = computed(() => !this.isPublicView() && !this.isPrintView() && !this.auth.isLoggedIn());
   readonly showBottomNav = computed(() => this.auth.isLoggedIn() && !this.isPublicView() && !this.isPrintView());
   /**
