@@ -46,37 +46,59 @@ import { extractApiError } from '../../core/http.utils';
         <form class="stack" (ngSubmit)="submit()" novalidate #pwForm>
           <div>
             <label class="field-label" for="pw-current">{{ auth.mustChangePassword() ? 'Temporary password' : 'Current password' }}</label>
-            <input
-              id="pw-current"
-              name="current"
-              data-field="currentPassword"
-              class="plain-input"
-              [class.invalid]="!!fields()['currentPassword']"
-              [attr.aria-invalid]="!!fields()['currentPassword']"
-              [type]="show() ? 'text' : 'password'"
-              autocomplete="current-password"
-              [ngModel]="current()"
-              (ngModelChange)="current.set($event)"
-            />
+            <div class="pw-wrap">
+              <input
+                id="pw-current"
+                name="current"
+                data-field="currentPassword"
+                class="plain-input"
+                [class.invalid]="!!fields()['currentPassword']"
+                [attr.aria-invalid]="!!fields()['currentPassword']"
+                [type]="showCurrent() ? 'text' : 'password'"
+                autocomplete="current-password"
+                [ngModel]="current()"
+                (ngModelChange)="current.set($event)"
+              />
+              <button
+                type="button"
+                class="pw-toggle"
+                (click)="showCurrent.set(!showCurrent())"
+                [attr.aria-label]="showCurrent() ? 'Hide current password' : 'Show current password'"
+                [attr.aria-controls]="'pw-current'"
+              >
+                {{ showCurrent() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
             @if (fields()['currentPassword']) {
               <p class="error-text">{{ fields()['currentPassword'] }}</p>
             }
           </div>
           <div>
             <label class="field-label" for="pw-new">New password</label>
-            <input
-              id="pw-new"
-              name="newPassword"
-              data-field="newPassword"
-              class="plain-input"
-              [class.invalid]="!!fields()['newPassword']"
-              [attr.aria-invalid]="!!fields()['newPassword']"
-              [type]="show() ? 'text' : 'password'"
-              autocomplete="new-password"
-              placeholder="At least 8 characters"
-              [ngModel]="next()"
-              (ngModelChange)="next.set($event)"
-            />
+            <div class="pw-wrap">
+              <input
+                id="pw-new"
+                name="newPassword"
+                data-field="newPassword"
+                class="plain-input"
+                [class.invalid]="!!fields()['newPassword']"
+                [attr.aria-invalid]="!!fields()['newPassword']"
+                [type]="showNext() ? 'text' : 'password'"
+                autocomplete="new-password"
+                placeholder="At least 8 characters"
+                [ngModel]="next()"
+                (ngModelChange)="next.set($event)"
+              />
+              <button
+                type="button"
+                class="pw-toggle"
+                (click)="showNext.set(!showNext())"
+                [attr.aria-label]="showNext() ? 'Hide new password' : 'Show new password'"
+                [attr.aria-controls]="'pw-new'"
+              >
+                {{ showNext() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
             @if (fields()['newPassword']) {
               <p class="error-text">{{ fields()['newPassword'] }}</p>
             } @else {
@@ -85,26 +107,33 @@ import { extractApiError } from '../../core/http.utils';
           </div>
           <div>
             <label class="field-label" for="pw-confirm">Confirm new password</label>
-            <input
-              id="pw-confirm"
-              name="confirmPassword"
-              data-field="confirmPassword"
-              class="plain-input"
-              [class.invalid]="!!fields()['confirmPassword']"
-              [attr.aria-invalid]="!!fields()['confirmPassword']"
-              [type]="show() ? 'text' : 'password'"
-              autocomplete="new-password"
-              [ngModel]="confirm()"
-              (ngModelChange)="confirm.set($event)"
-            />
+            <div class="pw-wrap">
+              <input
+                id="pw-confirm"
+                name="confirmPassword"
+                data-field="confirmPassword"
+                class="plain-input"
+                [class.invalid]="!!fields()['confirmPassword']"
+                [attr.aria-invalid]="!!fields()['confirmPassword']"
+                [type]="showConfirm() ? 'text' : 'password'"
+                autocomplete="new-password"
+                [ngModel]="confirm()"
+                (ngModelChange)="confirm.set($event)"
+              />
+              <button
+                type="button"
+                class="pw-toggle"
+                (click)="showConfirm.set(!showConfirm())"
+                [attr.aria-label]="showConfirm() ? 'Hide confirm password' : 'Show confirm password'"
+                [attr.aria-controls]="'pw-confirm'"
+              >
+                {{ showConfirm() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
             @if (fields()['confirmPassword']) {
               <p class="error-text">{{ fields()['confirmPassword'] }}</p>
             }
           </div>
-          <label class="check-row">
-            <input type="checkbox" [ngModel]="show()" (ngModelChange)="show.set($event)" name="show" />
-            <span>Show passwords</span>
-          </label>
           <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="busy()">
             {{ busy() ? 'Saving…' : 'Save new password' }}
           </button>
@@ -145,6 +174,38 @@ import { extractApiError } from '../../core/http.utils';
       .pw-card .muted {
         margin: 0;
       }
+      .pw-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .pw-wrap .plain-input {
+        padding-right: 68px;
+      }
+      .pw-toggle {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        min-height: 36px;
+        padding: 0 10px;
+        border: none;
+        background: var(--card-2);
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 12.5px;
+        color: var(--text-2);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .pw-toggle:hover {
+        background: var(--border);
+        color: var(--ink);
+      }
+      .pw-toggle:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 1px;
+      }
       .pw-links {
         text-align: center;
         margin-top: 4px;
@@ -170,7 +231,9 @@ export class ChangePasswordPage {
   readonly current = signal('');
   readonly next = signal('');
   readonly confirm = signal('');
-  readonly show = signal(false);
+  readonly showCurrent = signal(false);
+  readonly showNext = signal(false);
+  readonly showConfirm = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly fields = signal<Record<string, string>>({});
