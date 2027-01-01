@@ -126,13 +126,17 @@ export class AuthService {
     if (!u) return false;
     return u.entitlements ? u.entitlements.features.automatedReminders : u.plan === 'pro';
   });
-  /** Whether the top bar should offer an upgrade entry point (free, Starter, or an active trial). */
+  /**
+   * Whether the top bar should offer an upgrade entry point.
+   * Anyone below the top tier (Free, Starter, Pro — paid or trial) can move up to a higher plan;
+   * only paid Business users are already on the highest tier.
+   */
   readonly showUpgradeCta = computed(() => {
     const u = this._user();
     if (!u) return false;
     const ent = u.entitlements;
-    if (!ent) return u.plan !== 'pro';
-    if (ent.effectivePlan === 'pro' || ent.effectivePlan === 'business') return ent.isTrial;
+    if (!ent) return (u.plan || 'free') !== 'business';
+    if (ent.effectivePlan === 'business') return ent.isTrial;
     return true;
   });
 

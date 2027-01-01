@@ -505,6 +505,16 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
                 @if (renewsLabel()) {
                   <br />Renews {{ renewsLabel() }}
                 }
+                @if (currentPlan() === 'pro' && !auth.isTrial()) {
+                  <br /><span class="hint">
+                    Need more? Business adds all 10 receipt designs, CSV export, Team &amp; locations, 300 reminder SMS
+                    and a 0.75% online-payment fee — unused time on Pro becomes credit when you upgrade.
+                  </span>
+                } @else if (currentPlan() === 'starter') {
+                  <br /><span class="hint">
+                    Upgrade to Pro or Business anytime — unused time on Starter becomes credit toward the new plan.
+                  </span>
+                }
               </p>
             } @else {
               <p class="muted" style="margin: 4px 0 0">
@@ -518,9 +528,25 @@ import { UiIconComponent } from '../../shared/ui-icon/ui-icon';
           </div>
           <div class="row wrap">
             <a class="btn btn-outline btn-sm" routerLink="/settings/mirror"><app-ui-icon class="btn-icon" name="palette" /><span>Receipt style</span></a>
-            @if (auth.showUpgradeCta()) {
+            @if (auth.isTrial()) {
               <a class="btn btn-primary btn-sm" routerLink="/upgrade">
-                {{ auth.isTrial() ? 'Keep Pro' : isPro() || auth.isPaid() ? 'Change plan' : 'See plans' }}
+                <app-ui-icon class="btn-icon" name="upgrade" /><span>Keep Pro</span>
+              </a>
+            } @else if (currentPlan() === 'pro') {
+              <a class="btn btn-primary btn-sm plan-upgrade-btn" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="upgrade" /><span>Upgrade to Business</span>
+              </a>
+            } @else if (currentPlan() === 'starter') {
+              <a class="btn btn-primary btn-sm plan-upgrade-btn" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="upgrade" /><span>Upgrade plan</span>
+              </a>
+            } @else if (currentPlan() === 'free') {
+              <a class="btn btn-primary btn-sm plan-upgrade-btn" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="upgrade" /><span>See plans</span>
+              </a>
+            } @else {
+              <a class="btn btn-outline btn-sm" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="award" /><span>View plans</span>
               </a>
             }
           </div>
@@ -847,6 +873,8 @@ export class AccountPage implements OnInit {
   readonly user = this.auth.user;
   readonly isPro = this.auth.isPro;
   readonly canCustomBrand = this.auth.canCustomBrand;
+  /** Effective plan (trial resolves to Pro features) used to offer the right upgrade path. */
+  readonly currentPlan = computed(() => this.auth.entitlements()?.effectivePlan || this.auth.user()?.plan || 'free');
 
   constructor() {
     this.auth.registerBeforeSignOut(() => this.persistSigDraftIfDirty());
