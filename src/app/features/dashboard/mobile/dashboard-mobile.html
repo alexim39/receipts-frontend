@@ -1,0 +1,398 @@
+<div class="m-page dash-mobile">
+  <!-- Native mobile header -->
+  <header class="dash-head">
+    <div class="dash-head-copy">
+      <span class="m-kicker">{{ monthName() }} · {{ planLabel() }} plan</span>
+      <h1 class="m-title">Hello, {{ firstName() }} <span class="wave" aria-hidden="true">👋</span></h1>
+      <p class="m-subtitle">Your business at a glance — create, share and get paid.</p>
+    </div>
+  </header>
+
+  <!-- Quick actions -->
+  <div class="quick-actions" role="group" aria-label="Quick actions">
+    <a class="quick-action quick-primary" routerLink="/invoices/new">
+      <span class="qa-ico" aria-hidden="true"><app-ui-icon name="receipt" /></span>
+      <span class="qa-text"><strong>New invoice</strong><span>Create in seconds</span></span>
+    </a>
+    <a class="quick-action" routerLink="/settings/mirror">
+      <span class="qa-ico" aria-hidden="true"><app-ui-icon name="palette" /></span>
+      <span class="qa-text"><strong>Receipt style</strong><span>Logo, stamp &amp; design</span></span>
+    </a>
+    @if (auth.canManageTeam()) {
+      <a class="quick-action" routerLink="/settings/team">
+        <span class="qa-ico" aria-hidden="true"><app-ui-icon name="user" /></span>
+        <span class="qa-text"><strong>Team &amp; locations</strong><span>Staff &amp; branches</span></span>
+      </a>
+    }
+    @if (canExportCsv()) {
+      <button type="button" class="quick-action" [disabled]="csvBusy()" (click)="exportCsv()">
+        <span class="qa-ico" aria-hidden="true"><app-ui-icon name="download" /></span>
+        <span class="qa-text"><strong>{{ csvBusy() ? 'Exporting…' : 'Export CSV' }}</strong><span>Download records</span></span>
+      </button>
+    }
+  </div>
+
+  @if (network.usingCacheAt(); as at) {
+    <p class="cached-note" role="status">
+      📦 You're offline — showing your dashboard as saved on this device at {{ at | date: 'h:mm a' }}. Viewing works;
+      sharing, uploading and recording payments need internet.
+    </p>
+  }
+
+  @if (auth.entitlements(); as ent) {
+    @if (ent.isTrial) {
+      <section class="m-card-accent trial-card" aria-label="Pro trial status">
+        <div class="between-start">
+          <span class="badge badge-pro">PRO TRIAL</span>
+          <strong class="trial-days">{{ trialDaysText(ent.trial.daysLeft) }}</strong>
+        </div>
+        <p class="m-hint">
+          Full Pro access until {{ readableDate(ent.trial.endsAt) }} — unlimited invoices, your logo &amp; stamp, SMS
+          sharing, reminders and no footer. After your trial ends everything stays safe and your account moves to Free
+          automatically unless you choose a plan.
+        </p>
+        <a class="btn btn-primary btn-sm btn-block" routerLink="/upgrade">Keep Pro</a>
+      </section>
+    } @else if (ent.trial.available && ent.trial.enabled) {
+      <section class="m-card trial-card" aria-label="Start your Pro trial">
+        <div class="trial-copy">
+          <strong>Try every Pro feature free for {{ ent.trial.days }} days</strong>
+          <p class="m-hint">
+            Start your one-time trial now: unlimited invoices, custom logo &amp; stamp, SMS sharing, automatic reminders
+            and no footer.
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm btn-block" [disabled]="trialBusy()" (click)="startTrial()">
+          {{ trialBusy() ? 'Starting…' : 'Start free trial' }}
+        </button>
+      </section>
+    }
+  }
+
+  <!-- Monthly summary -->
+  @if (statsError()) {
+    <app-error-state
+      [compact]="true"
+      [error]="statsError()"
+      title="We couldn't load your monthly summary"
+      retryLabel="Reload summary"
+      (retry)="retry()"
+    />
+  }
+
+  @if (loading() && !stats()) {
+    <app-skeleton variant="stat" label="Loading your monthly summary" />
+  } @else if (stats(); as s) {
+    <section aria-label="Monthly summary" class="stats-section">
+      <div class="m-section-head">
+        <h2 class="m-section-title">This month</h2>
+        <span class="m-hint">{{ monthName() }}</span>
+      </div>
+      <div class="m-grid-2 stats-mobile">
+        <div class="stat-tile">
+          <span class="stat-tile-ico" aria-hidden="true">💵</span>
+          <span class="stat-tile-label">Collected</span>
+          <strong class="stat-tile-value brand-text">{{ money(s.totalCollectedMinor) }}</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-ico" aria-hidden="true">⏳</span>
+          <span class="stat-tile-label">Owed to you</span>
+          <strong class="stat-tile-value amber-text">{{ money(s.pendingBalanceMinor) }}</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-ico" aria-hidden="true">🧾</span>
+          <span class="stat-tile-label">Billed</span>
+          <strong class="stat-tile-value">{{ money(s.totalBilledMinor) }}</strong>
+        </div>
+        <div class="stat-tile">
+          <span class="stat-tile-ico" aria-hidden="true">📊</span>
+          <span class="stat-tile-label">Issued</span>
+          <strong class="stat-tile-value">{{ s.totalIssued }}</strong>
+        </div>
+      </div>
+
+      <div class="m-card quota-mobile">
+        @if (s.quota.limit !== null) {
+          <div class="between-start">
+            <div class="m-grow">
+              <strong>{{ s.quota.used }} of {{ s.quota.limit }} {{ s.quota.plan === 'free' ? 'free ' : (s.quota.planName || '') + ' ' }}invoices used</strong>
+              <div class="m-hint">Resets on {{ readableDate(s.quota.resetsOn) }} · existing invoices always stay available.</div>
+            </div>
+            <a class="btn btn-outline btn-sm" routerLink="/upgrade">{{ s.quota.plan === 'free' ? 'Upgrade' : 'Go unlimited' }}</a>
+          </div>
+          <div class="quota-bar" role="progressbar" [attr.aria-valuenow]="s.quota.used" [attr.aria-valuemin]="0" [attr.aria-valuemax]="s.quota.limit">
+            <div class="quota-fill" [class.full]="quotaPercent() >= 100" [style.width.%]="quotaPercent()"></div>
+          </div>
+        } @else {
+          <div class="between-start">
+            <div>
+              <span class="badge badge-pro">{{ s.quota.planName || 'PRO' }}</span>
+              <strong> Unlimited invoices &amp; receipts</strong>
+              @if (planRenewsLabel()) {
+                <div class="m-hint">Renews {{ planRenewsLabel() }}</div>
+              }
+            </div>
+            <span class="muted small">{{ isPro() ? 'Custom branding & no footer ✓' : 'SMS & reminders ✓' }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Getting started checklist -->
+  @if (showChecklist()) {
+    <section class="m-card-accent checklist-mobile" aria-label="Getting started checklist">
+      <div class="m-section-head">
+        <div>
+          <h2 class="m-section-title">🚀 Finish setting up</h2>
+          <p class="m-section-sub">Three quick steps to look professional and get paid faster.</p>
+        </div>
+        <button type="button" class="btn btn-sm m-btn-ghost" (click)="dismissChecklist()">Hide</button>
+      </div>
+      <div class="m-stack-sm">
+        @for (c of checklist(); track c.key) {
+          <a class="check-row" [class.done]="c.done" [routerLink]="c.link">
+            <span class="check-dot" aria-hidden="true">{{ c.done ? '✓' : '○' }}</span>
+            <span class="m-grow">{{ c.label }}</span>
+            @if (!c.done) {
+              <span class="check-action">{{ c.action }} →</span>
+            }
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Invoices & receipts -->
+  <section class="m-card-accent ledger-mobile" aria-labelledby="invoices-heading">
+    <div class="ledger-top">
+      <div class="m-grow">
+        <span class="m-kicker">Documents</span>
+        <h2 class="m-section-title" id="invoices-heading">
+          Invoices &amp; receipts
+          <span class="m-count-pill" [attr.aria-label]="total() + ' documents'">{{ total() }}</span>
+        </h2>
+        <p class="m-section-sub">Share payment links, track balances and keep every receipt in one place.</p>
+      </div>
+      <div class="m-segmented" role="group" aria-label="Display format">
+        <button
+          type="button"
+          class="m-segmented-btn"
+          [class.active]="view() === 'list'"
+          [attr.aria-pressed]="view() === 'list'"
+          (click)="setView('list')"
+          title="List view"
+        >
+          <app-ui-icon name="list" /><span>List</span>
+        </button>
+        <button
+          type="button"
+          class="m-segmented-btn"
+          [class.active]="view() === 'grid'"
+          [attr.aria-pressed]="view() === 'grid'"
+          (click)="setView('grid')"
+          title="Grid view with document thumbnails"
+        >
+          <app-ui-icon name="grid" /><span>Grid</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="ledger-toolbar-m">
+      <label class="m-search">
+        <app-ui-icon name="search" class="search-ico" />
+        <input
+          class="plain-input"
+          type="search"
+          placeholder="Search customer or number"
+          aria-label="Search invoices"
+          [ngModel]="search()"
+          (ngModelChange)="onSearchChange($event)"
+        />
+      </label>
+      <div class="toolbar-row">
+        <select class="plain-input sort-select" aria-label="Sort invoices" [ngModel]="sort()" (ngModelChange)="onSortChange($event)">
+          <option value="newest">Newest first</option>
+          <option value="due">By due date</option>
+        </select>
+        @if (teamLocations().length) {
+          <select class="plain-input sort-select" aria-label="Filter by location" [ngModel]="filterLocation()" (ngModelChange)="onLocationFilterChange($event)">
+            <option value="">All locations</option>
+            @for (loc of teamLocations(); track loc.id) {
+              <option [value]="loc.id">{{ loc.name }}</option>
+            }
+          </select>
+        }
+        @if (teamStaff().length) {
+          <select class="plain-input sort-select" aria-label="Filter by staff member" [ngModel]="filterIssuer()" (ngModelChange)="onIssuerFilterChange($event)">
+            <option value="">All staff</option>
+            <option value="me">Issued by me</option>
+            @for (s of teamStaff(); track s.id) {
+              <option [value]="s.id">{{ s.fullName }}</option>
+            }
+          </select>
+        }
+      </div>
+    </div>
+
+    <div class="m-chip-row" role="group" aria-label="Filter invoices by status">
+      @for (f of filters; track f.key) {
+        <button type="button" class="chip" [class.active]="filter() === f.key" [attr.aria-pressed]="filter() === f.key" (click)="setFilter(f.key)">
+          <span>{{ f.label }}</span>
+          <span class="m-chip-count">{{ countFor(f.key) }}</span>
+        </button>
+      }
+    </div>
+    <p class="m-hint ledger-hint">
+      <span class="hint-dot" aria-hidden="true"></span> Status is automatic — use <strong>Record payment</strong> to mark an invoice as partly paid or paid.
+    </p>
+  </section>
+
+  @if (listError()) {
+    <app-error-state [error]="listError()" title="We couldn't load your invoices" retryLabel="Reload invoices" (retry)="loadList()" />
+  } @else if (loading()) {
+    @if (view() === 'grid') {
+      <app-skeleton variant="invoice-grid" [items]="[1, 2, 3, 4]" label="Loading your invoices" />
+    } @else {
+      <app-skeleton variant="invoice-row" [items]="[1, 2, 3]" label="Loading your invoices" />
+    }
+  } @else if (items().length === 0) {
+    <div class="m-card">
+      @if (search().trim()) {
+        <app-search-empty [query]="search().trim()" [suggestions]="suggestions()" (pick)="pickSuggestion($event)" (clear)="clearFilters()" />
+      } @else if (filter() !== 'ALL') {
+        <app-empty-state
+          icon="🗂️"
+          [title]="'No ' + (filter() === 'PAID' ? 'paid' : filter() === 'PARTIAL' ? 'partly paid' : 'unpaid') + ' invoices this month'"
+          [reason]="'None of the invoices you issued this month are marked as ' + (filter() === 'PAID' ? 'Paid' : filter() === 'PARTIAL' ? 'Partly paid' : 'Not paid yet') + '.'"
+          nextStep="Switch back to “All” to see everything, or record a payment to mark an invoice as paid."
+          actionLabel="Show all invoices"
+          (action)="clearFilters()"
+        />
+      } @else if (hasLocationFilters()) {
+        <app-empty-state
+          icon="🗂️"
+          title="No receipts match these filters"
+          reason="No receipts match the selected location or staff member."
+          nextStep="Clear the filters to see everything again."
+          actionLabel="Show all invoices"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <app-empty-state
+          icon="🧾"
+          title="You haven't created any invoice yet"
+          reason="No invoice or receipt has been issued from this account yet."
+          nextStep="Create your first invoice and share it on WhatsApp in seconds — your customers don't need an account."
+          actionLabel="＋ Create your first invoice"
+          (action)="goNew()"
+        >
+          <button type="button" class="btn btn-ghost btn-sm" (click)="createSample()">Try with sample data</button>
+        </app-empty-state>
+      }
+    </div>
+  } @else {
+    @if (view() === 'grid') {
+      <div class="inv-grid-m" [class.m-dim]="listLoading()" aria-live="polite">
+        @for (item of items(); track item.id) {
+          <article class="inv-card-m" [class.is-paid]="item.status === 'PAID'">
+            <button
+              type="button"
+              class="thumb-btn"
+              (click)="openPreview(item)"
+              [attr.aria-label]="'Preview ' + (item.documentType === 'RECEIPT' ? 'receipt' : 'invoice') + ' ' + (item.documentType === 'RECEIPT' ? (item.receiptNumber || item.invoiceNumber) : item.invoiceNumber) + ' for ' + (item.customerName || 'customer')"
+            >
+              <app-invoice-thumbnail [item]="item" />
+              <span class="thumb-open" aria-hidden="true">Preview</span>
+            </button>
+            <div class="inv-card-body-m">
+              <div class="card-head-m">
+                <div class="inv-title-m">{{ item.customerName || 'Customer' }}</div>
+                <app-status-badge [status]="item.status" [claimed]="item.paymentClaimed" [dueState]="item.dueState" />
+              </div>
+              <div class="inv-sub-m m-muted m-small">
+                {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
+                {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
+                · {{ readableDate(item.issueDate) }}
+                @if (item.dueDate && item.status !== 'PAID') {
+                  · Due {{ readableDate(item.dueDate) }}
+                }
+              </div>
+              <div class="card-amount-m">
+                <strong>{{ money(item.grandTotalMinor) }}</strong>
+                @if (item.status === 'PARTIAL') {
+                  <span class="m-hint">Balance {{ money(item.balanceDueMinor) }}</span>
+                }
+              </div>
+              <div class="card-actions-m">
+                <button type="button" class="btn btn-outline btn-sm" (click)="openShare(item, 'share')">💬 Share</button>
+                @if (item.status !== 'PAID') {
+                  <button type="button" class="btn btn-primary btn-sm" (click)="recordPayment(item)">Record payment</button>
+                }
+                <button type="button" class="m-icon-btn card-more" aria-label="More actions" (click)="openActions(item)">⋯</button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="inv-list-m" [class.m-dim]="listLoading()" aria-live="polite">
+        @for (item of items(); track item.id) {
+          <article class="inv-row-m" [class.is-paid]="item.status === 'PAID'">
+            <div class="inv-main-m">
+              <div class="inv-top-m">
+                <div class="inv-title-m">{{ item.customerName || 'Customer' }}</div>
+                <app-status-badge [status]="item.status" [claimed]="item.paymentClaimed" [dueState]="item.dueState" />
+              </div>
+              <div class="inv-sub-m m-muted m-small">
+                {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
+                {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
+                · {{ readableDate(item.issueDate) }}
+                @if (item.dueDate && item.status !== 'PAID') {
+                  · Due {{ readableDate(item.dueDate) }}
+                }
+              </div>
+              <div class="m-row m-wrap inv-tags-m">
+                @if (item.paidOnline) {
+                  <span class="badge badge-paid">⚡ Paid online</span>
+                } @else if (item.status === 'PARTIAL' && item.lastPaymentMethod === 'online') {
+                  <span class="badge badge-paid">Part paid online</span>
+                }
+                @if (item.shareRevoked) {
+                  <span class="badge badge-muted">Link stopped</span>
+                }
+                @if (item.lastReminderSentAt) {
+                  <span class="badge badge-muted">Reminded {{ lastReminder(item) }}</span>
+                }
+              </div>
+              @if (item.locationName || item.issuedBy) {
+                <div class="m-hint inv-attrib-m">
+                  {{ item.locationName }}@if (item.locationName && item.issuedBy) { · } @if (item.issuedBy) { Issued by {{ item.issuedBy.fullName }} }
+                </div>
+              }
+            </div>
+            <div class="inv-amount-m">
+              <strong>{{ money(item.grandTotalMinor) }}</strong>
+              @if (item.status === 'PARTIAL') {
+                <span class="m-hint">Balance: {{ money(item.balanceDueMinor) }}</span>
+              }
+            </div>
+            <div class="inv-actions-m">
+              <button type="button" class="btn btn-outline btn-sm" (click)="openShare(item, 'share')">💬 Share</button>
+              <button type="button" class="m-icon-btn" aria-label="More actions" (click)="openActions(item)">⋯</button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+
+    @if (hasMore()) {
+      <div class="load-more-wrap">
+        <button type="button" class="btn btn-outline btn-block" [disabled]="listLoading()" (click)="loadMore()">
+          {{ listLoading() ? 'Loading next batch…' : 'Load more (' + (total() - items().length) + ' remaining)' }}
+        </button>
+      </div>
+    }
+    <p class="m-hint load-count">Showing <strong>{{ items().length }}</strong> of <strong>{{ total() }}</strong> · loaded in batches of {{ pageSize }} for speed</p>
+  }
+</div>

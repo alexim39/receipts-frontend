@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+
+.billing-toggle {
+  display: flex;
+  width: 100%;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--seg-bg);
+  border: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+
+.billing-toggle .toggle-btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 800;
+}
+
+.pricing-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 12px;
+}
+
+.price-card {
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.price-amount {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+
+.price-card .btn {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+.quote-box,
+.fairness-card,
+.upgrade-success {
+  border-radius: 16px;
+}
+
+.quote-box .btn {
+  min-height: 48px;
+}

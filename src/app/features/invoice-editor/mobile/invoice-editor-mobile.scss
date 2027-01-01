@@ -1,0 +1,120 @@
+:host {
+  display: block;
+}
+
+.only-mobile {
+  display: block !important;
+}
+
+.mobile-hidden {
+  display: none !important;
+}
+
+.editor-page {
+  padding-bottom: calc(170px + env(safe-area-inset-bottom, 0px));
+}
+
+.editor-page .editor-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.editor-page .editor-preview {
+  position: static;
+  top: auto;
+}
+
+.editor-page .back {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.editor-page .seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--seg-bg);
+}
+
+.editor-page .seg button {
+  flex: 1 1 0;
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 0 12px;
+}
+
+.editor-page .seg button.active {
+  background: var(--card);
+  color: var(--ink-strong);
+  box-shadow: var(--shadow-card), 0 0 0 1px var(--border);
+}
+
+.editor-page .type-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editor-page .item-row {
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.editor-page .preview-frame {
+  max-height: none;
+  border-radius: 16px;
+}
+
+.editor-page .save-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  z-index: 58;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 18px 18px 0 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.editor-page .save-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.editor-page .save-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.editor-page .save-actions .btn {
+  flex: 1 1 0;
+  min-height: 46px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 14px;
+}

@@ -1,0 +1,305 @@
+    <div class="page">
+      <a class="muted back" routerLink="/dashboard">← Dashboard</a>
+      <h1 class="h2">Plans &amp; pricing</h1>
+      <p class="muted">
+        Every new account starts with a free 14-day Pro trial — full Pro access including Team &amp; locations (up to 5 staff
+        logins across 3 branches) from day one. Upgrade, extend or switch plans anytime with fair unused-time credit and
+        simple Naira pricing.
+      </p>
+
+      @if (verifying()) {
+        <p class="banner banner-info mt-12" role="status">⏳ Confirming your payment with Paystack… please keep this page open.</p>
+        <div class="mt-12" aria-busy="true">
+          <app-skeleton variant="plan-card" label="Confirming your payment" />
+        </div>
+      }
+      @if (error()) {
+        <p class="banner banner-danger mt-12" role="alert">{{ error() }}</p>
+      }
+
+      @if (lastOrder(); as o) {
+        <div class="card upgrade-success mt-12" role="status">
+          <div class="success-icon" aria-hidden="true">✓</div>
+          <div class="grow">
+            <h2 class="h3" style="margin: 0">Plan updated — {{ tierName(o.toTier) }} is active</h2>
+            <p class="muted" style="margin: 4px 0 0">{{ summaryText(o) }}</p>
+          </div>
+        </div>
+      }
+
+      @if (isTrial()) {
+        <div class="banner banner-info mt-12" role="status">
+          🎉 You're on a <strong>Pro trial</strong> — {{ trialDaysText(trialDaysLeft()) }}. Your trial includes all Pro
+          features plus <strong>Team &amp; locations</strong> (up to 5 staff logins across 3 branches). Paying now keeps
+          your remaining trial days free: your paid plan starts when the trial ends. Keep Team &amp; locations after the
+          trial on Business.
+        </div>
+      } @else if (paidActive()) {
+        <div class="card mt-12 pro-active">
+          <div class="big-emoji" aria-hidden="true">🎉</div>
+          <h2 class="h3">You're on {{ planName() }}</h2>
+          <p class="muted">
+            @if (currentPlan() === 'starter') {
+              Up to 50 invoices &amp; receipts a month, your custom logo &amp; stamp, SMS sharing and automated reminders are active.
+            } @else if (currentPlan() === 'business') {
+              Unlimited invoices &amp; receipts, all 10 designs, CSV export, and Team &amp; locations (staff logins &amp;
+              multiple branches) are active.
+            } @else {
+              Unlimited invoices &amp; receipts and your plan features are active.
+            }
+            @if (renewsLabel()) {
+              <br />Renews on <strong>{{ renewsLabel() }}</strong>
+              @if (planDaysLeft() > 0) {
+                <span> · {{ planDaysLeft() }} {{ planDaysLeft() === 1 ? 'day' : 'days' }} left</span>
+              }
+            }
+          </p>
+          <div class="row wrap" style="justify-content: center">
+            <a class="btn btn-primary" routerLink="/invoices/new">Create an invoice</a>
+            @if (canCustomBrand()) {
+              <a class="btn btn-outline" routerLink="/settings/mirror">Add your logo &amp; stamp</a>
+            }
+          </div>
+        </div>
+      }
+
+      <section class="card fairness-card mt-12" aria-labelledby="fairness-title">
+        <h2 class="h3" id="fairness-title" style="margin: 0">Upgrades are fair — unused time becomes credit</h2>
+        <ul class="fairness-list">
+          <li>
+            <strong>Upgrade anytime.</strong> Move to a higher plan or switch monthly → annual immediately — the new plan unlocks as
+            soon as payment is confirmed.
+          </li>
+          <li>
+            <strong>Your unused time is credited.</strong> We value the days left on your current plan (at your plan's rate) and
+            subtract that credit from the new plan price — you only pay the difference shown on each card.
+          </li>
+          <li>
+            <strong>Credit bigger than the new plan?</strong> You pay ₦0 today and the full credit converts into extra days on the new
+            plan (rounded down to whole days) — nothing is forfeited.
+          </li>
+          <li>
+            <strong>Extending your current plan</strong> adds a full period on top of your existing renewal date — days you already
+            have stay untouched.
+          </li>
+          <li>
+            <strong>Downgrades and annual → monthly</strong> are available when your current plan ends, so you never lose prepaid
+            time. Your invoices, links and data stay safe.
+          </li>
+          <li>
+            <strong>Still on your free trial?</strong> Paying starts your paid plan after the trial ends — trial days stay free.
+          </li>
+        </ul>
+      </section>
+
+      <div class="billing-toggle mt-16" role="group" aria-label="Billing period">
+        <button type="button" class="toggle-btn" [class.active]="period() === 'monthly'" [attr.aria-pressed]="period() === 'monthly'" (click)="setPeriod('monthly')">
+          Monthly
+        </button>
+        <button type="button" class="toggle-btn" [class.active]="period() === 'annual'" [attr.aria-pressed]="period() === 'annual'" (click)="setPeriod('annual')">
+          Annual <span class="badge badge-pro">2 months free</span>
+        </button>
+      </div>
+      @if (quotesLoading()) {
+        <p class="hint text-center" role="status">Calculating your upgrade prices…</p>
+      }
+      @if (quotesError()) {
+        <p class="banner banner-warn small mt-8 row wrap" role="alert">
+          <span class="grow">{{ quotesError() }}</span>
+          <button type="button" class="btn btn-outline btn-sm" (click)="loadQuotes()">Try again</button>
+        </p>
+      }
+
+      <div class="pricing-grid mt-16">
+        @for (tier of tiers(); track tier.id) {
+          @let q = quoteFor(tier.id);
+          <article class="card price-card" [class.pro-card]="tier.id === 'pro'" [class.current-card]="isCurrent(tier.id)">
+            @if (tier.id === 'pro') {
+              <span class="badge badge-pro price-badge">MOST POPULAR</span>
+            }
+            @if (isCurrent(tier.id)) {
+              <span class="badge badge-muted current-badge">CURRENT PLAN</span>
+            }
+            <h2 class="price-name">{{ tier.name }}</h2>
+            <div class="price-amount">
+              {{ priceLabel(tier) }}<span>/{{ period() === 'annual' && tier.id !== 'free' ? 'year' : 'month' }}</span>
+            </div>
+            @if (period() === 'annual' && tier.id !== 'free') {
+              <div class="muted small">≈ {{ monthlyEquivalent(tier) }}/month · billed yearly</div>
+            } @else if (tier.id === 'free') {
+              <div class="muted small">Free forever · no card needed</div>
+            } @else {
+              <div class="muted small">or {{ annualLabel(tier) }}/year · 2 months free</div>
+            }
+            <p class="muted small" style="margin: 0">{{ tier.tagline }}</p>
+            <ul class="price-list">
+              @for (f of tier.features; track f) {
+                <li><span aria-hidden="true">✓</span> {{ f }}</li>
+              }
+            </ul>
+
+            @if (tier.id !== 'free' && q) {
+              @if (q.changeType === 'blocked') {
+                <div class="quote-box is-blocked">
+                  <strong>Not available while your {{ tierName(q.fromTier) }} plan is active</strong>
+                  <p>{{ q.blockedReason }}</p>
+                </div>
+              } @else if (q.changeType === 'upgrade' || q.changeType === 'period_upgrade') {
+                <div class="quote-box is-credit">
+                  <div class="quote-row">
+                    <span>{{ tierName(q.fromTier) }} unused time ({{ q.remainingDays }} {{ q.remainingDays === 1 ? 'day' : 'days' }} left)</span>
+                    <span class="credit">− {{ money(q.creditMinor, q.currency) }}</span>
+                  </div>
+                  <div class="quote-row">
+                    <span>{{ q.tierName }} {{ q.period === 'annual' ? 'annual' : 'monthly' }} price</span>
+                    <span>{{ money(q.listPriceMinor, q.currency) }}</span>
+                  </div>
+                  <div class="quote-row is-due">
+                    <strong>You pay today</strong>
+                    <strong>{{ money(q.amountDueMinor, q.currency) }}</strong>
+                  </div>
+                  <p class="quote-note">
+                    @if (q.amountDueMinor === 0) {
+                      Your credit covers this plan in full — no payment today. You get <strong>{{ q.creditDays }} days</strong> of
+                      {{ q.tierName }} (until {{ dateLabel(q.renewsAt) }}).
+                    } @else {
+                      {{ q.tierName }} starts immediately and renews on <strong>{{ dateLabel(q.renewsAt) }}</strong>. Nothing you paid is lost.
+                    }
+                  </p>
+                </div>
+              } @else if (q.changeType === 'extend') {
+                <div class="quote-box is-extend">
+                  <div class="quote-row">
+                    <span>Current renewal</span><span>{{ dateLabel(q.fromRenewsAt) }}</span>
+                  </div>
+                  <div class="quote-row">
+                    <span>After adding {{ q.periodDays }} days</span><strong>{{ dateLabel(q.renewsAt) }}</strong>
+                  </div>
+                  <p class="quote-note">Adds a full period on top of your current renewal — existing days stay untouched.</p>
+                </div>
+              } @else if (q.preserveTrial) {
+                <div class="quote-box is-trial">
+                  <p class="quote-note">
+                    Free trial stays until <strong>{{ dateLabel(q.trialEndsAt) }}</strong>. {{ q.tierName }} starts after that and runs
+                    until <strong>{{ dateLabel(q.renewsAt) }}</strong>.
+                  </p>
+                </div>
+              }
+            }
+
+            @if (tier.id === 'free') {
+              <span class="btn btn-outline btn-block current-pill">{{ currentPlan() === 'free' && !isTrial() ? 'Your current plan' : 'Free after expiry' }}</span>
+            } @else if (!paymentsReady()) {
+              <button type="button" class="btn btn-outline btn-block" disabled>Coming soon</button>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-block"
+                [class.btn-primary]="tier.id === 'pro' || isTrial()"
+                [class.btn-outline]="tier.id !== 'pro' && !isTrial()"
+                [disabled]="buttonDisabled(tier)"
+                (click)="upgrade(tier.id)"
+              >
+                {{ upgrading() === tier.id ? 'Starting secure checkout…' : buttonLabel(tier) }}
+              </button>
+              @if (q && !q.allowed) {
+                <p class="hint quote-blocked-hint">Your current plan stays active until it ends — nothing is lost.</p>
+              }
+            }
+          </article>
+        }
+      </div>
+
+      <app-plan-comparison [tiers]="tiers()" [trialDays]="trialDays()" />
+
+      @if (!paymentsReady()) {
+        <div class="banner banner-warn stack-sm mt-16">
+          <strong>Card payments aren’t set up yet.</strong>
+          <span class="small">Message our support team on WhatsApp and we’ll activate your plan manually.</span>
+          @if (supportLink()) {
+            <a class="btn btn-whatsapp btn-sm" [href]="supportLink()" target="_blank" rel="noopener">💬 Chat on WhatsApp to upgrade</a>
+          }
+        </div>
+        @if (isLocalhost) {
+          <div class="card mt-12">
+            <h2 class="h3" style="margin: 0 0 6px">🧪 Local testing shortcuts</h2>
+            <p class="hint" style="margin-top: 0">Dev only — these buttons are hidden in production.</p>
+            <div class="row wrap">
+              @for (t of tiers(); track t.id) {
+                <button type="button" class="btn btn-outline btn-sm" [disabled]="devBusy()" (click)="devActivate(t.id)">
+                  Set {{ t.name }}
+                </button>
+              }
+              <button type="button" class="btn btn-outline btn-sm" [disabled]="devBusy()" (click)="devExpireTrial()">Expire trial</button>
+            </div>
+          </div>
+        }
+      }
+
+      <div class="card mt-16 stack">
+        <h2 class="h3" style="margin: 0">Questions about plans</h2>
+        <details open>
+          <summary>How do upgrades, unused time &amp; plan changes work?</summary>
+          <p class="muted">
+            Upgrades are fair: if you move to a higher plan (or from monthly to annual) while you still have paid time left, we value
+            your unused days at your current plan's rate and subtract that credit from the new plan price. You only pay the
+            difference today and the new plan starts immediately for a full new period (plus extra days if your credit is larger than
+            the new plan price — in that case you pay ₦0 today). Extending your current plan adds a full period to your existing
+            renewal date. Downgrades and annual → monthly switches are available when your current plan ends, so you never forfeit
+            prepaid time. If you're on the free trial, paying starts your paid plan after the trial ends — trial days stay free.
+          </p>
+        </details>
+        <details>
+          <summary>How does the 14-day Pro trial work?</summary>
+          <p class="muted">
+            Every new account gets full Pro access for 14 days from the moment you sign up — no card needed. You get unlimited
+            invoices, your own logo &amp; stamp, 8 receipt designs (including Metro Minimal, Emerald Bold, Executive Letterhead,
+            Global Invoice and Studio Serif), SMS sharing, automatic reminders, no footer and team &amp; locations (staff logins
+            for up to 3 branches). When the trial ends you move to Free automatically unless you choose a paid plan — all your
+            invoices, links and data stay available.
+          </p>
+        </details>
+        <details>
+          <summary>Can I add staff logins and multiple office locations?</summary>
+          <p class="muted">
+            Yes — on the Business plan, and during your 14-day Pro trial. Add up to 3 office locations and 5 receptionist
+            logins. Each staff member signs in with their own email and temporary password (they choose a new password on
+            first login), and can issue receipts/invoices and record payments at their assigned location. Every receipt
+            stays in your account with who issued it and from which branch; only you can edit, delete, void or export.
+          </p>
+        </details>
+        <details>
+          <summary>Which receipt designs come with each plan?</summary>
+          <p class="muted">
+            Free and Starter include 3 base designs: Classic receipt booklet, Modern corporate and Shop slip (thermal). Pro (and the
+            14-day Pro trial) adds 5 premium designs: Metro Minimal, Emerald Bold, Executive Letterhead, Global Invoice and Studio
+            Serif — 8 designs in total. Business adds the exclusive Heritage Booklet and Noir Prestige, for all 10 designs. You can
+            preview premium designs in Receipt style &amp; business profile before upgrading; after a downgrade, new invoices use
+            Classic booklet and your saved design returns when you upgrade again.
+          </p>
+        </details>
+        <details>
+          <summary>What happens when my paid plan ends?</summary>
+          <p class="muted">
+            You can extend or renew from this page any time. If you don’t renew, your account returns to the Free plan — all your
+            invoices, receipts and links stay available and nothing is deleted.
+          </p>
+        </details>
+        <details>
+          <summary>What happens if I don’t upgrade on Free?</summary>
+          <p class="muted">
+            You keep all your invoices and links. Once you’ve used your 10 free invoices for the month, you can’t create new ones until
+            the 1st of next month or until you upgrade.
+          </p>
+        </details>
+        <details>
+          <summary>Can I add my own logo, stamp or signature?</summary>
+          <p class="muted">
+            Yes — Starter, Pro and Business let you upload your custom logo and a stamp or signature image in Receipt style &amp;
+            business profile; both appear on your receipts. Free receipts show a monogram with your initials and an automatic “PAID —
+            your business name” stamp instead.
+          </p>
+        </details>
+      </div>
+    </div>
+  

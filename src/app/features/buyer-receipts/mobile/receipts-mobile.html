@@ -1,0 +1,352 @@
+<div class="m-page receipts-mobile">
+  <!-- Header -->
+  <header class="m-page-head">
+    <div class="m-page-title-wrap">
+      <a class="back-link" routerLink="/dashboard">← Dashboard</a>
+      <span class="m-kicker">Wallet</span>
+      <h1 class="m-title">My receipts</h1>
+      <p class="m-subtitle">Every invoice and receipt sellers sent to your phone or email — all in one place.</p>
+    </div>
+  </header>
+
+  <div class="quick-row">
+    <a class="btn btn-outline btn-sm" routerLink="/dashboard"><app-ui-icon class="btn-icon" name="receipt" /><span>My business dashboard</span></a>
+    <a class="btn btn-primary btn-sm" routerLink="/invoices/new"><app-ui-icon class="btn-icon" name="upgrade" /><span>New invoice</span></a>
+  </div>
+
+  @if (network.offline()) {
+    <p class="banner banner-warn small" role="status">
+      You're offline — showing the receipts saved on this device. Reconnect to refresh.
+    </p>
+  }
+
+  <!-- How receipts are matched -->
+  <section class="m-card identity-mobile" aria-labelledby="identity-title">
+    <div class="m-section-head">
+      <div>
+        <h2 class="m-section-title" id="identity-title">Matched to you</h2>
+        <p class="m-section-sub">Receipts appear automatically when a seller records your verified phone or email.</p>
+      </div>
+    </div>
+
+    <div class="m-stack-sm">
+      <div class="identity-item">
+        <span class="id-label">Phone number</span>
+        <div class="m-row m-wrap">
+          <strong>{{ user()?.phone }}</strong>
+          <span class="badge badge-paid">Verified ✓</span>
+        </div>
+        <p class="m-hint">Receipts addressed to this phone number appear here automatically.</p>
+      </div>
+
+      <div class="identity-item">
+        <span class="id-label">Email address</span>
+        @if (emailVerified()) {
+          <div class="m-row m-wrap">
+            <strong>{{ user()?.email }}</strong>
+            <span class="badge badge-paid">Verified ✓</span>
+          </div>
+          <p class="m-hint">Receipts sent to this email appear here automatically.</p>
+        } @else {
+          <div class="email-add-row">
+            <input
+              class="plain-input m-grow"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              aria-label="Email address for receipts"
+              placeholder="you@example.com"
+              [ngModel]="emailInput()"
+              (ngModelChange)="emailInput.set($event)"
+            />
+            <button type="button" class="btn btn-primary btn-sm" [disabled]="emailSaving() || codeSending()" (click)="saveAndVerifyEmail()">
+              {{ emailSaving() ? 'Saving…' : codeSending() ? 'Sending…' : hasEmail() ? 'Verify' : 'Add & verify' }}
+            </button>
+          </div>
+          @if (emailError()) {
+            <p class="error-text" role="alert">{{ emailError() }}</p>
+          } @else if (hasEmail()) {
+            <p class="m-hint">Not verified yet — verify this email to include receipts sellers sent only to your email.</p>
+          } @else {
+            <p class="m-hint">Add and verify an email so receipts addressed to your email appear here too.</p>
+          }
+        }
+
+        @if (verifySent()) {
+          <div class="verify-box">
+            <p class="m-small">Enter the 6-digit code sent to <strong>{{ verifyHint() || user()?.email }}</strong>.</p>
+            @if (verifyDevOtp()) {
+              <p class="m-hint">Development mode: your code is <strong>{{ verifyDevOtp() }}</strong></p>
+            }
+            <div class="email-add-row">
+              <input
+                class="plain-input m-grow"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                autocomplete="one-time-code"
+                aria-label="6-digit email verification code"
+                placeholder="6-digit code"
+                [ngModel]="verifyCode()"
+                (ngModelChange)="verifyCode.set($event)"
+              />
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="verifyBusy()" (click)="confirmEmail()">
+                {{ verifyBusy() ? 'Verifying…' : 'Verify' }}
+              </button>
+            </div>
+            @if (verifyError()) {
+              <p class="error-text" role="alert">{{ verifyError() }}</p>
+            }
+            <div class="m-row m-wrap">
+              <button type="button" class="btn btn-ghost btn-sm" [disabled]="codeSending()" (click)="requestEmailVerify()">
+                {{ codeSending() ? 'Sending…' : 'Resend code' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" (click)="cancelVerify()">Cancel</button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (pendingEmail() > 0 && !verifySent()) {
+      <div class="banner banner-info small" role="status">
+        <span>
+          <strong>{{ pendingEmail() }}</strong> receipt{{ pendingEmail() === 1 ? '' : 's' }} {{ pendingEmail() === 1 ? 'was' : 'were' }}
+          sent to <strong>{{ user()?.email }}</strong> but {{ pendingEmail() === 1 ? 'is' : 'are' }} not shown yet — verify your
+          email above to add {{ pendingEmail() === 1 ? 'it' : 'them' }} to My receipts.
+        </span>
+      </div>
+    }
+  </section>
+
+  @if (loading()) {
+    <div class="m-stack" aria-busy="true">
+      <app-skeleton variant="stat" label="Loading your receipts overview" />
+      @if (view() === 'grid') {
+        <app-skeleton variant="invoice-grid" label="Loading your receipts" [items]="[1, 2, 3, 4]" />
+      } @else {
+        <app-skeleton variant="invoice-row" label="Loading your receipts" [items]="[1, 2, 3]" />
+      }
+    </div>
+  } @else if (loadError()) {
+    <app-error-state [error]="loadError()" retryLabel="Try again" (retry)="reloadAll()" />
+  } @else {
+    <!-- Summary -->
+    <section aria-label="Receipts summary" class="summary-mobile">
+      <div class="summary-tile">
+        <span class="summary-label">Receipts &amp; invoices</span>
+        <strong class="summary-num">{{ summary()?.totalReceipts ?? total() }}</strong>
+        <span class="m-hint">from {{ summary()?.sellersCount ?? 0 }} seller{{ (summary()?.sellersCount ?? 0) === 1 ? '' : 's' }}</span>
+      </div>
+      <div class="summary-tile">
+        <span class="summary-label">Paid receipts</span>
+        <strong class="summary-num">{{ summary()?.paidReceipts ?? 0 }}</strong>
+        <span class="m-hint">confirmed payments</span>
+      </div>
+      <div class="m-card summary-paid">
+        <span class="summary-label">Total paid</span>
+        @if ((summary()?.totalsByCurrency?.length ?? 0) > 0) {
+          <div class="totals-mobile">
+            @for (t of summary()!.totalsByCurrency; track t.currencyCode) {
+              <strong>{{ money(t.totalPaidMinor, t.currencyCode) }}</strong>
+              <span class="m-hint">{{ t.count }} paid receipt{{ t.count === 1 ? '' : 's' }} ({{ t.currencyCode }})</span>
+            }
+          </div>
+        } @else {
+          <strong class="summary-num">—</strong>
+          <span class="m-hint">no paid receipts yet</span>
+        }
+      </div>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="m-card-accent ledger-mobile" aria-labelledby="receipts-heading">
+      <div class="ledger-top">
+        <div class="m-grow">
+          <span class="m-kicker">Wallet</span>
+          <h2 class="m-section-title" id="receipts-heading">
+            Receipts &amp; invoices
+            <span class="m-count-pill" [attr.aria-label]="total() + ' documents'">{{ total() }}</span>
+          </h2>
+          <p class="m-section-sub">Receipts sent to your verified phone or email — all in one place.</p>
+        </div>
+        <div class="m-segmented" role="group" aria-label="Display format">
+          <button type="button" class="m-segmented-btn" [class.active]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="setView('list')" title="List view">
+            <app-ui-icon name="list" /><span>List</span>
+          </button>
+          <button type="button" class="m-segmented-btn" [class.active]="view() === 'grid'" [attr.aria-pressed]="view() === 'grid'" (click)="setView('grid')" title="Grid view with document thumbnails">
+            <app-ui-icon name="grid" /><span>Grid</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ledger-toolbar-m">
+        <label class="m-search" for="receipt-search">
+          <app-ui-icon name="search" class="search-ico" />
+          <input
+            id="receipt-search"
+            class="plain-input"
+            type="search"
+            placeholder="Search seller, invoice or receipt no."
+            aria-label="Search receipts by seller or number"
+            [ngModel]="searchInput()"
+            (ngModelChange)="onSearchInput($event)"
+            (keyup.enter)="applySearch()"
+          />
+        </label>
+        <div class="toolbar-row">
+          <select class="plain-input sort-select" aria-label="Sort receipts" [ngModel]="sort()" (ngModelChange)="onSortChange($event)">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+          <button type="button" class="btn btn-outline btn-sm search-submit" (click)="applySearch()">
+            <app-ui-icon name="search" /><span>Search</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="m-chip-row" role="group" aria-label="Filter receipts by status">
+        <button type="button" class="chip" [class.active]="statusFilter() === ''" [attr.aria-pressed]="statusFilter() === ''" (click)="setStatus('')">All</button>
+        <button type="button" class="chip" [class.active]="statusFilter() === 'PAID'" [attr.aria-pressed]="statusFilter() === 'PAID'" (click)="setStatus('PAID')">Paid receipts</button>
+        <button type="button" class="chip" [class.active]="statusFilter() === 'PARTIAL'" [attr.aria-pressed]="statusFilter() === 'PARTIAL'" (click)="setStatus('PARTIAL')">Partly paid</button>
+        <button type="button" class="chip" [class.active]="statusFilter() === 'UNPAID'" [attr.aria-pressed]="statusFilter() === 'UNPAID'" (click)="setStatus('UNPAID')">Not paid yet</button>
+      </div>
+
+      @if (filtered()) {
+        <p class="m-hint">
+          Showing {{ total() }} of {{ summary()?.totalReceipts ?? total() }} receipt{{ total() === 1 ? '' : 's' }} ·
+          <button type="button" class="link-btn" (click)="clearFilters()">Clear filters</button>
+        </p>
+      }
+    </section>
+
+    <!-- Results -->
+    @if (items().length === 0 && filtered()) {
+      <div class="m-card">
+        <app-empty-state
+          icon="🔍"
+          [title]="emptyCopy().title"
+          [message]="'Nothing matched ' + (appliedSearch() ? '“' + appliedSearch() + '”' : 'these filters') + ' in your receipts.'"
+          [reason]="emptyCopy().reason"
+          [nextStep]="emptyCopy().nextStep"
+        >
+          <button type="button" class="btn btn-primary btn-sm" (click)="clearFilters()">Clear filters</button>
+        </app-empty-state>
+      </div>
+    } @else if (items().length === 0) {
+      <div class="m-card">
+        <app-empty-state
+          icon="🧾"
+          [title]="emptyCopy().title"
+          message="When a business on Receipts.online sends you an invoice or receipt, it will show up here automatically if it has your verified phone number or email."
+          [reason]="emptyCopy().reason"
+          [nextStep]="emptyCopy().nextStep"
+        >
+          <div class="m-row m-wrap" style="justify-content: center">
+            <a class="btn btn-primary btn-sm" routerLink="/dashboard">Go to dashboard</a>
+            <a class="btn btn-outline btn-sm" routerLink="/help">How receipts work</a>
+          </div>
+        </app-empty-state>
+      </div>
+    } @else {
+      @if (view() === 'grid') {
+        <div class="receipt-grid-m" [class.m-dim]="loadingMore()" aria-live="polite">
+          @for (item of items(); track item.id) {
+            <article class="rc-card-m">
+              <a
+                class="rc-thumb-link-m"
+                [routerLink]="['/receipts', item.id]"
+                [attr.aria-label]="'View receipt from ' + item.businessName + ' for ' + money(item.grandTotalMinor, item.currencyCode)"
+              >
+                <app-invoice-thumbnail [item]="item" [billedTo]="user()?.fullName || 'You'" />
+                <span class="thumb-open" aria-hidden="true">View receipt</span>
+              </a>
+              <div class="rc-card-body-m">
+                <div class="rc-head-m">
+                  <div class="rc-seller-row-m">
+                    <span class="rc-logo-m" aria-hidden="true">
+                      @if (item.businessLogoUrl && !logoFailed(item.id)) {
+                        <img [src]="item.businessLogoUrl" [alt]="" loading="lazy" (error)="markLogoFailed(item.id)" />
+                      } @else {
+                        <span>{{ initials(item.businessName) }}</span>
+                      }
+                    </span>
+                    <strong class="rc-seller-m">{{ item.businessName }}</strong>
+                  </div>
+                  <app-status-badge [status]="item.status" />
+                </div>
+                <div class="rc-meta-m m-muted m-small">
+                  {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
+                  {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
+                  · {{ formatDate(item.issueDate) }}
+                  @if (item.source === 'saved') { · Saved by you } @else if (item.source === 'phone') { · Matched by phone } @else { · Matched by email }
+                </div>
+                <div class="rc-amount-row-m">
+                  <strong>{{ money(item.grandTotalMinor, item.currencyCode) }}</strong>
+                  @if (item.status === 'PARTIAL') {
+                    <span class="m-hint">Balance {{ money(item.balanceDueMinor, item.currencyCode) }}</span>
+                  } @else if (item.dueState === 'overdue' && item.status !== 'PAID') {
+                    <span class="badge badge-unpaid">Overdue</span>
+                  } @else if (item.dueState === 'due-soon' && item.status !== 'PAID') {
+                    <span class="badge badge-partial">Due soon</span>
+                  }
+                </div>
+                <a class="btn btn-primary btn-sm rc-view-btn-m" [routerLink]="['/receipts', item.id]">View receipt →</a>
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <div class="receipt-list-m" [class.m-dim]="loadingMore()" aria-live="polite">
+          @for (item of items(); track item.id) {
+            <article class="rc-row-m">
+              <div class="rc-logo-m rc-row-logo-m" aria-hidden="true">
+                @if (item.businessLogoUrl && !logoFailed(item.id)) {
+                  <img [src]="item.businessLogoUrl" [alt]="" loading="lazy" (error)="markLogoFailed(item.id)" />
+                } @else {
+                  <span>{{ initials(item.businessName) }}</span>
+                }
+              </div>
+              <div class="rc-main-m">
+                <div class="rc-top-m">
+                  <strong class="rc-seller-m">{{ item.businessName }}</strong>
+                  <app-status-badge [status]="item.status" />
+                  @if (item.dueState === 'overdue' && item.status !== 'PAID') {
+                    <span class="badge badge-unpaid">Overdue</span>
+                  } @else if (item.dueState === 'due-soon' && item.status !== 'PAID') {
+                    <span class="badge badge-partial">Due soon</span>
+                  }
+                </div>
+                <div class="rc-meta-m m-muted m-small">
+                  {{ item.documentType === 'RECEIPT' ? 'Receipt' : 'Invoice' }}
+                  {{ item.documentType === 'RECEIPT' ? item.receiptNumber || item.invoiceNumber : item.invoiceNumber }}
+                  · {{ formatDate(item.issueDate) }}
+                  @if (item.source === 'saved') { · Saved by you } @else if (item.source === 'phone') { · Matched by phone } @else { · Matched by email }
+                </div>
+                @if (item.status === 'PARTIAL') {
+                  <div class="m-hint">Balance due: {{ money(item.balanceDueMinor, item.currencyCode) }}</div>
+                }
+                <div class="rc-row-foot-m">
+                  <strong class="rc-row-amount-m">{{ money(item.grandTotalMinor, item.currencyCode) }}</strong>
+                  <a class="btn btn-outline btn-sm" [routerLink]="['/receipts', item.id]">View receipt →</a>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      @if (hasMore()) {
+        <div class="load-more-wrap">
+          <button type="button" class="btn btn-outline btn-block" [disabled]="loadingMore()" (click)="loadMore()">
+            {{ loadingMore() ? 'Loading more…' : 'Load more receipts (' + (total() - items().length) + ' remaining)' }}
+          </button>
+          @if (moreError()) {
+            <p class="error-text" role="alert">Couldn't load more just now. Check your connection and tap “Load more receipts” again.</p>
+          }
+        </div>
+      }
+      <p class="m-hint load-count">Showing <strong>{{ items().length }}</strong> of <strong>{{ total() }}</strong> · loaded in batches of {{ pageSize }} for speed</p>
+    }
+  }
+</div>

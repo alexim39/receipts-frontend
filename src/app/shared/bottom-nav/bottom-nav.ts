@@ -107,7 +107,9 @@ import { AuthService } from '../../core/auth.service';
       .nav-new.active .nav-new-circle {
         background: var(--primary-bg-hover);
       }
-      @media (min-width: 768px) {
+      /* Hidden only on desktop-class viewports (≥960px) — mobile views use bottom navigation
+         on phones and tablets. */
+      @media (min-width: 960px) {
         :host {
           display: none;
         }

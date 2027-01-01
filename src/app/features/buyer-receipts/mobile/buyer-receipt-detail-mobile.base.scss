@@ -1,0 +1,85 @@
+      .detail-page {
+        padding-bottom: 40px;
+        max-width: 860px;
+      }
+      .back {
+        display: inline-block;
+        text-decoration: none;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .head {
+        gap: 10px;
+        align-items: flex-start;
+        margin-bottom: 6px;
+      }
+      .paper-wrap {
+        background: var(--bg);
+        border-radius: 16px;
+        padding: 14px;
+      }
+      .pay-card {
+        margin-top: 14px;
+        border-color: var(--accent-border);
+        background: var(--accent-bg);
+      }
+      .pay-row {
+        gap: 10px;
+        align-items: center;
+      }
+      .pay-card .btn {
+        flex: 0 0 auto;
+        margin-top: 8px;
+      }
+      .bank-card {
+        margin-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .bank-card .h3 {
+        margin: 0;
+      }
+      .bank-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 22px;
+      }
+      .bank-grid > div {
+        display: flex;
+        flex-direction: column;
+        min-width: 120px;
+      }
+      .bank-grid strong {
+        font-size: 14px;
+      }
+      .bank-grid .acct {
+        font-size: 19px;
+        letter-spacing: 1px;
+        font-weight: 800;
+      }
+      .detail-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .detail-actions .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+      @media (max-width: 640px) {
+        .paper-wrap {
+          padding: 6px;
+        }
+        .pay-card .btn {
+          width: 100%;
+        }
+        .detail-actions {
+          flex-direction: column;
+        }
+        .detail-actions .btn {
+          width: 100%;
+        }
+      }
+    

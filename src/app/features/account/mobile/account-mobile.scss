@@ -1,0 +1,63 @@
+:host {
+  display: block;
+}
+
+.page-narrow {
+  max-width: 680px;
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+
+.card {
+  border-radius: 18px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.sec-title {
+  font-size: 16px;
+  gap: 8px;
+}
+
+.sec-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.row-between.wrap {
+  gap: 10px;
+}
+
+.theme-switch {
+  min-height: 44px;
+  padding: 4px 2px;
+}
+
+.btn-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.chips-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.chips-row::-webkit-scrollbar {
+  display: none;
+}
+
+.soft-hr {
+  margin: 8px 0;
+}
+
+.sig-preview {
+  border-radius: 14px;
+}
+
+.verify-email-box {
+  border-radius: 12px;
+}

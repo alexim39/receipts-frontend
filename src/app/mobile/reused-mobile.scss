@@ -1,0 +1,112 @@
+/* Shared native-mobile refinements applied on top of existing page styles by dedicated
+   mobile components (phone/tablet <960px). Desktop components never import this file. */
+:host {
+  display: block;
+}
+
+.page {
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 14px 16px calc(104px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+
+.page h1,
+.page .h2 {
+  font-size: 24px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.card {
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.card.stack {
+  gap: 12px;
+}
+
+.form-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px;
+}
+
+.plain-input,
+.page select,
+.page textarea {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+.page textarea {
+  min-height: 96px;
+  padding: 12px;
+  line-height: 1.45;
+}
+
+.page select {
+  padding: 10px 12px;
+}
+
+.page .plain-input:focus,
+.page select:focus,
+.page textarea:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--focus-ring-soft);
+  outline: none;
+}
+
+.page .btn {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  padding: 0 16px;
+}
+
+.page .btn-sm {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+
+.page .btn-ghost {
+  padding: 0 12px;
+}
+
+.page .btn-lg {
+  min-height: 54px;
+  font-size: 15.5px;
+}
+
+.page .row.wrap {
+  gap: 8px;
+}
+
+.page .chips-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.page .chips-row::-webkit-scrollbar {
+  display: none;
+}
+
+.page .chips-row .chip {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 4px 14px;
+  font-size: 13px;
+}
+
+.page .h2 {
+  margin-bottom: 2px;
+}

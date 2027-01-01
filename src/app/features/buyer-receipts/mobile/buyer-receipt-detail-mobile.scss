@@ -1,0 +1,87 @@
+:host {
+  display: block;
+}
+
+.detail-page {
+  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.paper-wrap {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.pay-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.pay-row .btn {
+  width: 100%;
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  padding: 0 12px;
+  white-space: normal;
+}
+
+.pay-card,
+.bank-card {
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.bank-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+}
+
+.bank-grid > div {
+  min-width: 0;
+}
+
+.bank-grid .acct {
+  font-size: 17px;
+  letter-spacing: 0.4px;
+  word-break: break-word;
+}
+
+.bank-card .btn {
+  min-height: 48px;
+  border-radius: 13px;
+  margin-top: 10px;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detail-actions .btn {
+  min-height: 48px;
+  border-radius: 13px;
+  font-size: 13.5px;
+  flex: 1 1 calc(50% - 8px);
+  padding: 0 10px;
+}
+
+.banner {
+  border-radius: 13px;
+  line-height: 1.45;
+}
+
+.head .h2 {
+  font-size: 20px;
+}

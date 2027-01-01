@@ -1,0 +1,33 @@
+:host {
+  display: block;
+}
+
+.staff-actions {
+  gap: 8px;
+}
+
+.staff-actions .btn {
+  flex: 1 1 auto;
+}
+
+.list-tools {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.list-tools .search-input,
+.list-tools .sort-select {
+  width: 100%;
+  max-width: none;
+  flex: 1 1 auto;
+}
+
+.inv-row {
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.location-card {
+  border-radius: 16px;
+}

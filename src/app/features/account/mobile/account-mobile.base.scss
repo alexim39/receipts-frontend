@@ -1,0 +1,96 @@
+      .back {
+        display: inline-block;
+        text-decoration: none;
+        font-weight: 600;
+        margin-bottom: 2px;
+      }
+      .soft-hr {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 4px 0;
+      }
+      .sec-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sec-ico {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--brand-soft);
+        color: var(--brand-ink);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex: 0 0 auto;
+      }
+      .sec-ico-danger {
+        background: var(--danger-bg);
+        color: var(--danger-ink);
+      }
+      .banner-ico {
+        font-size: 16px;
+        margin-top: 1px;
+      }
+      .verify-email-box {
+        margin-top: 8px;
+        padding: 10px;
+        border: 1px dashed var(--accent-border);
+        border-radius: 10px;
+        background: var(--accent-bg);
+      }
+      .theme-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--muted);
+        user-select: none;
+        padding: 6px 2px;
+        position: relative;
+      }
+      .theme-switch input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+      }
+      .theme-track {
+        width: 42px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--border-strong);
+        position: relative;
+        transition: background-color 0.15s ease;
+        flex: 0 0 auto;
+      }
+      .theme-thumb {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--card);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+        transition: transform 0.15s ease, background-color 0.15s ease;
+      }
+      .theme-switch input:checked + .theme-track {
+        background: var(--primary-bg);
+      }
+      .theme-switch input:checked + .theme-track .theme-thumb {
+        transform: translateX(18px);
+        background: var(--on-primary);
+      }
+      .theme-switch input:focus-visible + .theme-track {
+        outline: 3px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+      .theme-text {
+        min-width: 34px;
+      }
+    

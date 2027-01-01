@@ -1,0 +1,52 @@
+import { NgComponentOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, Type, effect, inject, signal } from '@angular/core';
+import { DeviceService } from '../../core/ui/device.service';
+
+/**
+ * Route entry for /receipts — native mobile My receipts on phones/tablets, untouched desktop
+ * My receipts on desktop. Each branch is lazily loaded on demand.
+ */
+@Component({
+  selector: 'app-receipts-index',
+  standalone: true,
+  imports: [NgComponentOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (branch(); as cmp) {
+      <ng-container *ngComponentOutlet="cmp" />
+    } @else {
+      <div class="m-page" aria-busy="true">
+        <p class="m-hint">Loading receipts…</p>
+      </div>
+    }
+  `,
+})
+export class ReceiptsIndexComponent {
+  private readonly device = inject(DeviceService);
+  private readonly cache = new Map<'mobile' | 'desktop', Type<unknown>>();
+
+  readonly branch = signal<Type<unknown> | null>(null);
+
+  constructor() {
+    effect(() => {
+      const mobile = this.device.isMobileView();
+      const key: 'mobile' | 'desktop' = mobile ? 'mobile' : 'desktop';
+      const cached = this.cache.get(key);
+      if (cached) {
+        queueMicrotask(() => {
+          if ((this.device.isMobileView() ? 'mobile' : 'desktop') === key) this.branch.set(cached);
+        });
+        return;
+      }
+      const loader = mobile
+        ? import('./mobile/receipts-mobile.component').then((m) => m.ReceiptsMobileComponent)
+        : import('./desktop/receipts-desktop.component').then((m) => m.ReceiptsDesktopComponent);
+      loader
+        .then((cmp) => {
+          this.cache.set(key, cmp);
+          if ((this.device.isMobileView() ? 'mobile' : 'desktop') === key) this.branch.set(cmp);
+        })
+        .catch(() => {});
+    });
+  }
+}

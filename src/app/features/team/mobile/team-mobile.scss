@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.inline-form {
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.loc-card,
+.staff-card {
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--seg-bg);
+}
+
+.seg button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.seg button.active {
+  background: var(--card);
+  color: var(--ink-strong);
+  box-shadow: var(--shadow-card), 0 0 0 1px var(--border);
+}
+
+.item-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}

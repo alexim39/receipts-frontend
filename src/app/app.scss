@@ -192,6 +192,18 @@
   }
 }
 
+/* Mobile / tablet views (<960px) use the native mobile pages + bottom navigation;
+   hide desktop-only top navigation links so the header stays clean and app-like. */
+@media (max-width: 959.98px) {
+  .topbar .top-links.only-desktop,
+  .topbar .top-actions .only-desktop {
+    display: none !important;
+  }
+  .topbar-inner {
+    min-height: 54px;
+  }
+}
+
 @media (max-width: 480px) {
   .brand-logo-img {
     height: 28px;

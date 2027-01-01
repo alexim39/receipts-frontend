@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.page-auth {
+  max-width: 560px;
+  padding: 16px 16px calc(48px + env(safe-area-inset-bottom, 0px));
+}
+
+.auth-card {
+  padding: 20px 16px;
+  border-radius: 22px;
+  box-shadow: var(--shadow-soft);
+}
+
+.auth-card .h2 {
+  font-size: 23px;
+  letter-spacing: -0.025em;
+}
+
+.auth-logo {
+  height: 34px;
+  margin-bottom: 16px;
+}
+
+.page-auth .plain-input {
+  min-height: 50px;
+  border-radius: 13px;
+  font-size: 16px;
+}
+
+.page-auth .pw-wrap .plain-input {
+  padding-right: 74px;
+}
+
+.page-auth .pw-toggle {
+  min-height: 38px;
+  min-width: 52px;
+}
+
+.page-auth .btn {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+.page-auth .btn-sm {
+  min-height: 40px;
+  font-size: 13px;
+}
+
+.page-auth .auth-links {
+  gap: 8px 14px;
+}
+
+.page-auth .otp-code {
+  font-size: 20px;
+  letter-spacing: 6px;
+}

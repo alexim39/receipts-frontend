@@ -1,0 +1,736 @@
+    <div class="page page-narrow">
+      <a class="muted back" routerLink="/dashboard">← Dashboard</a>
+      <h1 class="h2">Account settings</h1>
+      <p class="muted">Manage your profile, security, plan and data.</p>
+
+      <!-- ============ Profile ============ -->
+      <section class="card stack mb-16">
+        <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="user" /></span><span>Your profile</span></h2>
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="acc-name">Full name</label>
+            <input id="acc-name" class="plain-input" [class.invalid]="!!profileFields()['fullName']" type="text" autocomplete="name" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" />
+            @if (profileFields()['fullName']) {
+              <p class="error-text">{{ profileFields()['fullName'] }}</p>
+            }
+          </div>
+          <div>
+            <label class="field-label" for="acc-email">Email <span class="muted">(optional)</span></label>
+            <input id="acc-email" class="plain-input" [class.invalid]="!!profileFields()['email']" type="email" inputmode="email" autocomplete="email" placeholder="e.g. sales@myshop.ng" [ngModel]="email()" (ngModelChange)="email.set($event)" />
+            @if (profileFields()['email']) {
+              <p class="error-text">{{ profileFields()['email'] }}</p>
+            } @else {
+              <p class="hint">Used for email receipts and account recovery.</p>
+            }
+
+            @if (user()?.email) {
+              <div class="row wrap" style="margin-top: 6px; gap: 6px; align-items: center">
+                @if (user()?.emailVerified) {
+                  <span class="badge badge-paid">Verified ✓</span>
+                  <span class="hint">Receipts sent to this email appear in <a routerLink="/receipts">My receipts</a>.</span>
+                } @else {
+                  <span class="badge badge-muted">Not verified</span>
+                  <button type="button" class="btn btn-outline btn-sm" [disabled]="emailVerifySending()" (click)="sendEmailVerificationCode()">
+                    {{ emailVerifySending() ? 'Sending…' : 'Verify email' }}
+                  </button>
+                }
+              </div>
+              @if (!user()?.emailVerified) {
+                <p class="hint" style="margin: 4px 0 0">
+                  Verify your email so receipts sellers send to it appear in <a routerLink="/receipts">My receipts</a>.
+                </p>
+              }
+            }
+
+            @if (emailVerifySent()) {
+              <div class="verify-email-box">
+                <p class="small" style="margin: 0 0 6px">
+                  Enter the 6-digit code sent to <strong>{{ emailVerifyHint() || user()?.email }}</strong>.
+                </p>
+                @if (emailVerifyDevOtp()) {
+                  <p class="hint" style="margin: 0 0 6px">Development mode: your code is <strong>{{ emailVerifyDevOtp() }}</strong></p>
+                }
+                <div class="row wrap">
+                  <input
+                    class="plain-input"
+                    style="max-width: 160px"
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="6"
+                    autocomplete="one-time-code"
+                    aria-label="6-digit email verification code"
+                    placeholder="6-digit code"
+                    [ngModel]="emailVerifyCode()"
+                    (ngModelChange)="emailVerifyCode.set($event)"
+                  />
+                  <button type="button" class="btn btn-primary btn-sm" [disabled]="emailVerifyBusy()" (click)="confirmEmailVerification()">
+                    {{ emailVerifyBusy() ? 'Verifying…' : 'Verify email' }}
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="cancelEmailVerification()">Cancel</button>
+                </div>
+                @if (emailVerifyError()) {
+                  <p class="error-text" style="margin: 4px 0 0" role="alert">{{ emailVerifyError() }}</p>
+                }
+              </div>
+            }
+          </div>
+        </div>
+        <div>
+          <span class="field-label">Phone number (login)</span>
+          <div class="row wrap">
+            <strong>{{ user()?.phone }}</strong>
+            <span class="badge badge-paid">Verified ✓</span>
+          </div>
+        </div>
+        <label class="check-row">
+          <input type="checkbox" [ngModel]="user()?.largeTextMode || false" [disabled]="largeTextSaving()" (ngModelChange)="toggleLargeText($event)" />
+          <span>Large text <span class="muted">— makes everything a little easier to read</span></span>
+        </label>
+        <div>
+          <button type="button" class="btn btn-primary" [disabled]="profileSaving()" (click)="saveProfile()">
+            {{ profileSaving() ? 'Saving…' : 'Save profile' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- ============ Digital signature ============ -->
+      <section class="card stack mb-16">
+        <div class="row-between wrap">
+          <div class="grow">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="pen" /></span><span>Digital signature</span></h2>
+            <p class="muted small" style="margin: 2px 0 0">
+              A professional signature is added to your invoices &amp; receipts automatically using your details —
+              free on every plan. Edit anything below if you like.
+            </p>
+          </div>
+          <span class="badge" [class.badge-paid]="sigEnabled()" [class.badge-muted]="!sigEnabled()">
+            {{ sigEnabled() ? 'Digital signature ON' : hasStampImage() ? 'Uploaded image ON' : 'Signature off' }}
+          </span>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" [ngModel]="sigEnabled()" (ngModelChange)="sigEnabled.set($event)" />
+          <span>Use automatic digital signature on my invoices &amp; receipts</span>
+        </label>
+        <p class="hint" style="margin-top: -4px">
+          <strong>On</strong> = typed digital signature (default). <strong>Off</strong> = your uploaded stamp / signature
+          image is used instead (if you uploaded one).
+        </p>
+
+        @if (!hasBusiness()) {
+          <p class="banner banner-info small">
+            <span>
+              Save your business profile first to use your digital signature.
+              <a routerLink="/settings/mirror">Open business setup →</a>
+            </span>
+          </p>
+        }
+
+        <div class="sig-preview" [class.sig-disabled]="!sigEnabled() && !hasStampImage()" aria-label="Signature preview">
+          @if (sigEnabled()) {
+            <div [class]="'sig-script sig-' + sigStyle()">{{ sigPreviewName() }}</div>
+            <div class="sig-caption">
+              <span class="sig-line sig-role">{{ sigPreviewRole() }}</span>
+              @if (sigPreviewEmail() || sigPreviewPhone()) {
+                <span class="sig-line sig-contact">
+                  {{ sigPreviewEmail() }}@if (sigPreviewEmail() && sigPreviewPhone()) { · }{{ sigPreviewPhone() }}
+                </span>
+              }
+              <span class="sig-line sig-meta">Digitally signed on 30 Dec 2026, 10:45 WAT · Ref: DS-1A2B3C4D</span>
+            </div>
+          } @else if (hasStampImage()) {
+            <img
+              [src]="auth.business()?.stampOrSignatureUrl"
+              alt="Uploaded stamp or signature"
+              crossorigin="anonymous"
+              style="max-height: 84px; max-width: 220px; display: block; margin: 0 auto 6px; object-fit: contain"
+            />
+            <div class="sig-caption">
+              <span class="sig-line sig-meta">
+                Your uploaded stamp / signature image is shown on receipts while the automatic digital signature is off.
+              </span>
+            </div>
+          } @else {
+            <span class="muted small">Automatic signature is turned off and no stamp image is uploaded — signature lines will stay blank.</span>
+          }
+        </div>
+
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="sig-name">Signature name</label>
+            <input
+              id="sig-name"
+              class="plain-input"
+              [class.invalid]="!!sigFields()['displayName']"
+              type="text"
+              placeholder="e.g. Alex Imenwo"
+              [ngModel]="sigName()"
+              (ngModelChange)="sigName.set($event)"
+            />
+            <p class="hint">Defaults to your full name.</p>
+            @if (sigFields()['displayName']) {
+              <p class="error-text">{{ sigFields()['displayName'] }}</p>
+            }
+          </div>
+          <div>
+            <label class="field-label" for="sig-title">Title / role</label>
+            <input
+              id="sig-title"
+              class="plain-input"
+              type="text"
+              placeholder="e.g. Authorised Signatory"
+              [ngModel]="sigTitle()"
+              (ngModelChange)="sigTitle.set($event)"
+            />
+            <p class="hint">Shown under your signature with your business name.</p>
+          </div>
+          <div>
+            <label class="field-label" for="sig-email">Email on signature</label>
+            <input
+              id="sig-email"
+              class="plain-input"
+              [class.invalid]="!!sigFields()['email']"
+              type="email"
+              inputmode="email"
+              placeholder="e.g. aleximenwo@gmail.com"
+              [ngModel]="sigEmail()"
+              (ngModelChange)="sigEmail.set($event)"
+            />
+            @if (sigFields()['email']) {
+              <p class="error-text">{{ sigFields()['email'] }}</p>
+            }
+            <label class="check-row mt-4">
+              <input type="checkbox" [ngModel]="sigShowEmail()" (ngModelChange)="sigShowEmail.set($event)" />
+              <span>Show email on signature</span>
+            </label>
+          </div>
+          <div>
+            <label class="field-label" for="sig-phone">Phone on signature</label>
+            <input
+              id="sig-phone"
+              class="plain-input"
+              type="tel"
+              inputmode="tel"
+              placeholder="e.g. 08031234567"
+              [ngModel]="sigPhone()"
+              (ngModelChange)="sigPhone.set($event)"
+            />
+            <label class="check-row mt-4">
+              <input type="checkbox" [ngModel]="sigShowPhone()" (ngModelChange)="sigShowPhone.set($event)" />
+              <span>Show phone on signature</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <span class="field-label">Signature style</span>
+          <div class="chips-row">
+            @for (s of sigStyles; track s.id) {
+              <button
+                type="button"
+                class="chip"
+                [class.active]="sigStyle() === s.id"
+                [attr.aria-pressed]="sigStyle() === s.id"
+                (click)="sigStyle.set(s.id)"
+              >
+                {{ s.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (hasStampImage()) {
+          @if (sigEnabled()) {
+            <p class="banner banner-info small" role="status">
+              <app-ui-icon class="banner-ico" name="pen" />
+              <span>
+                Automatic digital signature is <strong>ON</strong> — your receipts show the typed digital signature.
+                Uncheck the box above and save to use your uploaded stamp / signature image instead. Manage the image in
+                <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a>.
+              </span>
+            </p>
+          } @else {
+            <p class="banner banner-success small" role="status">
+              <app-ui-icon class="banner-ico" name="image" />
+              <span>
+                Your uploaded stamp / signature image is <strong>active</strong> — your receipts show this image instead of
+                the typed digital signature. Tick the box above and save to switch back to the typed digital signature.
+                Manage the image in <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a>.
+              </span>
+            </p>
+          }
+        } @else if (!canCustomBrand()) {
+          <p class="hint">
+            Want a handwritten stamp or signature image instead of the typed signature? That’s available on Starter and
+            above — <a routerLink="/upgrade">upgrade</a> or upload one in <a routerLink="/settings/mirror">Receipt style</a>.
+          </p>
+        } @else {
+          <p class="hint">
+            The typed digital signature is your default. Upload a stamp or signature image in
+            <a routerLink="/settings/mirror">Receipt style → Logo &amp; stamp</a> — it automatically switches the automatic
+            digital signature off so your image is shown (and this checkbox lets you switch between the two anytime).
+          </p>
+        }
+
+        @if (sigError()) {
+          <p class="banner banner-danger" role="alert">{{ sigError() }}</p>
+        }
+
+        <div>
+          <button type="button" class="btn btn-primary" [disabled]="sigSaving() || !hasBusiness()" (click)="saveSignature()">
+            {{ sigSaving() ? 'Saving…' : 'Save signature settings' }}
+          </button>
+          <p class="hint">
+            Saving applies your signature choice (typed digital signature or uploaded image) to your invoices &amp;
+            receipts, including ones you already issued.
+          </p>
+        </div>
+      </section>
+
+      <!-- ============ Automatic payment reminders ============ -->
+      <section class="card stack mb-16">
+        <div class="row-between wrap">
+          <div class="grow">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="clock" /></span><span>Automatic payment reminders</span></h2>
+            <p class="muted small" style="margin: 2px 0 0">
+              We email or text your customer automatically 3 days before an invoice is due and once it becomes overdue —
+              with a link to view and pay. It stops the moment the invoice is paid.
+            </p>
+          </div>
+          @if (canAutoRemind()) {
+            <span class="badge" [class.badge-paid]="autoReminders()">{{ autoReminders() ? 'ON' : 'OFF' }}</span>
+          } @else {
+            <span class="badge badge-muted">STARTER+</span>
+          }
+        </div>
+        @if (!hasBusiness()) {
+          <p class="banner banner-info small">
+            <span>
+              Save your business profile first to turn on automatic reminders.
+              <a routerLink="/settings/mirror">Open business setup →</a>
+            </span>
+          </p>
+        } @else if (canAutoRemind()) {
+          <label class="check-row">
+            <input type="checkbox" [ngModel]="autoReminders()" [disabled]="remindersBusy()" (ngModelChange)="toggleAutoReminders($event)" />
+            <span>
+              Send automatic reminders for unpaid invoices that have a due date
+              <span class="muted">
+                — emails are unlimited; SMS uses your monthly allowance of
+                {{ auth.entitlements()?.limits?.reminderSmsPerMonth }} messages{{ auth.isTrial() ? ' during the trial' : '' }}.
+              </span>
+            </span>
+          </label>
+          <p class="hint">
+            Customers with an email get an email; customers with a phone number get an SMS while your allowance lasts. You can
+            still send one-tap WhatsApp reminders yourself anytime from the dashboard.
+          </p>
+        } @else {
+          <p class="hint" style="margin: 0">
+            Automatic email &amp; SMS reminders are available on Starter, Pro and Business. <a routerLink="/upgrade">See plans →</a>
+          </p>
+        }
+      </section>
+
+      <!-- ============ Get paid online ============ -->
+      <section class="card stack mb-16">
+        <div class="row-between wrap">
+          <div class="grow">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="card" /></span><span>Get paid online</span></h2>
+            <p class="muted small" style="margin: 2px 0 0">
+              Connect your bank account once. Customers can pay the balance on your invoice link with card, bank transfer, USSD or
+              QR — Paystack pays you directly and the receipt marks itself PAID automatically.
+            </p>
+            <p class="hint" style="margin: 4px 0 0">
+              This is separate from the <strong>“Bank account for payments”</strong> printed on your invoices (for manual transfers).
+              Here we verify the account with Paystack to create your online payout account.
+              <a routerLink="/settings/mirror">Edit bank details printed on invoices →</a>
+            </p>
+          </div>
+          @if (activePayAccount()) {
+            <span class="badge badge-paid">ON</span>
+          } @else {
+            <span class="badge badge-muted">NOT SET UP</span>
+          }
+        </div>
+
+        @if (payAccountLoading()) {
+          <p class="muted small" role="status" style="margin: 0">Checking your payout account…</p>
+        } @else if (payAccount(); as pa) {
+          @if (!pa.configured) {
+            <p class="banner banner-info small" style="margin: 0">
+              Online payments aren’t available on Receipts.online yet. Use your bank details on the invoice for transfers.
+            </p>
+          } @else if (activePayAccount(); as acct) {
+            <div class="form-grid">
+              <div>
+                <span class="field-label">Bank</span>
+                <strong>{{ acct.bankName }}</strong>
+              </div>
+              <div>
+                <span class="field-label">Account name</span>
+                <strong>{{ acct.accountName }}</strong>
+              </div>
+              <div>
+                <span class="field-label">Account number</span>
+                <strong>{{ acct.accountNumber }}</strong>
+              </div>
+              <div>
+                <span class="field-label">Status</span>
+                <span class="badge badge-paid">Active — paid directly to your bank</span>
+              </div>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" [ngModel]="pa.acceptOnlinePayments" [disabled]="payToggling()" (ngModelChange)="toggleAcceptOnlinePayments($event)" />
+              <span>
+                Show a “Pay online” button on my unpaid invoice links
+                <span class="muted">— platform fee {{ feePercent(pa.feeBps) }} per online payment on your plan; Paystack’s fee comes out of your share.</span>
+              </span>
+            </label>
+            <div>
+              <button type="button" class="btn btn-outline btn-sm" [disabled]="payBusy()" (click)="disconnectPaymentAccount()">
+                {{ payBusy() ? 'Working…' : 'Disconnect payout account' }}
+              </button>
+            </div>
+          } @else {
+            <p class="hint" style="margin: 0">
+              Platform fee on your plan: <strong>{{ feePercent(pa.feeBps) }}</strong> per online payment. The customer pays the
+              invoice balance; Paystack splits it automatically — the rest goes straight to your bank account.
+            </p>
+            <div class="form-grid">
+              <div>
+                <label class="field-label" for="payout-bank">Bank</label>
+                <select
+                  id="payout-bank"
+                  class="plain-input"
+                  [class.invalid]="!!payFields()['bankCode']"
+                  [ngModel]="payBankCode()"
+                  (ngModelChange)="payBankCode.set($event)"
+                  [disabled]="banksLoading() || payBusy()"
+                >
+                  <option value="">{{ banksLoading() ? 'Loading banks…' : 'Choose your bank' }}</option>
+                  @for (b of banks(); track b.code) {
+                    <option [value]="b.code">{{ b.name }}</option>
+                  }
+                </select>
+                @if (payFields()['bankCode']) {
+                  <p class="error-text">{{ payFields()['bankCode'] }}</p>
+                }
+              </div>
+              <div>
+                <label class="field-label" for="payout-acct">Account number</label>
+                <input
+                  id="payout-acct"
+                  class="plain-input"
+                  [class.invalid]="!!payFields()['accountNumber']"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="10"
+                  placeholder="10-digit account number"
+                  [ngModel]="payAccountNumber()"
+                  (ngModelChange)="payAccountNumber.set($event)"
+                  [disabled]="payBusy()"
+                />
+                @if (payFields()['accountNumber']) {
+                  <p class="error-text">{{ payFields()['accountNumber'] }}</p>
+                }
+              </div>
+            </div>
+            @if (payError()) {
+              <p class="banner banner-danger" role="alert">{{ payError() }}</p>
+            }
+            <div>
+              <button type="button" class="btn btn-primary" [disabled]="payBusy() || banksLoading()" (click)="connectPaymentAccount()">
+                {{ payBusy() ? 'Verifying account…' : 'Verify & connect account' }}
+              </button>
+              <p class="hint">
+                We verify the account name with Paystack before saving. Your account number is only shared with Paystack to create
+                your payout account — customers never see it.
+              </p>
+            </div>
+          }
+        }
+      </section>
+
+      <!-- ============ Plan & template ============ -->
+      <section class="card mb-12">
+        <div class="row-between wrap">
+          <div>
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="award" /></span><span>Plan</span></h2>
+            @if (auth.isTrial()) {
+              <p class="muted" style="margin: 4px 0 0">
+                <span class="badge badge-pro">PRO TRIAL</span> <strong>{{ trialDaysLabel() }}</strong> — full Pro access + Team &amp; locations.
+                @if (trialEndsLabel()) {
+                  <br />Trial ends {{ trialEndsLabel() }}
+                  <br /><span class="hint">Starts automatically when you sign up and counts down daily — “Keep Pro” upgrades you to a paid plan.</span>
+                }
+              </p>
+            } @else if (isPro() || auth.isPaid()) {
+              <p class="muted" style="margin: 4px 0 0">
+                <span class="badge badge-pro">{{ auth.planName() }}</span>
+                @if (auth.effectivePlan() === 'starter') {
+                  Up to 50 invoices a month, SMS sharing, automatic reminders &amp; custom logo/stamp.
+                } @else if (auth.effectivePlan() === 'business') {
+                  Unlimited invoices &amp; receipts, all 10 designs, CSV export, custom branding, reminders &amp; Team &amp; locations.
+                } @else {
+                  Unlimited invoices &amp; receipts, custom branding &amp; reminders.
+                }
+                @if (renewsLabel()) {
+                  <br />Renews {{ renewsLabel() }}
+                }
+                @if (currentPlan() === 'pro' && !auth.isTrial()) {
+                  <br /><span class="hint">
+                    Need more? Business adds all 10 receipt designs, CSV export, Team &amp; locations, 300 reminder SMS
+                    and a 0.75% online-payment fee — unused time on Pro becomes credit when you upgrade.
+                  </span>
+                } @else if (currentPlan() === 'starter') {
+                  <br /><span class="hint">
+                    Upgrade to Pro or Business anytime — unused time on Starter becomes credit toward the new plan.
+                  </span>
+                }
+              </p>
+            } @else {
+              <p class="muted" style="margin: 4px 0 0">
+                Free plan — up to 10 invoices or receipts each month.
+                @if (trialEnded()) {
+                  <br /><span class="badge badge-muted">PRO TRIAL ENDED</span>
+                  Your 14-day Pro trial ended {{ trialEndsLabel() }}. Paid features are locked until you upgrade.
+                }
+              </p>
+            }
+          </div>
+          <div class="row wrap">
+            <a class="btn btn-outline btn-sm" routerLink="/settings/mirror"><app-ui-icon class="btn-icon" name="palette" /><span>Receipt style</span></a>
+            @if (auth.isTrial()) {
+              <a class="btn btn-primary btn-sm" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="upgrade" /><span>Keep Pro</span>
+              </a>
+            } @else if (currentPlan() === 'pro') {
+              <a class="btn btn-primary btn-sm plan-upgrade-btn" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="upgrade" /><span>Upgrade to Business</span>
+              </a>
+            } @else if (currentPlan() === 'starter') {
+              <a class="btn btn-primary btn-sm plan-upgrade-btn" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="upgrade" /><span>Upgrade plan</span>
+              </a>
+            } @else if (currentPlan() === 'free') {
+              <a class="btn btn-primary btn-sm plan-upgrade-btn" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="upgrade" /><span>See plans</span>
+              </a>
+            } @else {
+              <a class="btn btn-outline btn-sm" routerLink="/upgrade">
+                <app-ui-icon class="btn-icon" name="award" /><span>View plans</span>
+              </a>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Team & locations ============ -->
+      <section class="card mb-12" aria-label="Team and locations">
+        <div class="row-between wrap" style="gap: 12px">
+          <div style="max-width: 640px">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="user" /></span><span>Team &amp; locations</span></h2>
+            @if (auth.canManageTeam()) {
+              <p class="muted" style="margin: 4px 0 0">
+                Add up to 5 receptionist logins across 3 office branches. Staff issue receipts under your plan and every
+                receipt stays in your account with who issued it and from which location.
+                @if (auth.isTrial()) {
+                  <br /><span class="hint">Unlocked during your 14-day Pro trial — included on Business after the trial.</span>
+                }
+              </p>
+            } @else {
+              <p class="muted" style="margin: 4px 0 0">
+                Add receptionist logins and multiple office locations — included on the Business plan and unlocked during
+                the 14-day Pro trial.
+              </p>
+            }
+          </div>
+          <div class="row wrap">
+            <a class="btn btn-primary btn-sm" routerLink="/settings/team">
+              <app-ui-icon class="btn-icon" name="user" />
+              <span>{{ auth.canManageTeam() ? 'Manage team & locations' : 'View team & locations' }}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Installable app ============ -->
+      <section class="card mb-16" id="app">
+        <div class="row-between wrap" style="gap: 12px">
+          <div style="display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1 1 260px">
+            <img src="icons/icon-192.png" alt="Receipts.online app icon" width="52" height="52" style="border-radius: 13px; flex: 0 0 auto; box-shadow: 0 5px 14px rgba(0, 60, 35, 0.22)" />
+            <div>
+              <h2 class="h3 sec-title" style="margin: 0"><span>Receipts.online app</span></h2>
+              @if (pwa.isInstalled()) {
+                <p class="muted" style="margin: 4px 0 0">
+                  <span class="badge badge-paid">Installed ✓</span>
+                  You’re using the installed app — full-screen with its own icon and offline access.
+                </p>
+              } @else {
+                <p class="muted" style="margin: 4px 0 0">
+                  Install Receipts.online on this device for a native-like experience: own icon on your home screen or
+                  desktop, full-screen without browser bars, faster launch and offline access.
+                </p>
+              }
+            </div>
+          </div>
+          <div class="row wrap">
+            @if (pwa.showInstallCta()) {
+              <button type="button" class="btn btn-primary btn-sm" (click)="pwa.promptInstall('account')">
+                <app-ui-icon class="btn-icon" name="download" />
+                <span>Download app</span>
+              </button>
+            } @else if (pwa.isInstalled()) {
+              <span class="badge badge-paid">Installed ✓</span>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Appearance (opt-in dark theme) ============ -->
+      <section class="card mb-16" id="appearance">
+        <div class="row-between wrap" style="gap: 12px">
+          <div style="min-width: 0; flex: 1 1 260px">
+            <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="palette" /></span><span>Appearance</span></h2>
+            <p class="muted" style="margin: 4px 0 0">
+              Light theme is the default. Turn on dark theme for a lower-glare look — it applies on this device.
+            </p>
+          </div>
+          <label class="theme-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="theme.isDark()"
+              [attr.aria-checked]="theme.isDark()"
+              (change)="setDarkTheme($event)"
+              aria-label="Dark theme"
+            />
+            <span class="theme-track" aria-hidden="true"><span class="theme-thumb"></span></span>
+            <span class="theme-text">{{ theme.isDark() ? 'Dark' : 'Light' }}</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- ============ Security ============ -->
+      <section class="card stack mb-16">
+        <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="lock" /></span><span>Change password</span></h2>
+        @if (pwError()) {
+          <p class="banner banner-danger" role="alert">{{ pwError() }}</p>
+        }
+        <div class="form-grid">
+          <div>
+            <label class="field-label" for="acc-cur-pw">Current password</label>
+            <input id="acc-cur-pw" class="plain-input" [class.invalid]="!!pwFields()['currentPassword']" type="password" autocomplete="current-password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" />
+            @if (pwFields()['currentPassword']) {
+              <p class="error-text">{{ pwFields()['currentPassword'] }}</p>
+            }
+          </div>
+          <div></div>
+          <div>
+            <label class="field-label" for="acc-new-pw">New password</label>
+            <input id="acc-new-pw" class="plain-input" [class.invalid]="!!pwFields()['newPassword']" type="password" autocomplete="new-password" placeholder="At least 8 characters" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" />
+            @if (pwFields()['newPassword']) {
+              <p class="error-text">{{ pwFields()['newPassword'] }}</p>
+            }
+          </div>
+          <div>
+            <label class="field-label" for="acc-confirm-pw">Confirm new password</label>
+            <input id="acc-confirm-pw" class="plain-input" type="password" autocomplete="new-password" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" />
+          </div>
+        </div>
+        <div>
+          <button type="button" class="btn btn-outline" [disabled]="pwSaving()" (click)="changePassword()">
+            {{ pwSaving() ? 'Updating…' : 'Update password' }}
+          </button>
+          <p class="hint">Changing your password signs out other devices but keeps you logged in here.</p>
+        </div>
+
+        <hr class="soft-hr" />
+
+        <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="phone" /></span><span>Change phone number</span></h2>
+        @if (phoneError()) {
+          <p class="banner banner-danger" role="alert">{{ phoneError() }}</p>
+        }
+        @if (phoneStep() === 'idle') {
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="acc-new-phone">New phone number</label>
+              <input id="acc-new-phone" class="plain-input" type="tel" inputmode="tel" placeholder="e.g. 08031234567" [ngModel]="newPhone()" (ngModelChange)="newPhone.set($event)" />
+              <p class="hint">We’ll send a 6-digit code to the new number to confirm it.</p>
+            </div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-outline" [disabled]="phoneBusy()" (click)="requestPhoneChange()">
+              {{ phoneBusy() ? 'Sending code…' : 'Send code to new number' }}
+            </button>
+          </div>
+        } @else {
+          <p class="banner banner-info"><span>We sent a 6-digit code to <strong>{{ phoneHint() || newPhone() }}</strong>.</span></p>
+          @if (phoneDevOtp()) {
+            <div class="banner banner-warn row wrap">
+              <span class="grow"><strong>Development mode:</strong> your code is <strong>{{ phoneDevOtp() }}</strong></span>
+              <button type="button" class="btn btn-outline btn-sm" (click)="phoneCode.set(phoneDevOtp())">Use code</button>
+            </div>
+          }
+          <div class="form-grid">
+            <div>
+              <label class="field-label" for="acc-phone-code">6-digit code</label>
+              <input id="acc-phone-code" class="plain-input" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" [ngModel]="phoneCode()" (ngModelChange)="phoneCode.set($event)" />
+            </div>
+          </div>
+          <div class="row wrap">
+            <button type="button" class="btn btn-primary" [disabled]="phoneBusy()" (click)="verifyPhoneChange()">
+              {{ phoneBusy() ? 'Verifying…' : 'Verify & update number' }}
+            </button>
+            <button type="button" class="btn btn-ghost" (click)="cancelPhoneChange()">Cancel</button>
+          </div>
+        }
+      </section>
+
+      <!-- ============ Data & privacy ============ -->
+      <section class="card stack mb-16">
+        <h2 class="h3 sec-title" style="margin: 0"><span class="sec-ico" aria-hidden="true"><app-ui-icon name="shield" /></span><span>Your data &amp; privacy</span></h2>
+        <p class="muted" style="margin: 0">
+          Download a copy of your account, business profile and all invoices at any time. Read our
+          <a routerLink="/privacy">Privacy Policy</a> and <a routerLink="/terms">Terms of Service</a>.
+        </p>
+        <div>
+          <button type="button" class="btn btn-outline" [disabled]="exporting()" (click)="downloadData()">
+            <app-ui-icon class="btn-icon" name="download" />
+            <span>{{ exporting() ? 'Preparing your file…' : 'Download my data' }}</span>
+          </button>
+        </div>
+
+        <hr class="soft-hr" />
+
+        <h2 class="h3 danger-text sec-title" style="margin: 0"><span class="sec-ico sec-ico-danger" aria-hidden="true"><app-ui-icon name="trash" /></span><span>Delete my account</span></h2>
+        <p class="muted" style="margin: 0">
+          This permanently removes your account, business profile, invoices, uploads and saved customers. It cannot be undone.
+        </p>
+        @if (deleteError()) {
+          <p class="banner banner-danger" role="alert">{{ deleteError() }}</p>
+        }
+        <div class="row wrap">
+          <input
+            class="plain-input grow"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter your password to confirm"
+            aria-label="Password to confirm account deletion"
+            [ngModel]="deletePassword()"
+            (ngModelChange)="deletePassword.set($event)"
+          />
+          <button type="button" class="btn btn-danger" [disabled]="deleting() || !deletePassword()" (click)="deleteAccount()">
+            {{ deleting() ? 'Deleting…' : 'Delete my account' }}
+          </button>
+        </div>
+      </section>
+
+      @if (supportLink()) {
+        <a class="btn btn-outline btn-block mb-12" [href]="supportLink()" target="_blank" rel="noopener"><app-ui-icon class="btn-icon" name="message" /><span>Need help? Chat with support on WhatsApp</span></a>
+      }
+      <button type="button" class="btn btn-outline btn-block" (click)="auth.logout()">Log out</button>
+    </div>
+  

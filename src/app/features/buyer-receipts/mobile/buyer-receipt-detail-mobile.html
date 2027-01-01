@@ -1,0 +1,167 @@
+    <div class="page detail-page">
+      <a class="muted back no-print" routerLink="/receipts">← My receipts</a>
+
+      @if (loading()) {
+        <div aria-busy="true">
+          <app-skeleton variant="title" label="Opening your receipt" />
+          <div class="mt-12">
+            <app-skeleton variant="receipt-paper" label="Loading receipt" />
+          </div>
+        </div>
+      } @else if (error()) {
+        <div class="mt-12">
+          <app-error-state [error]="error()" retryLabel="Try again" (retry)="load()">
+            <a class="btn btn-outline btn-sm" routerLink="/receipts">Back to My receipts</a>
+          </app-error-state>
+        </div>
+      } @else if (detail(); as d) {
+        @let inv = d.invoice;
+        @let receipt = d.receipt;
+        <div class="head row-between wrap no-print">
+          <div class="grow">
+            <div class="row wrap" style="gap: 8px; align-items: center">
+              <h1 class="h2" style="margin: 0">{{ docLabel() }} {{ docNumber() }}</h1>
+              <app-status-badge [status]="inv.status" />
+            </div>
+            <p class="muted" style="margin: 4px 0 0">
+              From <strong>{{ d.business.businessName || 'the business' }}</strong>
+              @if (receipt.source === 'phone') {
+                · matched to your verified phone number
+              } @else if (receipt.source === 'email') {
+                · matched to your verified email
+              } @else {
+                · saved by you from the receipt link
+              }
+            </p>
+          </div>
+        </div>
+
+        @if (downloadError()) {
+          <p class="banner banner-danger small mt-12 no-print" role="alert">{{ downloadError() }}</p>
+        }
+
+        @if (!receipt.linkActive && receipt.autoMatched) {
+          <p class="banner banner-info small mt-12 no-print" role="status">
+            The business stopped the public link — your copy stays available here in My receipts.
+          </p>
+        }
+
+        @if (receipt.savedManually && !receipt.autoMatched) {
+          <div class="banner banner-info small mt-12 no-print row wrap" role="status">
+            <span class="grow">You saved this receipt from its link. It stays in My receipts until you remove it.</span>
+            <button type="button" class="btn btn-outline btn-sm" [disabled]="removing()" (click)="removeFromReceipts()">
+              {{ removing() ? 'Removing…' : 'Remove from My receipts' }}
+            </button>
+          </div>
+        }
+
+        @if (isPaid()) {
+          <div class="banner banner-success small mt-12 no-print" role="status">✅ This receipt is fully paid. Thank you!</div>
+        } @else if (inv.status === 'PARTIAL') {
+          <div class="banner banner-warn small mt-12 no-print" role="status">
+            Balance due: <strong>{{ money(inv.balanceDueMinor) }}</strong> <span class="small">({{ money(inv.amountPaidMinor) }} already paid)</span>
+          </div>
+        } @else {
+          <div class="banner banner-info small mt-12 no-print" role="status">Amount due: <strong>{{ money(balanceDue()) }}</strong></div>
+        }
+
+        @if (verifyingPayment()) {
+          <div class="banner banner-info small mt-12 no-print" role="status">⏳ Confirming your payment with Paystack… please wait.</div>
+        }
+        @if (paymentSuccess(); as ps) {
+          <div class="banner banner-success small mt-12 no-print" role="status">
+            ✅ Payment received{{ ps.amountMinor > 0 ? ' — ' + money(ps.amountMinor) : '' }}! Your receipt has been updated.
+            @if (ps.note) {
+              <span class="small"> {{ ps.note }}</span>
+            }
+          </div>
+        }
+        @if (paymentError()) {
+          <div class="banner banner-danger small mt-12 no-print row wrap" role="alert">
+            <span class="grow">{{ paymentError() }}</span>
+            @if (pendingReference()) {
+              <button type="button" class="btn btn-outline btn-sm" [disabled]="verifyingPayment()" (click)="retryVerify()">Check payment again</button>
+            }
+          </div>
+        }
+
+        @if (paymentClaimed() && !isPaid()) {
+          <app-success-state
+            class="no-print"
+            title="Payment reported ✓"
+            [message]="'We told ' + (d.business.businessName || 'the business') + ' that you have sent your payment.'"
+            next="They will confirm it in their account and this receipt will show PAID. Check back here to see the update."
+          />
+        }
+
+        <div class="paper-wrap mt-12 no-print">
+          <app-invoice-renderer [doc]="inv" [business]="d.business" />
+        </div>
+
+        @if (canPayOnline()) {
+          <section class="card pay-card no-print" aria-label="Pay online">
+            <div class="row-between wrap pay-row">
+              <div class="grow">
+                <h2 class="h3" style="margin: 0">Pay {{ money(balanceDue()) }} online</h2>
+                <p class="muted small" style="margin: 3px 0 0">
+                  Card, bank transfer, USSD or QR — secure checkout by Paystack. Once payment succeeds, this receipt updates to PAID
+                  automatically.
+                </p>
+              </div>
+              <button type="button" class="btn btn-primary btn-lg" [disabled]="paying()" (click)="payOnline()">
+                <span aria-hidden="true">💳</span> {{ paying() ? 'Opening secure checkout…' : 'Pay ' + money(balanceDue()) + ' online' }}
+              </button>
+            </div>
+          </section>
+        }
+
+        @if (!isPaid() && hasBank()) {
+          <section class="card bank-card no-print">
+            <h2 class="h3">{{ canPayOnline() ? 'Or pay by bank transfer' : 'Pay by bank transfer' }}</h2>
+            <div class="bank-grid">
+              @if (bank().bankName) {
+                <div><span class="muted small">Bank</span><strong>{{ bank().bankName }}</strong></div>
+              }
+              @if (bank().accountName) {
+                <div><span class="muted small">Account name</span><strong>{{ bank().accountName }}</strong></div>
+              }
+              @if (bank().accountNumber) {
+                <div><span class="muted small">Account number</span><strong class="acct">{{ bank().accountNumber }}</strong></div>
+              }
+            </div>
+            @if (bank().accountNumber) {
+              <button type="button" class="btn btn-primary btn-block mt-8" (click)="copyAccount()">
+                <span aria-hidden="true">📋</span> {{ copied() ? 'Account number copied ✓' : 'Copy account number' }}
+              </button>
+            }
+            <p class="hint">After paying, tap “I've sent payment” below so {{ d.business.businessName || 'the business' }} can confirm it.</p>
+          </section>
+        }
+
+        <div class="detail-actions no-print">
+          <button type="button" class="btn btn-primary" [disabled]="downloading()" (click)="downloadPdf()">
+            <span aria-hidden="true">⬇️</span> {{ downloading() ? (downloadStage() || 'Preparing PDF…') : 'Download PDF' }}
+          </button>
+          <button type="button" class="btn btn-outline" (click)="printReceipt()"><span aria-hidden="true">🖨️</span> Print</button>
+          @if (receipt.linkActive && receipt.publicSlug) {
+            <button type="button" class="btn btn-outline" (click)="shareReceipt()"><span aria-hidden="true">📤</span> Share receipt</button>
+            <a class="btn btn-outline" [href]="'/v/' + receipt.publicSlug" target="_blank" rel="noopener">Open shared link ↗</a>
+          }
+          @if (sellerWhatsApp()) {
+            <a class="btn btn-whatsapp" [href]="sellerWhatsApp()" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> Message seller</a>
+          }
+          @if (!isPaid()) {
+            <button type="button" class="btn btn-outline" [disabled]="claiming() || paymentClaimed()" (click)="claimPayment()">
+              <span aria-hidden="true">✅</span>
+              {{ paymentClaimed() ? 'Payment reported — awaiting confirmation' : claiming() ? 'Sending…' : "I've sent payment" }}
+            </button>
+          }
+        </div>
+
+        <p class="hint text-center no-print" style="margin-top: 12px">
+          This receipt was issued by {{ d.business.businessName || 'the business' }} on Receipts.online — shown here because it
+          was addressed to you. Need something changed? Contact the seller; only they can edit or refund it.
+        </p>
+      }
+    </div>
+  
