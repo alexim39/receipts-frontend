@@ -16,10 +16,13 @@ export interface LocationPayload {
 
 export interface StaffCreatePayload {
   fullName: string;
-  email: string;
+  /** Manual login email — omit when generateEmail is true. */
+  email?: string;
   phone?: string;
   locationIds: string[];
   password: string;
+  /** Ask the backend to generate a short login-only email from staff name + branch + business. */
+  generateEmail?: boolean;
 }
 
 export interface StaffUpdatePayload {

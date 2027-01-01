@@ -96,6 +96,63 @@
   word-break: break-word;
 }
 
+.email-label-row {
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.email-label-row .field-label {
+  margin-bottom: 0;
+}
+
+.email-mode {
+  font-size: 11.5px;
+}
+
+.email-mode button {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+}
+
+.auto-email-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px dashed var(--accent-border);
+  border-radius: 10px;
+  background: var(--accent-bg);
+  word-break: break-word;
+}
+
+.auto-email-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.auto-email-value {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--brand-ink);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .auto-email-value {
+    font-size: 11.5px;
+    letter-spacing: -0.01em;
+  }
+}
+
+.auth-note {
+  margin: 6px 0 0;
+}
+
 .loc-checks {
   display: flex;
   flex-direction: column;
