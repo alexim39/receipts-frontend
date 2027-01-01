@@ -45,6 +45,43 @@
     </div>
   </ng-template>
 
+  <ng-template #authBrandSkeleton>
+    <aside class="rs-auth-brand">
+      <div class="rs-auth-lockup">
+        <div class="rsk-light rs-auth-mark"></div>
+        <div class="rsk-light rs-auth-word"></div>
+      </div>
+      <div class="rs-auth-brand-main">
+        <div class="rsk-light rs-auth-eyebrow"></div>
+        <div class="rs-auth-heading-lines">
+          <div class="rsk-light rs-auth-h-line w-84"></div>
+          <div class="rsk-light rs-auth-h-line w-68"></div>
+          <div class="rsk-light rs-auth-h-line w-48"></div>
+        </div>
+        <div class="rs-auth-lead-lines">
+          <div class="rsk-light rs-auth-l-line w-92"></div>
+          <div class="rsk-light rs-auth-l-line w-80"></div>
+          <div class="rsk-light rs-auth-l-line w-56"></div>
+        </div>
+        <div class="rs-auth-benefits">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="rs-auth-benefit">
+              <div class="rsk-light rs-auth-benefit-ico"></div>
+              <div class="rs-stack rs-grow">
+                <div class="rsk-light rs-auth-b-line" [class.w-46]="i === 1" [class.w-34]="i === 2" [class.w-56]="i === 3"></div>
+                <div class="rsk-light rs-auth-b-subline" [class.w-70]="i === 1" [class.w-58]="i === 2" [class.w-74]="i === 3"></div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="rs-auth-brand-foot">
+        <div class="rsk-light rs-auth-foot-line w-42"></div>
+        <div class="rsk-light rs-auth-foot-line w-24"></div>
+      </div>
+    </aside>
+  </ng-template>
+
   <div class="rs-body" aria-hidden="true">
     @switch (page()) {
       <!-- ================= DASHBOARD ================= -->
@@ -288,7 +325,107 @@
         </div>
       }
 
-      <!-- ================= AUTH ================= -->
+      <!-- ================= DESKTOP AUTH: LOGIN ================= -->
+      @case ('auth-login') {
+        <div class="rs-auth-shell">
+          <ng-container *ngTemplateOutlet="authBrandSkeleton" />
+          <section class="rs-auth-panel">
+            <div class="rs-auth-top">
+              <div class="skeleton rsk-line thin rs-auth-help-line"></div>
+            </div>
+            <div class="rs-auth-form-card">
+              <div class="rs-auth-switch">
+                <div class="skeleton rs-auth-switch-item is-active"></div>
+                <div class="skeleton rs-auth-switch-item"></div>
+              </div>
+              <div class="skeleton rsk-heading w-44 rs-auth-title-line"></div>
+              <div class="rs-stack rs-auth-sub-lines">
+                <div class="skeleton rsk-line thin w-92"></div>
+                <div class="skeleton rsk-line thin w-68"></div>
+              </div>
+              <div class="rs-auth-form">
+                <div class="rs-field">
+                  <div class="skeleton rsk-line thin w-32"></div>
+                  <div class="skeleton rsk-input"></div>
+                </div>
+                <div class="rs-field">
+                  <div class="rs-row rs-between">
+                    <div class="skeleton rsk-line thin w-22"></div>
+                    <div class="skeleton rsk-line thin w-24"></div>
+                  </div>
+                  <div class="rs-auth-pw-input">
+                    <div class="skeleton rsk-input rs-grow"></div>
+                    <div class="skeleton rs-auth-pw-toggle"></div>
+                  </div>
+                </div>
+                <div class="skeleton rsk-btn is-primary w-100 rs-auth-submit-line"></div>
+              </div>
+              <div class="rs-auth-alt-btn skeleton"></div>
+            </div>
+            <div class="rs-auth-foot-row">
+              <div class="skeleton rsk-line thin w-20"></div>
+              <div class="skeleton rsk-line thin w-22"></div>
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- ================= DESKTOP AUTH: REGISTER ================= -->
+      @case ('auth-register') {
+        <div class="rs-auth-shell">
+          <ng-container *ngTemplateOutlet="authBrandSkeleton" />
+          <section class="rs-auth-panel">
+            <div class="rs-auth-top">
+              <div class="skeleton rsk-line thin rs-auth-help-line"></div>
+            </div>
+            <div class="rs-auth-form-card">
+              <div class="rs-auth-switch">
+                <div class="skeleton rs-auth-switch-item"></div>
+                <div class="skeleton rs-auth-switch-item is-active"></div>
+              </div>
+              <div class="skeleton rsk-heading w-62 rs-auth-title-line"></div>
+              <div class="rs-stack rs-auth-sub-lines">
+                <div class="skeleton rsk-line thin w-92"></div>
+                <div class="skeleton rsk-line thin w-64"></div>
+              </div>
+              <div class="rs-auth-form">
+                <div class="rs-field">
+                  <div class="skeleton rsk-line thin w-28"></div>
+                  <div class="skeleton rsk-input"></div>
+                </div>
+                <div class="rs-field">
+                  <div class="skeleton rsk-line thin w-42"></div>
+                  <div class="skeleton rsk-input"></div>
+                  <div class="skeleton rsk-line thin w-72 rs-auth-hint-line"></div>
+                </div>
+                <div class="rs-field">
+                  <div class="skeleton rsk-line thin w-24"></div>
+                  <div class="rs-auth-pw-input">
+                    <div class="skeleton rsk-input rs-grow"></div>
+                    <div class="skeleton rs-auth-pw-toggle"></div>
+                  </div>
+                  <div class="skeleton rsk-line thin w-30 rs-auth-hint-line"></div>
+                </div>
+                <div class="rs-field">
+                  <div class="skeleton rsk-line thin w-28"></div>
+                  <div class="skeleton rsk-input"></div>
+                  <div class="skeleton rsk-line thin w-84 rs-auth-hint-line"></div>
+                </div>
+                <div class="skeleton rsk-btn is-primary w-100 rs-auth-submit-line"></div>
+              </div>
+              <div class="rs-auth-terms-line">
+                <div class="skeleton rsk-line thin w-72"></div>
+              </div>
+            </div>
+            <div class="rs-auth-foot-row">
+              <div class="skeleton rsk-line thin w-20"></div>
+              <div class="skeleton rsk-line thin w-22"></div>
+            </div>
+          </section>
+        </div>
+      }
+
+      <!-- ================= AUTH (MOBILE) ================= -->
       @case ('auth') {
         <div class="rs-auth-card rs-card">
           <div class="rs-auth-logo"><div class="skeleton rsk-logo-lg"></div></div>

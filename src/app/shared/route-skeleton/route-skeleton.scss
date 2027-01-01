@@ -1087,3 +1087,339 @@
 .rs-desktop .rs-pricing-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+
+/* ================= Desktop auth route skeletons ================= */
+.rs-auth-login,
+.rs-auth-register {
+  min-height: calc(100vh - 59px);
+  padding: clamp(20px, 4vh, 42px) clamp(18px, 3vw, 40px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(900px 520px at 50% -10%, var(--brand-soft) 0%, transparent 62%),
+    var(--bg);
+}
+
+.rs-auth-login .rs-body,
+.rs-auth-register .rs-body {
+  max-width: 1160px;
+  width: 100%;
+  padding: 0;
+  gap: 0;
+  display: block;
+}
+
+.rs-auth-shell {
+  width: 100%;
+  max-width: 1160px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow:
+    0 30px 70px -34px rgba(6, 60, 42, 0.38),
+    0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.rs-auth-brand {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  padding: 34px 36px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  background: linear-gradient(150deg, #04372a 0%, #046a45 52%, #0a8a58 100%);
+}
+
+.rs-auth-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 88% 10%, rgba(255, 255, 255, 0.16), transparent 34%),
+    radial-gradient(circle at 8% 92%, rgba(126, 240, 184, 0.18), transparent 38%);
+  pointer-events: none;
+}
+
+.rs-auth-brand::after {
+  content: '';
+  position: absolute;
+  right: -84px;
+  bottom: -110px;
+  width: 310px;
+  height: 310px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 0 0 34px rgba(255, 255, 255, 0.045),
+    0 0 0 68px rgba(255, 255, 255, 0.028);
+  pointer-events: none;
+}
+
+.rs-auth-brand > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rsk-light {
+  min-height: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.13) 25%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.13) 75%
+  );
+  background-size: 800px 100%;
+  animation: ro-shimmer 1.4s infinite linear;
+}
+
+.rs-auth-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rs-auth-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  flex: 0 0 auto;
+}
+
+.rs-auth-word {
+  width: 128px;
+  height: 16px;
+  border-radius: 6px;
+}
+
+.rs-auth-brand-main {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.rs-auth-eyebrow {
+  width: 148px;
+  height: 24px;
+}
+
+.rs-auth-heading-lines {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.rs-auth-h-line {
+  height: 30px;
+  border-radius: 8px;
+}
+
+.rs-auth-lead-lines {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rs-auth-l-line {
+  height: 9px;
+  border-radius: 5px;
+}
+
+.rs-auth-benefits {
+  width: 100%;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rs-auth-benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.rs-auth-benefit .rs-stack {
+  gap: 6px;
+}
+
+.rs-auth-benefit-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  flex: 0 0 auto;
+}
+
+.rs-auth-b-line {
+  height: 11px;
+  border-radius: 5px;
+}
+
+.rs-auth-b-subline {
+  height: 8px;
+  border-radius: 5px;
+}
+
+.rs-auth-brand-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.rs-auth-foot-line {
+  height: 9px;
+  border-radius: 5px;
+}
+
+.rs-auth-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px clamp(30px, 4vw, 52px) 20px;
+  background: var(--card);
+}
+
+.rs-auth-top {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 22px;
+}
+
+.rs-root .rs-auth-help-line {
+  width: 156px;
+}
+
+.rs-auth-form-card {
+  width: 100%;
+  max-width: 404px;
+  margin: auto;
+  padding: 8px 0 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.rs-auth-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 24px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--card-2);
+}
+
+.rs-auth-switch-item {
+  height: 40px;
+  border-radius: 9px;
+  opacity: 0.55;
+}
+
+.rs-auth-switch-item.is-active {
+  opacity: 1;
+}
+
+.rs-auth-title-line {
+  margin-bottom: 10px;
+}
+
+.rs-auth-sub-lines {
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.rs-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.rs-auth-form .rs-field {
+  gap: 6px;
+}
+
+.rs-auth-pw-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.rs-auth-pw-toggle {
+  position: absolute;
+  right: 6px;
+  width: 54px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.rs-root .rs-auth-submit-line {
+  height: 50px;
+  margin-top: 2px;
+  border-radius: 12px;
+}
+
+.rs-auth-alt-btn {
+  margin-top: 16px;
+  height: 46px;
+  border-radius: 12px;
+}
+
+.rs-auth-terms-line {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.rs-auth-hint-line {
+  height: 8px;
+}
+
+.rs-auth-foot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 0 2px;
+}
+
+@media (max-width: 1120px) {
+  .rs-auth-shell {
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  }
+
+  .rs-auth-brand {
+    padding: 28px 28px 24px;
+  }
+
+  .rs-auth-h-line {
+    height: 26px;
+  }
+}
+
+:host-context([data-theme='dark']) .rs-auth-brand {
+  background: linear-gradient(150deg, #03271d 0%, #045234 52%, #076e47 100%);
+}
+
+:host-context([data-theme='dark']) .rs-auth-shell {
+  box-shadow:
+    0 30px 70px -34px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.02);
+}

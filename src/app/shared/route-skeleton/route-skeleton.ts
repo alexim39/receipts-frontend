@@ -6,6 +6,8 @@ export type RouteSkeletonPage =
   | 'receipts'
   | 'buyer-receipt'
   | 'auth'
+  | 'auth-login'
+  | 'auth-register'
   | 'public-view'
   | 'staff'
   | 'account'
@@ -20,6 +22,8 @@ const PAGE_LABELS: Record<RouteSkeletonPage, string> = {
   receipts: 'receipts',
   'buyer-receipt': 'receipt details',
   auth: 'login page',
+  'auth-login': 'login page',
+  'auth-register': 'create account page',
   'public-view': 'receipt link',
   staff: 'staff workspace',
   account: 'account settings',

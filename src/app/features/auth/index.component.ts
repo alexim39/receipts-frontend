@@ -1,5 +1,8 @@
 import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Type, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { map } from 'rxjs';
 import { DeviceService } from '../../core/ui/device.service';
 import { RouteSkeletonComponent } from '../../shared/route-skeleton/route-skeleton';
 
@@ -17,15 +20,24 @@ import { RouteSkeletonComponent } from '../../shared/route-skeleton/route-skelet
     @if (branch(); as cmp) {
       <ng-container *ngComponentOutlet="cmp" />
     } @else {
-      <app-route-skeleton page="auth" [mobile]="device.isMobileView()" />
+      <app-route-skeleton [page]="skeletonPage()" [mobile]="device.isMobileView()" />
     }
   `,
 })
 export class AuthIndexComponent {
   protected readonly device = inject(DeviceService);
+  private readonly route = inject(ActivatedRoute);
   private readonly cache = new Map<'mobile' | 'desktop', Type<unknown>>();
 
   readonly branch = signal<Type<unknown> | null>(null);
+  private readonly authMode = toSignal(
+    this.route.queryParamMap.pipe(map((params) => (params.get('mode') === 'register' ? ('register' as const) : ('login' as const)))),
+    { initialValue: this.route.snapshot.queryParamMap.get('mode') === 'register' ? ('register' as const) : ('login' as const) }
+  );
+  protected readonly skeletonPage = computed(() => {
+    if (this.device.isMobileView()) return 'auth' as const;
+    return this.authMode() === 'register' ? ('auth-register' as const) : ('auth-login' as const);
+  });
 
   constructor() {
     effect(() => {
