@@ -8,6 +8,48 @@
   <meta name="theme-color" content="#008751">
   <meta name="color-scheme" content="light dark">
   <script src="theme-init.js"></script>
+  <!-- Branded first-paint splash (inline CSS/SVG only — no extra requests, CSP-safe, auto-hides if JS fails). -->
+  <style id="app-splash-style">
+    #app-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));overflow:hidden;background:linear-gradient(155deg,#04372a 0%,#046a45 52%,#0a8a58 100%);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;opacity:1;animation:sp-failsafe .25s linear 6s forwards}
+    #app-splash::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 88% 10%,rgba(255,255,255,.16),transparent 36%),radial-gradient(circle at 8% 92%,rgba(126,240,184,.18),transparent 40%);pointer-events:none}
+    #app-splash::after{content:"";position:absolute;right:-90px;bottom:-120px;width:320px;height:320px;border-radius:50%;border:1px solid rgba(255,255,255,.12);box-shadow:0 0 0 34px rgba(255,255,255,.045),0 0 0 68px rgba(255,255,255,.028);pointer-events:none}
+    #app-splash.is-hiding{animation:none;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
+    #app-splash .sp-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+    #app-splash .sp-mark{width:76px;height:76px;border-radius:20px;background:#fff;display:grid;place-items:center;box-shadow:0 16px 38px -14px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.12);margin-bottom:4px}
+    #app-splash .sp-mark svg{width:60px;height:60px;display:block;border-radius:14px}
+    #app-splash .sp-word{font-size:25px;font-weight:850;letter-spacing:-.03em;line-height:1.1;color:#fff}
+    #app-splash .sp-word span{font-weight:600;opacity:.74}
+    #app-splash .sp-tag{font-size:12.5px;line-height:1.45;color:rgba(255,255,255,.76);max-width:28ch}
+    #app-splash .sp-bar{width:132px;height:3px;margin-top:10px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
+    #app-splash .sp-bar i{display:block;width:46%;height:100%;border-radius:999px;background:#b8ffdf;animation:sp-slide 1.15s cubic-bezier(.65,.15,.35,1) infinite}
+    @keyframes sp-slide{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+    @keyframes sp-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
+    html[data-theme='dark'] #app-splash{background:linear-gradient(155deg,#021f16 0%,#043b28 55%,#075c3d 100%)}
+    @media (min-width:960px){
+      #app-splash{padding:32px;background-color:#f3f7f4;background-image:radial-gradient(900px 520px at 50% -10%,#dff3e7 0%,transparent 62%);color:#0f2e22}
+      #app-splash::before{background:radial-gradient(circle at 82% 14%,rgba(255,255,255,.7),transparent 38%);opacity:.5}
+      #app-splash::after{right:-80px;bottom:-110px;border-color:rgba(0,135,81,.12);box-shadow:0 0 0 34px rgba(0,135,81,.045),0 0 0 68px rgba(0,135,81,.028)}
+      #app-splash .sp-content{gap:11px}
+      #app-splash .sp-mark{width:68px;height:68px;border-radius:18px;border:1px solid #dce8e0;box-shadow:0 18px 44px -18px rgba(4,60,42,.28),0 1px 3px rgba(15,23,42,.06);margin-bottom:6px}
+      #app-splash .sp-mark svg{width:54px;height:54px;border-radius:13px}
+      #app-splash .sp-word{font-size:23px;color:#0d3828}
+      #app-splash .sp-word span{color:#5b756a;opacity:1}
+      #app-splash .sp-tag{font-size:12.5px;color:#60766b;max-width:36ch;margin-top:2px}
+      #app-splash .sp-bar{width:164px;margin-top:14px;background:#dce8e0}
+      #app-splash .sp-bar i{background:linear-gradient(90deg,#008751,#20b377);width:42%}
+      html[data-theme='dark'] #app-splash{background-color:#08120e;background-image:radial-gradient(900px 520px at 50% -10%,rgba(0,135,81,.26) 0%,transparent 62%);color:#f4fbf7}
+      html[data-theme='dark'] #app-splash::before{background:radial-gradient(circle at 82% 14%,rgba(32,179,119,.16),transparent 40%);opacity:1}
+      html[data-theme='dark'] #app-splash::after{border-color:rgba(126,240,184,.08);box-shadow:0 0 0 34px rgba(126,240,184,.03),0 0 0 68px rgba(126,240,184,.02)}
+      html[data-theme='dark'] #app-splash .sp-mark{background:#102019;border-color:#1f3a2e;box-shadow:0 18px 44px -18px rgba(0,0,0,.65),0 1px 3px rgba(0,0,0,.3)}
+      html[data-theme='dark'] #app-splash .sp-word{color:#f4fbf7}
+      html[data-theme='dark'] #app-splash .sp-word span{color:#8fb3a3}
+      html[data-theme='dark'] #app-splash .sp-tag{color:#8aa99b}
+      html[data-theme='dark'] #app-splash .sp-bar{background:#1a3127}
+    }
+    @media (prefers-reduced-motion:reduce){
+      #app-splash .sp-bar i{animation:none;width:100%;transform:none;opacity:.75}
+    }
+  </style>
   <meta name="description" content="Create branded digital invoices and receipts for your Nigerian business. Share on WhatsApp in seconds, get paid online and track payments — free to start.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <link rel="canonical" href="https://receipts.online/">
@@ -74,7 +116,22 @@
 </head>
 <body>
   <app-root></app-root>
+  <div id="app-splash" role="status" aria-live="polite" aria-label="Loading Receipts.online">
+    <div class="sp-content">
+      <div class="sp-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="#008751" />
+          <path d="M19 12h26a4 4 0 0 1 4 4v35l-5.67-3.8L37.67 51 32 47.2 26.33 51 20.67 47.2 15 51V16a4 4 0 0 1 4-4z" fill="#ffffff" />
+          <path d="M23.5 32.5l6 6L42 23" fill="none" stroke="#008751" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="sp-word">Receipts<span>.online</span></div>
+      <div class="sp-tag">Invoices &amp; receipts for Nigerian businesses</div>
+      <div class="sp-bar" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
   <noscript>
+    <style>#app-splash{display:none!important}</style>
     <h1>Receipts.online — digital invoices and receipts for Nigerian businesses</h1>
     <p>Receipts.online turns your paper receipt booklet into a branded digital link you can share on WhatsApp in seconds. Create invoices and receipts with your logo, stamp, VAT and amount in words, and let customers pay online. Business plans add staff logins and multiple office locations (also unlocked during the 14-day Pro trial). Receipts.online needs JavaScript enabled to work — please enable JavaScript in your browser.</p>
     <p><a href="https://receipts.online/pricing">Pricing</a> · <a href="https://receipts.online/help">Help &amp; FAQ</a> · <a href="https://receipts.online/guides">Guides</a></p>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -94,6 +94,9 @@ export class App {
   );
 
   constructor() {
+    // Remove the inline first-paint splash as soon as the Angular shell has rendered once.
+    // Never wait for API calls or lazy route data here — the route skeletons take over instantly.
+    afterNextRender(() => this.dismissSplash());
     this.plan.loadPricing();
 
     this.router.events
@@ -142,6 +145,15 @@ export class App {
 
   retryConnection(): void {
     this.network.ping();
+  }
+
+  /** Fade out and remove the inline index.html splash overlay once the app shell is ready. */
+  private dismissSplash(): void {
+    if (typeof document === 'undefined') return;
+    const splash = document.getElementById('app-splash');
+    if (!splash) return;
+    splash.classList.add('is-hiding');
+    window.setTimeout(() => splash.remove(), 240);
   }
 
   dismissAnnouncement(message: string): void {

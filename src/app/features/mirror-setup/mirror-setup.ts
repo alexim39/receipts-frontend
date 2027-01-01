@@ -12,19 +12,18 @@ import { normalizePhone } from '../../core/phone.utils';
 import { formatMoney, parseAmountToMinor, minorToInput } from '../../core/money.utils';
 import {
   BRAND_COLORS,
-  BusinessPreset,
   CURRENCIES,
   FOOTER_DEFAULT,
   LAYOUTS,
   LAYOUT_BY_ID,
   LayoutOption,
-  PRESETS,
   SAMPLE_BUSINESS,
   currencySymbol,
   defaultTemplateConfig,
   isKnownLayout,
   requiredPlanLabel,
 } from '../../core/constants';
+import { BusinessPreset, PRESETS } from '../../core/business-presets';
 import { Business, LayoutStyle, SavedItem } from '../../core/models';
 import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
