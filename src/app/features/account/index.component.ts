@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Type, effect, inject, signal } from '@angular/core';
 import { DeviceService } from '../../core/ui/device.service';
+import { RouteSkeletonComponent } from '../../shared/route-skeleton/route-skeleton';
 
 /**
  * Device-aware route entry: dedicated native mobile view on phones/tablets (<960px) and untouched
@@ -9,20 +10,18 @@ import { DeviceService } from '../../core/ui/device.service';
 @Component({
   selector: 'app-account-index',
   standalone: true,
-  imports: [NgComponentOutlet],
+  imports: [NgComponentOutlet, RouteSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (branch(); as cmp) {
       <ng-container *ngComponentOutlet="cmp" />
     } @else {
-      <div class="m-page" aria-busy="true">
-        <p class="m-hint">Loading…</p>
-      </div>
+      <app-route-skeleton page="account" [mobile]="device.isMobileView()" />
     }
   `,
 })
 export class AccountIndexComponent {
-  private readonly device = inject(DeviceService);
+  protected readonly device = inject(DeviceService);
   private readonly cache = new Map<'mobile' | 'desktop', Type<unknown>>();
 
   readonly branch = signal<Type<unknown> | null>(null);

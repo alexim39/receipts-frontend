@@ -1,0 +1,772 @@
+<div
+  [class]="'rs-root rs-' + page() + (mobile() ? ' rs-mobile' : ' rs-desktop')"
+  role="status"
+  aria-live="polite"
+  aria-busy="true"
+>
+  <span class="sr-only">Loading {{ label() }}…</span>
+
+  <ng-template #receiptPaper>
+    <div class="rs-paper-wrap">
+      <div class="rs-paper">
+        <div class="rs-paper-head">
+          <div class="skeleton rsk-logo"></div>
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-heading-sm w-56"></div>
+            <div class="skeleton rsk-line thin w-72"></div>
+            <div class="skeleton rsk-line thin w-58"></div>
+          </div>
+        </div>
+        <div class="skeleton rsk-paper-banner"></div>
+        <div class="rs-row rs-between rs-gap">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-25"></div>
+            <div class="skeleton rsk-line w-52"></div>
+            <div class="skeleton rsk-line thin w-66"></div>
+          </div>
+          <div class="skeleton rsk-pill w-pill"></div>
+        </div>
+        <div class="rs-table">
+          <div class="skeleton rsk-line w-100 rs-table-head"></div>
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="rs-row rs-between rs-gap">
+              <div class="skeleton rsk-line thin" [class.w-46]="i % 2 === 0" [class.w-58]="i % 2 !== 0"></div>
+              <div class="skeleton rsk-line thin w-15"></div>
+              <div class="skeleton rsk-line thin w-22"></div>
+            </div>
+          }
+        </div>
+        <div class="rs-totals">
+          <div class="skeleton rsk-line thin w-42"></div>
+          <div class="skeleton rsk-line thin w-34"></div>
+          <div class="skeleton rsk-heading-sm w-52"></div>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="rs-body" aria-hidden="true">
+    @switch (page()) {
+      <!-- ================= DASHBOARD ================= -->
+      @case ('dashboard') {
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-26"></div>
+            <div class="skeleton rsk-heading w-50"></div>
+            <div class="skeleton rsk-line w-70"></div>
+          </div>
+          @if (!mobile()) {
+            <div class="rs-head-actions">
+              <div class="skeleton rsk-btn w-btn"></div>
+              <div class="skeleton rsk-btn is-primary w-btn"></div>
+            </div>
+          }
+        </div>
+
+        <div class="rs-quick-grid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="rs-quick-tile" [class.is-primary]="i === 1">
+              <div class="skeleton rsk-quick-ico"></div>
+              <div class="rs-stack rs-grow">
+                <div class="skeleton rsk-line w-68"></div>
+                <div class="skeleton rsk-line thin w-48"></div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="rs-stats-grid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="rs-stat-tile">
+              <div class="skeleton rsk-line thin w-52"></div>
+              <div class="skeleton rsk-heading-sm w-72"></div>
+            </div>
+          }
+        </div>
+
+        <div class="rs-dash-cols">
+          <div class="rs-card rs-stack">
+            <div class="rs-row rs-between rs-gap">
+              <div class="skeleton rsk-heading-sm w-42"></div>
+              <div class="skeleton rsk-pill w-pill"></div>
+            </div>
+            <div class="skeleton rsk-line thin w-88"></div>
+            <div class="skeleton rsk-line thin w-70"></div>
+            <div class="rs-progress"><div class="skeleton rs-progress-fill"></div></div>
+          </div>
+          <div class="rs-card rs-stack">
+            <div class="skeleton rsk-heading-sm w-48"></div>
+            @for (i of [1, 2]; track i) {
+              <div class="rs-task-row">
+                <div class="skeleton rs-dot"></div>
+                <div class="rs-stack rs-grow">
+                  <div class="skeleton rsk-line w-72"></div>
+                  <div class="skeleton rsk-line thin w-44"></div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="rs-card rs-ledger">
+          <div class="rs-row rs-between rs-wrap rs-gap">
+            <div class="rs-stack rs-grow">
+              <div class="skeleton rsk-line thin w-18"></div>
+              <div class="skeleton rsk-heading-sm w-38"></div>
+            </div>
+            <div class="rs-seg">
+              <div class="skeleton rs-seg-item is-active"></div>
+              <div class="skeleton rs-seg-item"></div>
+            </div>
+          </div>
+          <div class="rs-toolbar">
+            <div class="skeleton rsk-input rs-grow"></div>
+            <div class="skeleton rsk-input w-select"></div>
+          </div>
+          <div class="rs-chip-row">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="skeleton rsk-chip" [class.w-chip-lg]="i === 1"></div>
+            }
+          </div>
+          <div class="rs-list">
+            @for (i of [1, 2, 3]; track i) {
+              <div class="rs-item-row">
+                <div class="skeleton rsk-thumb"></div>
+                <div class="rs-stack rs-grow">
+                  <div class="rs-row rs-gap">
+                    <div class="skeleton rsk-line w-38"></div>
+                    <div class="skeleton rsk-pill w-pill"></div>
+                  </div>
+                  <div class="skeleton rsk-line thin w-60"></div>
+                  <div class="skeleton rsk-heading-sm w-32"></div>
+                </div>
+                <div class="rs-item-actions">
+                  <div class="skeleton rsk-btn w-btn-sm"></div>
+                  <div class="skeleton rsk-btn is-primary w-btn-sm"></div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ================= MY RECEIPTS ================= -->
+      @case ('receipts') {
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-22"></div>
+            <div class="skeleton rsk-line thin w-14"></div>
+            <div class="skeleton rsk-heading w-42"></div>
+            <div class="skeleton rsk-line w-82"></div>
+          </div>
+        </div>
+
+        <div class="rs-quick-row">
+          <div class="skeleton rsk-btn rs-grow"></div>
+          <div class="skeleton rsk-btn is-primary rs-grow"></div>
+        </div>
+
+        <div class="rs-card rs-stack">
+          <div class="rs-row rs-between rs-gap">
+            <div class="rs-stack rs-grow">
+              <div class="skeleton rsk-heading-sm w-36"></div>
+              <div class="skeleton rsk-line thin w-72"></div>
+            </div>
+          </div>
+          <div class="rs-identity-grid">
+            @for (i of [1, 2]; track i) {
+              <div class="rs-subtile rs-stack">
+                <div class="skeleton rsk-line thin w-34"></div>
+                <div class="skeleton rsk-line w-58"></div>
+                <div class="skeleton rsk-line thin w-80"></div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="rs-summary-grid">
+          <div class="rs-stat-tile">
+            <div class="skeleton rsk-line thin w-54"></div>
+            <div class="skeleton rsk-heading w-34"></div>
+            <div class="skeleton rsk-line thin w-46"></div>
+          </div>
+          <div class="rs-stat-tile">
+            <div class="skeleton rsk-line thin w-50"></div>
+            <div class="skeleton rsk-heading w-34"></div>
+            <div class="skeleton rsk-line thin w-52"></div>
+          </div>
+          <div class="rs-card rs-stack rs-summary-paid">
+            <div class="skeleton rsk-line thin w-28"></div>
+            <div class="skeleton rsk-heading-sm w-46"></div>
+            <div class="skeleton rsk-line thin w-60"></div>
+          </div>
+        </div>
+
+        <div class="rs-card rs-ledger">
+          <div class="rs-row rs-between rs-wrap rs-gap">
+            <div class="rs-stack rs-grow">
+              <div class="skeleton rsk-line thin w-16"></div>
+              <div class="skeleton rsk-heading-sm w-44"></div>
+              <div class="skeleton rsk-line thin w-70"></div>
+            </div>
+            <div class="rs-seg">
+              <div class="skeleton rs-seg-item is-active"></div>
+              <div class="skeleton rs-seg-item"></div>
+            </div>
+          </div>
+          <div class="rs-toolbar rs-toolbar-col">
+            <div class="skeleton rsk-input"></div>
+            <div class="rs-row rs-gap">
+              <div class="skeleton rsk-input rs-grow"></div>
+              <div class="skeleton rsk-btn w-btn"></div>
+            </div>
+          </div>
+          <div class="rs-chip-row">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="skeleton rsk-chip" [class.w-chip-lg]="i === 1"></div>
+            }
+          </div>
+          <div class="rs-list">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="rs-item-row">
+                <div class="skeleton rsk-logo-sm"></div>
+                <div class="rs-stack rs-grow">
+                  <div class="rs-row rs-gap">
+                    <div class="skeleton rsk-line w-42"></div>
+                    <div class="skeleton rsk-pill w-pill"></div>
+                  </div>
+                  <div class="skeleton rsk-line thin w-64"></div>
+                  <div class="rs-row rs-between rs-gap">
+                    <div class="skeleton rsk-heading-sm w-28"></div>
+                    <div class="skeleton rsk-btn w-btn-sm"></div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ================= BUYER RECEIPT DETAIL ================= -->
+      @case ('buyer-receipt') {
+        <div class="skeleton rsk-line thin w-24 rs-back-line"></div>
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="rs-row rs-gap">
+              <div class="skeleton rsk-heading w-44"></div>
+              <div class="skeleton rsk-pill w-pill"></div>
+            </div>
+            <div class="skeleton rsk-line w-66"></div>
+          </div>
+        </div>
+        <div class="skeleton rs-banner"></div>
+        <ng-container *ngTemplateOutlet="receiptPaper" />
+        <div class="rs-detail-cards">
+          <div class="rs-card rs-stack">
+            <div class="skeleton rsk-heading-sm w-46"></div>
+            <div class="skeleton rsk-line thin w-86"></div>
+            <div class="skeleton rsk-line thin w-70"></div>
+            <div class="skeleton rsk-btn is-primary w-56"></div>
+          </div>
+          <div class="rs-card rs-stack">
+            <div class="skeleton rsk-heading-sm w-40"></div>
+            <div class="rs-field-grid">
+              @for (i of [1, 2, 3]; track i) {
+                <div class="rs-stack">
+                  <div class="skeleton rsk-line thin w-40"></div>
+                  <div class="skeleton rsk-line w-64"></div>
+                </div>
+              }
+            </div>
+            <div class="skeleton rsk-btn w-100"></div>
+          </div>
+        </div>
+        <div class="rs-action-grid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="skeleton rsk-btn"></div>
+          }
+        </div>
+      }
+
+      <!-- ================= AUTH ================= -->
+      @case ('auth') {
+        <div class="rs-auth-card rs-card">
+          <div class="rs-auth-logo"><div class="skeleton rsk-logo-lg"></div></div>
+          <div class="skeleton rsk-heading w-42"></div>
+          <div class="rs-stack">
+            <div class="skeleton rsk-line thin w-92"></div>
+            <div class="skeleton rsk-line thin w-68"></div>
+          </div>
+          @for (i of [1, 2]; track i) {
+            <div class="rs-field">
+              <div class="skeleton rsk-line thin w-30"></div>
+              <div class="skeleton rsk-input"></div>
+            </div>
+          }
+          <div class="skeleton rsk-btn is-primary"></div>
+          <div class="rs-row rs-between rs-gap">
+            <div class="skeleton rsk-line thin w-34"></div>
+            <div class="skeleton rsk-line thin w-26"></div>
+          </div>
+          <div class="rs-row rs-center rs-gap">
+            <div class="skeleton rsk-line thin w-24"></div>
+            <div class="skeleton rsk-line thin w-28"></div>
+          </div>
+        </div>
+        <div class="rs-row rs-between rs-auth-foot">
+          <div class="skeleton rsk-line thin w-22"></div>
+          <div class="skeleton rsk-line thin w-26"></div>
+        </div>
+      }
+
+      <!-- ================= PUBLIC RECEIPT VIEW ================= -->
+      @case ('public-view') {
+        <div class="rs-pub-top">
+          <div class="skeleton rs-pub-logo"></div>
+          <div class="skeleton rsk-pill w-pill"></div>
+        </div>
+        <div class="rs-pub-wrap">
+          <div class="skeleton rs-banner"></div>
+          <ng-container *ngTemplateOutlet="receiptPaper" />
+          <div class="rs-card rs-stack">
+            <div class="skeleton rsk-heading-sm w-44"></div>
+            <div class="skeleton rsk-line thin w-86"></div>
+            <div class="skeleton rsk-line thin w-64"></div>
+            <div class="skeleton rsk-btn is-primary w-56"></div>
+          </div>
+          <div class="rs-card rs-stack">
+            <div class="skeleton rsk-heading-sm w-38"></div>
+            <div class="rs-field-grid">
+              @for (i of [1, 2, 3]; track i) {
+                <div class="rs-stack">
+                  <div class="skeleton rsk-line thin w-38"></div>
+                  <div class="skeleton rsk-line w-64"></div>
+                </div>
+              }
+            </div>
+            <div class="skeleton rsk-btn w-100"></div>
+          </div>
+        </div>
+        <div class="rs-pub-actions">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="skeleton rsk-btn" [class.is-primary]="i === 1"></div>
+          }
+        </div>
+      }
+
+      <!-- ================= STAFF WORKSPACE ================= -->
+      @case ('staff') {
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-pill w-pill"></div>
+            <div class="skeleton rsk-heading w-46"></div>
+            <div class="skeleton rsk-line w-64"></div>
+          </div>
+          @if (!mobile()) {
+            <div class="rs-head-actions">
+              <div class="skeleton rsk-btn w-btn"></div>
+              <div class="skeleton rsk-btn is-primary w-btn"></div>
+            </div>
+          }
+        </div>
+        @if (mobile()) {
+          <div class="rs-staff-actions">
+            <div class="skeleton rsk-btn"></div>
+            <div class="skeleton rsk-btn is-primary"></div>
+          </div>
+        }
+        <div class="rs-card rs-location-card">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-26"></div>
+            <div class="skeleton rsk-heading-sm w-44"></div>
+            <div class="skeleton rsk-line thin w-72"></div>
+            <div class="skeleton rsk-pill w-pill"></div>
+          </div>
+        </div>
+        <div class="rs-card rs-ledger">
+          <div class="rs-stack">
+            <div class="skeleton rsk-heading-sm w-46"></div>
+            <div class="skeleton rsk-line thin w-64"></div>
+          </div>
+          <div class="rs-toolbar">
+            <div class="skeleton rsk-input rs-grow"></div>
+            <div class="skeleton rsk-input w-select"></div>
+          </div>
+          <div class="rs-chip-row">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="skeleton rsk-chip" [class.w-chip-lg]="i === 1"></div>
+            }
+          </div>
+          <div class="rs-list">
+            @for (i of [1, 2, 3]; track i) {
+              <div class="rs-item-row">
+                <div class="skeleton rsk-logo-sm"></div>
+                <div class="rs-stack rs-grow">
+                  <div class="rs-row rs-gap">
+                    <div class="skeleton rsk-line w-40"></div>
+                    <div class="skeleton rsk-pill w-pill"></div>
+                  </div>
+                  <div class="skeleton rsk-line thin w-60"></div>
+                  <div class="skeleton rsk-heading-sm w-30"></div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ================= ACCOUNT ================= -->
+      @case ('account') {
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-18"></div>
+            <div class="skeleton rsk-heading w-48"></div>
+            <div class="skeleton rsk-line w-64"></div>
+          </div>
+        </div>
+        <div class="rs-card rs-stack">
+          <div class="rs-section-title">
+            <div class="skeleton rsk-section-ico"></div>
+            <div class="skeleton rsk-heading-sm w-34"></div>
+          </div>
+          <div class="rs-form-grid">
+            @for (i of [1, 2, 3]; track i) {
+              <div class="rs-field">
+                <div class="skeleton rsk-line thin w-30"></div>
+                <div class="skeleton rsk-input"></div>
+              </div>
+            }
+          </div>
+          <div class="rs-row rs-gap">
+            <div class="skeleton rs-check"></div>
+            <div class="skeleton rsk-line thin w-58"></div>
+          </div>
+          <div class="skeleton rsk-btn is-primary w-btn"></div>
+        </div>
+        <div class="rs-card rs-stack">
+          <div class="rs-section-title">
+            <div class="skeleton rsk-section-ico"></div>
+            <div class="skeleton rsk-heading-sm w-40"></div>
+          </div>
+          <div class="skeleton rsk-line thin w-84"></div>
+          <div class="rs-sig-box">
+            <div class="skeleton rsk-line w-42 rs-center-x"></div>
+            <div class="skeleton rsk-line thin w-30 rs-center-x"></div>
+          </div>
+          <div class="rs-row rs-gap">
+            <div class="skeleton rsk-btn w-btn"></div>
+            <div class="skeleton rsk-btn w-btn"></div>
+          </div>
+        </div>
+        <div class="rs-card rs-stack">
+          <div class="rs-section-title">
+            <div class="skeleton rsk-section-ico"></div>
+            <div class="skeleton rsk-heading-sm w-26"></div>
+          </div>
+          <div class="rs-plan-banner">
+            <div class="rs-stack rs-grow">
+              <div class="skeleton rsk-line w-40"></div>
+              <div class="skeleton rsk-line thin w-64"></div>
+            </div>
+            <div class="skeleton rsk-btn w-btn"></div>
+          </div>
+        </div>
+        <div class="rs-card rs-stack">
+          <div class="rs-section-title">
+            <div class="skeleton rsk-section-ico"></div>
+            <div class="skeleton rsk-heading-sm w-34"></div>
+          </div>
+          <div class="rs-theme-row">
+            <div class="skeleton rs-theme-swatch"></div>
+            <div class="rs-stack rs-grow">
+              <div class="skeleton rsk-line w-42"></div>
+              <div class="skeleton rsk-line thin w-66"></div>
+            </div>
+            <div class="skeleton rsk-pill w-pill"></div>
+          </div>
+        </div>
+      }
+
+      <!-- ================= CHANGE PASSWORD ================= -->
+      @case ('change-password') {
+        <div class="rs-auth-card rs-card rs-pw-card">
+          <div class="rs-auth-logo"><div class="skeleton rsk-logo-lg"></div></div>
+          <div class="skeleton rsk-heading w-46"></div>
+          <div class="skeleton rsk-line w-72"></div>
+          @for (i of [1, 2, 3]; track i) {
+            <div class="rs-field">
+              <div class="skeleton rsk-line thin w-32"></div>
+              <div class="rs-input-toggle">
+                <div class="skeleton rsk-input rs-grow"></div>
+                <div class="skeleton rsk-toggle"></div>
+              </div>
+            </div>
+          }
+          <div class="skeleton rsk-btn is-primary"></div>
+          <div class="rs-row rs-center">
+            <div class="skeleton rsk-line thin w-22"></div>
+          </div>
+        </div>
+      }
+
+      <!-- ================= INVOICE EDITOR ================= -->
+      @case ('invoice-editor') {
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-22"></div>
+            <div class="skeleton rsk-heading w-42"></div>
+          </div>
+          @if (mobile()) {
+            <div class="rs-seg rs-seg-wide">
+              <div class="skeleton rs-seg-item is-active"></div>
+              <div class="skeleton rs-seg-item"></div>
+            </div>
+          }
+        </div>
+
+        <div class="rs-editor-grid">
+          <div class="rs-editor-form">
+            <div class="rs-card rs-stack">
+              <div class="skeleton rsk-heading-sm w-42"></div>
+              <div class="rs-type-grid">
+                <div class="rs-type-card"><div class="skeleton rsk-quick-ico"></div><div class="rs-stack rs-grow"><div class="skeleton rsk-line w-50"></div><div class="skeleton rsk-line thin w-72"></div></div></div>
+                <div class="rs-type-card"><div class="skeleton rsk-quick-ico"></div><div class="rs-stack rs-grow"><div class="skeleton rsk-line w-44"></div><div class="skeleton rsk-line thin w-68"></div></div></div>
+              </div>
+              <div class="skeleton rsk-line thin w-88"></div>
+              <div class="skeleton rsk-line thin w-70"></div>
+            </div>
+
+            <div class="rs-card rs-stack">
+              <div class="skeleton rsk-heading-sm w-28"></div>
+              <div class="rs-form-grid">
+                @for (i of [1, 2, 3, 4]; track i) {
+                  <div class="rs-field">
+                    <div class="skeleton rsk-line thin w-32"></div>
+                    <div class="skeleton rsk-input"></div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="rs-card rs-stack">
+              <div class="rs-row rs-between">
+                <div class="skeleton rsk-heading-sm w-26"></div>
+                <div class="skeleton rsk-btn w-btn"></div>
+              </div>
+              @for (i of [1, 2]; track i) {
+                <div class="rs-item-row rs-item-plain">
+                  <div class="rs-stack rs-grow">
+                    <div class="skeleton rsk-line w-72"></div>
+                    <div class="skeleton rsk-input"></div>
+                  </div>
+                </div>
+              }
+              <div class="rs-totals rs-totals-box">
+                <div class="skeleton rsk-line thin w-36"></div>
+                <div class="skeleton rsk-line thin w-30"></div>
+                <div class="skeleton rsk-heading-sm w-44"></div>
+              </div>
+            </div>
+          </div>
+
+          @if (!mobile()) {
+            <aside class="rs-editor-preview">
+              <div class="rs-card rs-stack rs-preview-card">
+                <div class="rs-row rs-between">
+                  <div class="skeleton rsk-line w-26"></div>
+                  <div class="skeleton rsk-btn w-btn"></div>
+                </div>
+                <ng-container *ngTemplateOutlet="receiptPaper" />
+              </div>
+            </aside>
+          }
+        </div>
+
+        <div class="rs-save-bar rs-card">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-24"></div>
+            <div class="skeleton rsk-heading-sm w-28"></div>
+          </div>
+          <div class="rs-save-actions">
+            <div class="skeleton rsk-btn"></div>
+            <div class="skeleton rsk-btn is-primary"></div>
+          </div>
+        </div>
+      }
+
+      <!-- ================= MIRROR SETUP ================= -->
+      @case ('mirror-setup') {
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-heading w-62"></div>
+            <div class="skeleton rsk-line w-84"></div>
+            <div class="skeleton rsk-btn w-btn rs-mt-6"></div>
+          </div>
+        </div>
+        <div class="rs-step-row">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="rs-step-pill" [class.is-active]="i === 1">
+              <div class="skeleton rs-step-dot"></div>
+              <div class="skeleton rsk-line thin" [class.w-42]="i === 1" [class.w-32]="i !== 1"></div>
+            </div>
+          }
+        </div>
+        @if (mobile()) {
+          <div class="rs-seg rs-seg-wide rs-mt-6">
+            <div class="skeleton rs-seg-item is-active"></div>
+            <div class="skeleton rs-seg-item"></div>
+          </div>
+        }
+        <div class="rs-setup-grid">
+          <div class="rs-card rs-stack">
+            <div class="rs-stack">
+              <div class="skeleton rsk-heading-sm w-52"></div>
+              <div class="skeleton rsk-line thin w-88"></div>
+              <div class="skeleton rsk-line thin w-64"></div>
+            </div>
+            <div class="rs-chip-row">
+              @for (i of [1, 2, 3]; track i) {
+                <div class="skeleton rsk-chip" [class.w-chip-lg]="i === 1"></div>
+              }
+            </div>
+            <div class="skeleton rsk-line thin w-36"></div>
+            <div class="skeleton rs-divider"></div>
+            @for (i of [1, 2, 3]; track i) {
+              <div class="rs-field">
+                <div class="skeleton rsk-line thin w-30"></div>
+                <div class="skeleton rsk-input"></div>
+              </div>
+            }
+            <div class="rs-field">
+              <div class="skeleton rsk-line thin w-34"></div>
+              <div class="rs-row rs-gap">
+                <div class="skeleton rsk-input rs-grow"></div>
+                <div class="skeleton rsk-btn w-iconbtn"></div>
+              </div>
+            </div>
+          </div>
+          @if (!mobile()) {
+            <aside class="rs-preview-col">
+              <div class="rs-card rs-stack rs-preview-card">
+                <div class="rs-row rs-between">
+                  <div class="skeleton rsk-line w-26"></div>
+                  <div class="rs-seg"><div class="skeleton rs-seg-item is-active"></div><div class="skeleton rs-seg-item"></div></div>
+                </div>
+                <ng-container *ngTemplateOutlet="receiptPaper" />
+              </div>
+            </aside>
+          }
+        </div>
+      }
+
+      <!-- ================= TEAM & LOCATIONS ================= -->
+      @case ('team') {
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-18"></div>
+            <div class="skeleton rsk-heading w-50"></div>
+            <div class="skeleton rsk-line w-82"></div>
+            <div class="skeleton rsk-pill w-pill"></div>
+          </div>
+        </div>
+        <div class="rs-team-grid">
+          <div class="rs-card rs-stack">
+            <div class="rs-row rs-between rs-gap">
+              <div class="rs-stack rs-grow">
+                <div class="skeleton rsk-line thin w-22"></div>
+                <div class="skeleton rsk-heading-sm w-56"></div>
+              </div>
+              <div class="skeleton rsk-btn is-primary w-btn"></div>
+            </div>
+            <div class="rs-subtile rs-stack">
+              <div class="rs-row rs-between rs-gap">
+                <div class="skeleton rsk-heading-sm w-46"></div>
+                <div class="skeleton rsk-pill w-pill"></div>
+              </div>
+              <div class="skeleton rsk-line thin w-72"></div>
+              <div class="skeleton rsk-line thin w-46"></div>
+              <div class="rs-row rs-gap">
+                <div class="skeleton rsk-btn w-btn-sm"></div>
+                <div class="skeleton rsk-line thin w-22"></div>
+              </div>
+            </div>
+          </div>
+          <div class="rs-card rs-stack">
+            <div class="rs-row rs-between rs-gap">
+              <div class="rs-stack rs-grow">
+                <div class="skeleton rsk-line thin w-26"></div>
+                <div class="skeleton rsk-heading-sm w-52"></div>
+              </div>
+              <div class="skeleton rsk-btn is-primary w-btn"></div>
+            </div>
+            <div class="skeleton rsk-line thin w-88"></div>
+            <div class="skeleton rsk-line thin w-72"></div>
+            <div class="rs-subtile rs-stack">
+              <div class="rs-row rs-gap">
+                <div class="skeleton rsk-logo-sm"></div>
+                <div class="rs-stack rs-grow">
+                  <div class="skeleton rsk-line w-52"></div>
+                  <div class="skeleton rsk-line thin w-36"></div>
+                </div>
+                <div class="skeleton rsk-pill w-pill"></div>
+              </div>
+              <div class="rs-row rs-gap">
+                <div class="skeleton rsk-chip"></div>
+                <div class="skeleton rsk-line thin w-30"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- ================= UPGRADE ================= -->
+      @case ('upgrade') {
+        <div class="rs-head">
+          <div class="rs-stack rs-grow">
+            <div class="skeleton rsk-line thin w-18"></div>
+            <div class="skeleton rsk-heading w-44"></div>
+            <div class="rs-stack">
+              <div class="skeleton rsk-line thin w-92"></div>
+              <div class="skeleton rsk-line thin w-84"></div>
+              <div class="skeleton rsk-line thin w-56"></div>
+            </div>
+          </div>
+        </div>
+        <div class="rs-current-plan rs-card">
+          <div class="skeleton rs-plan-emoji"></div>
+          <div class="skeleton rsk-heading-sm w-38"></div>
+          <div class="skeleton rsk-line thin w-72"></div>
+          <div class="skeleton rsk-line thin w-58"></div>
+          <div class="rs-row rs-center rs-gap rs-wrap">
+            <div class="skeleton rsk-btn w-btn"></div>
+            <div class="skeleton rsk-btn w-btn"></div>
+          </div>
+        </div>
+        <div class="rs-card rs-stack">
+          <div class="skeleton rsk-heading-sm w-54"></div>
+          <div class="skeleton rsk-line thin w-88"></div>
+          <div class="skeleton rsk-line thin w-80"></div>
+          <div class="skeleton rsk-line thin w-64"></div>
+        </div>
+        <div class="rs-billing-row">
+          <div class="skeleton rs-billing-pill is-active"></div>
+          <div class="skeleton rs-billing-pill"></div>
+        </div>
+        <div class="rs-pricing-grid">
+          @for (i of (mobile() ? [1, 2] : [1, 2, 3, 4]); track i) {
+            <div class="rs-price-card rs-card">
+              <div class="skeleton rsk-line w-34"></div>
+              <div class="skeleton rsk-heading w-56"></div>
+              <div class="skeleton rsk-line thin w-64"></div>
+              <div class="skeleton rsk-line thin w-82"></div>
+              <div class="skeleton rsk-line thin w-74"></div>
+              <div class="skeleton rsk-line thin w-78"></div>
+              <div class="skeleton rsk-line thin w-66"></div>
+              <div class="skeleton rsk-btn w-100 rs-mt-auto"></div>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

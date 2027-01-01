@@ -1,6 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Type, effect, inject, signal } from '@angular/core';
 import { DeviceService } from '../../core/ui/device.service';
+import { RouteSkeletonComponent } from '../../shared/route-skeleton/route-skeleton';
 
 /**
  * Device-aware route entry for /mirror-setup: renders the dedicated native mobile view on
@@ -10,20 +11,18 @@ import { DeviceService } from '../../core/ui/device.service';
 @Component({
   selector: 'app-mirror-setup-index',
   standalone: true,
-  imports: [NgComponentOutlet],
+  imports: [NgComponentOutlet, RouteSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (branch(); as cmp) {
       <ng-container *ngComponentOutlet="cmp" />
     } @else {
-      <div class="m-page" aria-busy="true">
-        <p class="m-hint">Loading…</p>
-      </div>
+      <app-route-skeleton page="mirror-setup" [mobile]="device.isMobileView()" />
     }
   `,
 })
 export class MirrorSetupIndexComponent {
-  private readonly device = inject(DeviceService);
+  protected readonly device = inject(DeviceService);
   private readonly cache = new Map<'mobile' | 'desktop', Type<unknown>>();
 
   readonly branch = signal<Type<unknown> | null>(null);
