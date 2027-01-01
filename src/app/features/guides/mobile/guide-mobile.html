@@ -1,0 +1,127 @@
+    <div class="page guide-page">
+      @if (guide(); as g) {
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a routerLink="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <a routerLink="/guides">Guides</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{{ g.category }}</span>
+        </nav>
+
+        <article class="guide-article">
+          <header class="article-head">
+            <div class="article-top">
+              <span class="badge badge-paid">{{ g.category }}</span>
+              <span class="muted small">{{ g.readingMinutes }} min read · Updated {{ formatDate(g.updated) }}</span>
+            </div>
+            <h1 class="h1">{{ g.h1 }}</h1>
+            <p class="muted lead">{{ g.description }}</p>
+          </header>
+
+          <aside class="tldr" aria-label="Quick answer">
+            <strong>Quick answer</strong>
+            <p>{{ g.tldr }}</p>
+          </aside>
+
+          @for (section of g.sections; track section.heading) {
+            <section class="article-section">
+              <h2 class="h2">{{ section.heading }}</h2>
+              @for (p of section.paragraphs || []; track $index) {
+                <p>{{ p }}</p>
+              }
+              @if (section.steps?.length) {
+                <ol class="article-steps">
+                  @for (step of section.steps; track $index) {
+                    <li>{{ step }}</li>
+                  }
+                </ol>
+              }
+              @if (section.bullets?.length) {
+                <ul class="article-bullets">
+                  @for (item of section.bullets; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+              @if (section.table; as table) {
+                <div class="table-wrap">
+                  <table class="article-table">
+                    <thead>
+                      <tr>
+                        @for (h of table.headers; track $index) {
+                          <th scope="col">{{ h }}</th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (row of table.rows; track $index) {
+                        <tr>
+                          @for (cell of row; track $index) {
+                            <td>{{ cell }}</td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+              @if (section.callout) {
+                <p class="callout">{{ section.callout }}</p>
+              }
+            </section>
+          }
+
+          @if (g.faqs.length) {
+            <section class="article-section">
+              <h2 class="h2">Frequently asked questions</h2>
+              <div class="faq-list">
+                @for (f of g.faqs; track f.q) {
+                  <details class="card faq-item">
+                    <summary>{{ f.q }}</summary>
+                    <p class="muted">{{ f.a }}</p>
+                  </details>
+                }
+              </div>
+            </section>
+          }
+
+          <section class="card cta-card">
+            <div>
+              <h2 class="h3" style="margin: 0 0 4px">Create an invoice or receipt in under a minute</h2>
+              <p class="muted" style="margin: 0">
+                Receipts.online is built for Nigerian businesses — WhatsApp sharing, VAT, amount in words and online
+                payments. Every new account gets full Pro access free for 14 days.
+              </p>
+            </div>
+            <div class="row wrap">
+              <a class="btn btn-primary" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start free</a>
+              <a class="btn btn-outline" routerLink="/pricing">See pricing</a>
+            </div>
+          </section>
+
+          <section class="share-block">
+            <app-share-bar [url]="shareUrl()" [text]="shareText()" [title]="g.h1" campaign="guides" label="Share this guide" />
+          </section>
+
+          @if (related().length) {
+            <section class="related">
+              <h2 class="h3">Related guides</h2>
+              <ul class="related-list">
+                @for (r of related(); track r.slug) {
+                  <li>
+                    <a [routerLink]="'/guides/' + r.slug">{{ r.h1 }}</a>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </article>
+      } @else {
+        <div class="missing card">
+          <h1 class="h2">Guide not found</h1>
+          <p class="muted">That guide does not exist or may have been moved.</p>
+          <a class="btn btn-primary" routerLink="/guides">Browse all guides</a>
+        </div>
+      }
+    </div>
+  

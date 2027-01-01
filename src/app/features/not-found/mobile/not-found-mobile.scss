@@ -1,0 +1,22 @@
+:host {
+  display: block;
+}
+
+.center-screen {
+  min-height: 60vh;
+  padding-top: 28px;
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+
+.big-emoji {
+  font-size: 52px;
+}
+
+.center-screen .h2 {
+  font-size: 24px;
+}
+
+.center-screen .row .btn {
+  min-height: 46px;
+  border-radius: 13px;
+}

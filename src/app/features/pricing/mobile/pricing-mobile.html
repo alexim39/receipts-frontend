@@ -1,0 +1,95 @@
+    <div class="page pricing-page">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a routerLink="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Pricing</span>
+      </nav>
+
+      <header class="pricing-hero">
+        <span class="badge badge-paid">Simple, honest pricing</span>
+        <h1 class="h1">Pricing built for Nigerian businesses</h1>
+        <p class="muted lead">
+          Start free with up to {{ freeLimit() }} invoices or receipts each month. Every new account gets full Pro
+          access free for {{ trialDays() }} days from sign-up — including Team &amp; locations (staff logins across up to
+          3 branches) — no card needed. Pay only when you need more.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start {{ trialDays() }}-day free trial</a>
+          <a class="btn btn-outline btn-lg" routerLink="/guides">Read the guides</a>
+        </div>
+      </header>
+
+      <div class="billing-toggle" role="group" aria-label="Billing period">
+        <button type="button" class="toggle-btn" [class.active]="billing() === 'monthly'" [attr.aria-pressed]="billing() === 'monthly'" (click)="setBilling('monthly')">
+          Monthly
+        </button>
+        <button type="button" class="toggle-btn" [class.active]="billing() === 'annual'" [attr.aria-pressed]="billing() === 'annual'" (click)="setBilling('annual')">
+          Annual <span class="badge badge-pro">2 months free</span>
+        </button>
+      </div>
+
+      <div class="pricing-grid">
+        @for (tier of tiers(); track tier.id) {
+          <article class="card price-card" [class.price-pro]="tier.id === 'pro'">
+            @if (tier.id === 'pro') {
+              <span class="badge badge-pro price-badge">MOST POPULAR</span>
+            }
+            <h2 class="price-name">{{ tier.name }}</h2>
+            <div class="price-amount">{{ priceLabel(tier) }}<span>{{ periodLabel(tier) }}</span></div>
+            <div class="muted small">{{ annualNote(tier) }}</div>
+            <p class="muted">{{ tier.tagline }}</p>
+            <ul class="price-list">
+              @for (f of tier.features; track f) {
+                <li><span aria-hidden="true">✓</span> {{ f }}</li>
+              }
+            </ul>
+            @if (tier.id === 'pro') {
+              <a class="btn btn-primary btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start {{ trialDays() }}-day free trial</a>
+              <p class="hint text-center">No card needed · full Pro access + Team &amp; locations for {{ trialDays() }} days</p>
+            } @else if (tier.id === 'free') {
+              <a class="btn btn-outline btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start Free</a>
+            } @else {
+              <a class="btn btn-outline btn-block" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start Free, upgrade anytime</a>
+            }
+          </article>
+        }
+      </div>
+
+      <app-plan-comparison [tiers]="tiers()" [trialDays]="trialDays()" />
+      <p class="hint" style="margin: 10px auto 0; max-width: 1080px">
+        All prices are in Nigerian Naira (₦). Paid plans are billed through Paystack — card, bank transfer, USSD or QR.
+        Annual billing gives you 2 months free.
+      </p>
+
+      <section class="faq-section" aria-labelledby="pricing-faq-title">
+        <h2 class="h2 text-center" id="pricing-faq-title">Pricing questions</h2>
+        <div class="faq-list">
+          @for (item of faqs; track item.q) {
+            <details class="card faq-item">
+              <summary>{{ item.q }}</summary>
+              <p class="muted">{{ item.a }}</p>
+            </details>
+          }
+        </div>
+      </section>
+
+      <section class="card cta-card">
+        <h2 class="h3">Ready to send your first invoice?</h2>
+        <p class="muted">Create a free account in under a minute and get full Pro access for {{ trialDays() }} days.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" routerLink="/auth" [queryParams]="{ mode: 'register' }">Get started free</a>
+          <a class="btn btn-outline" routerLink="/help">Help &amp; FAQ</a>
+        </div>
+      </section>
+
+      <div class="share-cta card">
+        <app-share-bar
+          [url]="shareUrl"
+          [text]="shareText"
+          title="Receipts.online pricing"
+          campaign="pricing"
+          label="Share these plans"
+        />
+      </div>
+    </div>
+  

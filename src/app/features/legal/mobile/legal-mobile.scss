@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+.page {
+  max-width: 680px;
+}
+
+.page .back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.card.stack {
+  border-radius: 18px;
+  padding: 16px;
+  gap: 10px;
+}
+
+.page .h2 {
+  font-size: 25px;
+}
+
+.page .h3 {
+  font-size: 16.5px;
+  margin-top: 6px;
+}
+
+.card.stack p,
+.card.stack li {
+  font-size: 14px;
+  line-height: 1.6;
+}

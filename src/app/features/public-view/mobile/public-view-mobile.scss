@@ -44,6 +44,27 @@
   letter-spacing: 0.6px;
 }
 
+/* Extra-narrow phones: buttons wrap to two lines, so reserve a little more clearance
+   for the taller fixed action bar and tighten its labels. */
+@media (max-width: 380px) {
+  .pub-wrap {
+    padding-bottom: calc(236px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pub-actions {
+    gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .pub-actions .btn {
+    min-height: 46px;
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 12.5px;
+  }
+}
+
 /* Tablets (>=720px): the base stylesheet moves the action bar into the flow as a card,
    so the large fixed-bar clearance is no longer needed. */
 @media (min-width: 720px) and (max-width: 959.98px) {

@@ -1,0 +1,73 @@
+      .about-page {
+        padding-bottom: 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .crumbs {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .crumbs a {
+        color: var(--brand-ink);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .about-hero {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .about-hero h1 {
+        margin: 0;
+      }
+      .lead {
+        font-size: 16px;
+        line-height: 1.55;
+        margin: 0;
+      }
+      .about-page h2 {
+        margin: 0;
+      }
+      .about-page p {
+        margin: 0;
+        line-height: 1.6;
+      }
+      .about-list {
+        margin: 0;
+        padding-left: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .about-list strong {
+        color: var(--ink);
+      }
+      .about-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .about-feature {
+        background: var(--card-2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .about-feature h3 {
+        margin: 0 0 4px;
+      }
+      .share-cta {
+        margin-top: 6px;
+      }
+      @media (max-width: 600px) {
+        .about-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    

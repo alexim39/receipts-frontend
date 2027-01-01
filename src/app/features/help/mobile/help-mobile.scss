@@ -1,0 +1,42 @@
+:host {
+  display: block;
+}
+
+.page {
+  max-width: 680px;
+}
+
+.page .h2 {
+  font-size: 24px;
+}
+
+.page .h3 {
+  font-size: 17px;
+}
+
+.page .btn-block {
+  min-height: 48px;
+  border-radius: 13px;
+}
+
+.banner {
+  border-radius: 13px;
+  line-height: 1.45;
+}
+
+.card.stack {
+  gap: 10px;
+}
+
+.guide {
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.guide-steps {
+  gap: 10px;
+}
+
+.guide-steps li {
+  line-height: 1.5;
+}

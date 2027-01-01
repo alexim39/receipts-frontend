@@ -212,3 +212,26 @@
     padding: 0 10px;
   }
 }
+
+/* Extra-narrow phones (≤370px): keep the public header brand + Login + Get Started
+   inside the viewport without clipping or widening the layout viewport. */
+@media (max-width: 370px) {
+  .topbar-inner {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .brand-logo-img {
+    height: 22px;
+  }
+  .top-actions {
+    gap: 6px;
+  }
+  .top-actions .btn {
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .top-actions .btn-ghost {
+    padding: 0 4px;
+  }
+}

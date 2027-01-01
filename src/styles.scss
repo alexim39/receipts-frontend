@@ -936,6 +936,25 @@ html[data-theme='dark'] .sig-preview .sig-role {
   }
 }
 
+/* ---------- Prerendered public pages on mobile/tablet ----------
+   Prerendered HTML (SSG) carries the desktop branch for SEO. Hide it on <960px before Angular
+   hydrates so phones/tablets never flash the desktop layout and hydration doesn't cause a large
+   layout shift when the native mobile branch takes over. The desktop host element is removed
+   by the device-aware index component once the mobile branch renders, so this rule only applies
+   to the pre-hydration server markup. */
+@media (max-width: 959.98px) {
+  app-landing,
+  app-pricing,
+  app-about,
+  app-help,
+  app-legal,
+  app-guides,
+  app-guide,
+  app-not-found {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;

@@ -1,0 +1,94 @@
+:host {
+  display: block;
+}
+
+.guide-page {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.crumbs {
+  font-size: 12px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.article-head {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.article-head .h1 {
+  font-size: clamp(25px, 7.6vw, 32px);
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+}
+
+.article-head .lead {
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.tldr {
+  border-radius: 14px;
+  padding: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.article-section .h2 {
+  font-size: 20px;
+  line-height: 1.22;
+  margin-top: 20px;
+}
+
+.article-section p,
+.article-section li {
+  font-size: 14.5px;
+  line-height: 1.62;
+}
+
+.article-steps {
+  gap: 8px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.article-table {
+  min-width: 480px;
+}
+
+.callout {
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.faq-item {
+  border-radius: 14px;
+}
+
+.faq-item summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.cta-card,
+.share-block,
+.related {
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.cta-card .btn,
+.related .btn {
+  min-height: 46px;
+  border-radius: 13px;
+}
+
+.related-list {
+  gap: 8px;
+}

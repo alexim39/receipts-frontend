@@ -63,6 +63,18 @@ export class App {
   // widget is only shown on public marketing/auth pages to avoid overlapping save bars.
   readonly showHelpWidget = computed(() => !this.isPublicView() && !this.isPrintView() && !this.auth.isLoggedIn());
   readonly showBottomNav = computed(() => this.auth.isLoggedIn() && !this.isPublicView() && !this.isPrintView());
+  /**
+   * Install banner: shown to visitors on public marketing/auth pages (acquisition) and on the
+   * staff workspace (staff have no Account page install CTA). Hidden inside the owner/buyer app
+   * shell so it doesn't push every authenticated page down — Account → App & download keeps
+   * the install action one tap away.
+   */
+  readonly showInstallBanner = computed(
+    () =>
+      !this.isPublicView() &&
+      !this.isPrintView() &&
+      (!this.auth.isLoggedIn() || (this.auth.isStaff() && this.url().startsWith('/staff')))
+  );
 
   constructor() {
     this.plan.loadPricing();

@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.about-page {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.crumbs {
+  font-size: 12.5px;
+  margin-bottom: 8px;
+}
+
+.about-hero {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.about-hero .h1 {
+  font-size: clamp(27px, 7.8vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.about-hero .lead {
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.about-grid {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 10px;
+}
+
+.about-feature {
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.about-page .btn {
+  min-height: 46px;
+  border-radius: 13px;
+}
+
+.share-cta {
+  border-radius: 18px;
+  padding: 16px;
+}

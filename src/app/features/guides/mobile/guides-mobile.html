@@ -1,0 +1,50 @@
+    <div class="page guides-page">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a routerLink="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Guides</span>
+      </nav>
+
+      <header class="guides-hero">
+        <span class="badge badge-paid">Free resources</span>
+        <h1 class="h1">Guides &amp; resources for Nigerian businesses</h1>
+        <p class="muted lead">
+          Practical, plain-English guides on invoicing, receipts, 7.5% VAT, amount in words and getting paid online in
+          Nigeria — written for shops, traders, freelancers and service providers.
+        </p>
+      </header>
+
+      <div class="guides-grid">
+        @for (guide of guides; track guide.slug) {
+          <article class="card guide-card">
+            <div class="guide-top">
+              <span class="badge badge-muted">{{ guide.category }}</span>
+              <span class="muted small">{{ guide.readingMinutes }} min read</span>
+            </div>
+            <h2 class="h3 guide-title">
+              <a [routerLink]="pathFor(guide.slug)">{{ guide.h1 }}</a>
+            </h2>
+            <p class="muted guide-desc">{{ guide.description }}</p>
+            <div class="guide-bottom">
+              <span class="muted small">Updated {{ formatDate(guide.updated) }}</span>
+              <a class="read-link" [routerLink]="pathFor(guide.slug)" [attr.aria-label]="'Read guide: ' + guide.h1">Read guide →</a>
+            </div>
+          </article>
+        }
+      </div>
+
+      <section class="card guides-cta">
+        <div>
+          <h2 class="h3" style="margin: 0 0 4px">Put the advice to work</h2>
+          <p class="muted" style="margin: 0">
+            Create a branded invoice or receipt in under a minute and share it on WhatsApp. Every new account gets full
+            Pro access free for 14 days.
+          </p>
+        </div>
+        <div class="row wrap">
+          <a class="btn btn-primary" routerLink="/auth" [queryParams]="{ mode: 'register' }">Start free</a>
+          <a class="btn btn-outline" routerLink="/pricing">See pricing</a>
+        </div>
+      </section>
+    </div>
+  

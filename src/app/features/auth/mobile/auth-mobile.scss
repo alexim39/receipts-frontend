@@ -50,7 +50,25 @@
 }
 
 .page-auth .auth-links {
-  gap: 8px 14px;
+  gap: 4px 14px;
+  align-items: center;
+}
+
+.page-auth .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 0;
+}
+
+.page-auth .auth-foot {
+  align-items: center;
+}
+
+.page-auth .auth-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
 }
 
 .page-auth .otp-code {

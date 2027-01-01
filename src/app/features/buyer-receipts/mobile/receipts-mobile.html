@@ -18,6 +18,10 @@
     <p class="banner banner-warn small" role="status">
       You're offline — showing the receipts saved on this device. Reconnect to refresh.
     </p>
+  } @else if (network.usingCacheAt(); as at) {
+    <p class="banner banner-info small" role="status">
+      Showing your last saved receipts from {{ at | date: 'h:mm a' }} — reconnect to refresh.
+    </p>
   }
 
   <!-- How receipts are matched -->

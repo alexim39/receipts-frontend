@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MyReceiptsPage } from '../buyer-receipts';
@@ -18,6 +19,7 @@ import { UiIconComponent } from '../../../shared/ui-icon/ui-icon';
   selector: 'app-receipts-mobile',
   standalone: true,
   imports: [
+    DatePipe,
     FormsModule,
     RouterLink,
     SkeletonComponent,
