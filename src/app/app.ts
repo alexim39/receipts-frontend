@@ -57,6 +57,19 @@ export class App {
   private readonly url = signal(this.router.url);
 
   readonly isPublicView = computed(() => this.url().startsWith('/v/'));
+  readonly platform = computed(() => this.plan.pricing()?.platform ?? null);
+  readonly maintenanceNotice = computed(() => {
+    const m = this.platform()?.maintenance;
+    return m && m.enabled ? m : null;
+  });
+  readonly dismissedAnnouncement = signal<string>(
+    typeof window !== 'undefined' ? window.localStorage.getItem('ro_announcement_dismissed') || '' : ''
+  );
+  readonly announcement = computed(() => {
+    const ann = this.platform()?.announcement;
+    if (!ann || !ann.enabled || !ann.message) return null;
+    return this.dismissedAnnouncement() === ann.message ? null : ann;
+  });
   /** Internal receipt-only route rendered by the server-side PDF renderer — no app chrome. */
   readonly isPrintView = computed(() => this.url().startsWith('/print/'));
   // Logged-in pages already have Help in the top/bottom navigation, so the floating
@@ -125,5 +138,19 @@ export class App {
 
   retryConnection(): void {
     this.network.ping();
+  }
+
+  dismissAnnouncement(message: string): void {
+    this.dismissedAnnouncement.set(message);
+    try {
+      window.localStorage.setItem('ro_announcement_dismissed', message);
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  announcementBannerClass(type: string): string {
+    const map: Record<string, string> = { info: 'banner-info', success: 'banner-success', warning: 'banner-warn', danger: 'banner-danger' };
+    return map[type] || 'banner-info';
   }
 }

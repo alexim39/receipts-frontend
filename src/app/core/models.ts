@@ -616,6 +616,22 @@ export interface PricingTier {
   reminderSmsPerMonth: number;
 }
 
+export interface PlatformInfo {
+  version: number;
+  supportWhatsapp: string;
+  maintenance: { enabled: boolean; message: string };
+  announcement: { enabled: boolean; message: string; type: 'info' | 'success' | 'warning' | 'danger'; linkLabel: string; linkUrl: string };
+  featureFlags: {
+    signupEnabled: boolean;
+    buyerWalletEnabled: boolean;
+    onlinePaymentsEnabled: boolean;
+    automatedRemindersEnabled: boolean;
+    teamManagementEnabled: boolean;
+  };
+  trialEnabled: boolean;
+  trialDays: number;
+}
+
 export interface Pricing {
   free: {
     name: string;
@@ -641,6 +657,7 @@ export interface Pricing {
   /** Full template catalogue with required plans (authoritative server copy). */
   templates?: TemplateCatalogueItem[];
   trial?: TrialInfo;
+  platform?: PlatformInfo;
   paymentsConfigured: boolean;
   supportWhatsapp: string;
 }

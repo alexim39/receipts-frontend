@@ -17,6 +17,23 @@
   </div>
 }
 
+@if (maintenanceNotice(); as maint) {
+  <div class="banner banner-warn platform-banner no-print" role="alert">
+    <span class="grow"><strong>Maintenance notice:</strong> {{ maint.message || 'Some features are temporarily unavailable while we perform maintenance.' }}</span>
+  </div>
+}
+@if (announcement(); as ann) {
+  <div [class]="'banner platform-banner no-print ' + announcementBannerClass(ann.type)" role="status">
+    <span class="grow">
+      {{ ann.message }}
+      @if (ann.linkUrl) {
+        <a [href]="ann.linkUrl" style="margin-left: 4px; font-weight: 700">{{ ann.linkLabel || 'Learn more' }} →</a>
+      }
+    </span>
+    <button type="button" class="btn-ghost btn-sm" (click)="dismissAnnouncement(ann.message)" aria-label="Dismiss announcement">✕</button>
+  </div>
+}
+
 @if (!isPublicView() && !isPrintView()) {
 <header class="topbar no-print">
   <div class="topbar-inner">
