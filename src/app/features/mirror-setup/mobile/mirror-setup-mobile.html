@@ -1,0 +1,912 @@
+<div class="page m-page" [class.m-preview-mode]="previewVisible()">
+  @if (previewVisible()) {
+    <!-- ================= FOCUSED LIVE PREVIEW ================= -->
+    <section class="m-preview" aria-label="Live preview">
+      <div class="m-preview-bar">
+        <button type="button" class="m-preview-back" (click)="closePreview()">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Edit details</span>
+        </button>
+        <span class="m-preview-live"><span class="m-live-dot" aria-hidden="true"></span> Live preview</span>
+      </div>
+
+      <div class="m-seg m-preview-seg" role="tablist" aria-label="Preview mode">
+        <button
+          type="button"
+          role="tab"
+          [class.is-active]="previewMode() === 'invoice'"
+          [attr.aria-selected]="previewMode() === 'invoice'"
+          (click)="previewMode.set('invoice')"
+        >
+          Invoice
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [class.is-active]="previewMode() === 'public'"
+          [attr.aria-selected]="previewMode() === 'public'"
+          (click)="previewMode.set('public')"
+        >
+          Customer view
+        </button>
+      </div>
+
+      <div class="m-preview-frame">
+        <app-invoice-renderer [doc]="previewDoc()" [business]="previewBusiness()" [printable]="false" />
+      </div>
+
+      <div class="m-preview-footer">
+        <p class="m-preview-caption" [class.is-warning]="previewOnly() || keepSavedLocked()">{{ previewCaption() }}</p>
+        @if (previewOnly() || keepSavedLocked()) {
+          <a class="m-upgrade-link" routerLink="/upgrade">{{ upgradeLinkText() }} →</a>
+        }
+      </div>
+    </section>
+  } @else {
+    <!-- ================= MOBILE HEADER + PROGRESS ================= -->
+    <header class="m-head">
+      <div class="m-head-bar">
+        <a class="m-icon-btn" routerLink="/dashboard" aria-label="Back to dashboard" title="Back to dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        <span class="m-kicker">Receipt setup</span>
+      </div>
+      <h1 class="m-title">Receipt style &amp; business profile</h1>
+      <p class="m-lede">Make your digital receipt look like your paper booklet. Skip and come back anytime from Account.</p>
+
+      <nav class="m-steps" aria-label="Setup steps">
+        <button
+          type="button"
+          class="m-step"
+          [class.is-active]="step() === 1"
+          [class.is-done]="step() > 1"
+          [attr.aria-current]="step() === 1 ? 'step' : null"
+          aria-label="Step 1: Business details"
+          (click)="goToStepAndEdit(1)"
+        >
+          <span class="m-step-track" aria-hidden="true"></span>
+          <span class="m-step-num">
+            @if (step() > 1) {
+              <app-ui-icon name="check" />
+            } @else {
+              1
+            }
+          </span>
+          <span class="m-step-label">Business</span>
+        </button>
+        <button
+          type="button"
+          class="m-step"
+          [class.is-active]="step() === 2"
+          [class.is-done]="step() > 2"
+          [attr.aria-current]="step() === 2 ? 'step' : null"
+          aria-label="Step 2: Logo & stamp"
+          (click)="goToStepAndEdit(2)"
+        >
+          <span class="m-step-track" aria-hidden="true"></span>
+          <span class="m-step-num">
+            @if (step() > 2) {
+              <app-ui-icon name="check" />
+            } @else {
+              2
+            }
+          </span>
+          <span class="m-step-label">Logo &amp; stamp</span>
+        </button>
+        <button
+          type="button"
+          class="m-step"
+          [class.is-active]="step() === 3"
+          [attr.aria-current]="step() === 3 ? 'step' : null"
+          aria-label="Step 3: Template & bank"
+          (click)="goToStepAndEdit(3)"
+        >
+          <span class="m-step-track" aria-hidden="true"></span>
+          <span class="m-step-num">3</span>
+          <span class="m-step-label">Template &amp; bank</span>
+        </button>
+      </nav>
+    </header>
+
+    @if (loading()) {
+      <!-- ================= LOADING SKELETON ================= -->
+      <div class="m-skeleton" aria-busy="true" aria-label="Loading your business profile">
+        <div class="m-skel-card">
+          <div class="m-skel m-skel-pill"></div>
+          <div class="m-skel m-skel-line w75"></div>
+          <div class="m-skel m-skel-line w50"></div>
+          <div class="m-skel m-skel-block"></div>
+          <div class="m-skel m-skel-block tall"></div>
+        </div>
+        <div class="m-skel-card">
+          <div class="m-skel m-skel-line w45"></div>
+          <div class="m-skel m-skel-block"></div>
+          <div class="m-skel m-skel-block"></div>
+        </div>
+      </div>
+    } @else if (loadError()) {
+      <!-- ================= LOAD ERROR ================= -->
+      <div class="m-card m-error-card">
+        <app-error-state [error]="loadError()" title="We couldn't load your business profile" retryLabel="Try again" (retry)="load()">
+          <a class="btn btn-outline btn-sm" routerLink="/dashboard">Back to dashboard</a>
+        </app-error-state>
+      </div>
+    } @else {
+      @if (pendingDraft()) {
+        <div class="m-notice m-notice-draft" role="status">
+          <span class="m-notice-ico"><app-ui-icon name="clock" /></span>
+          <div class="m-notice-copy">
+            <strong>You have unsaved changes</strong>
+            <p>Continue where you left off on this device?</p>
+          </div>
+          <div class="m-notice-actions">
+            <button type="button" class="btn btn-primary btn-sm" (click)="restoreMirrorDraft()">Restore draft</button>
+            <button type="button" class="btn btn-outline btn-sm" (click)="discardMirrorDraft()">Discard</button>
+          </div>
+        </div>
+      }
+
+      <div class="m-viewbar">
+        <div class="m-viewswitch" role="group" aria-label="Switch between editing and live preview">
+          <button type="button" class="m-viewtab is-active" aria-pressed="true" (click)="closePreview()">
+            <app-ui-icon name="pen" />
+            <span>Edit details</span>
+          </button>
+          <button type="button" class="m-viewtab" aria-pressed="false" (click)="openPreview()">
+            <app-ui-icon name="receipt" />
+            <span>Live preview</span>
+            <span class="m-live-dot" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="m-form" #mirrorForm>
+        @if (error()) {
+          <div class="m-alert" role="alert">
+            <span class="m-alert-mark" aria-hidden="true">!</span>
+            <span>{{ error() }}</span>
+          </div>
+        }
+
+        @switch (step()) {
+          <!-- ================= STEP 1: BUSINESS DETAILS ================= -->
+          @case (1) {
+            <section class="m-card m-card-presets" aria-labelledby="m-presets-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="list" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-presets-title">Start with a preset</h2>
+                  <p>Pick your type of business — products or services — to pre-fill a tagline, style and example items.</p>
+                </div>
+              </div>
+
+              <div class="m-presets" role="group" aria-label="Business type presets">
+                @for (p of presets; track p.id) {
+                  <button type="button" class="m-preset" (click)="applyPreset(p)">
+                    <span class="m-preset-emoji" aria-hidden="true">{{ p.emoji }}</span>
+                    <span class="m-preset-name">{{ p.name }}</span>
+                  </button>
+                }
+              </div>
+
+              <button type="button" class="m-sample-btn" (click)="loadSample()">
+                <span class="m-sample-ico" aria-hidden="true">✨</span>
+                <span class="m-sample-copy">
+                  <strong>Load sample business</strong>
+                  <small>See how a filled profile looks</small>
+                </span>
+                <svg class="m-sample-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </section>
+
+            <section class="m-card" aria-labelledby="m-business-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="user" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-business-title">Business details</h2>
+                  <p>How your business appears at the top of every invoice and receipt.</p>
+                </div>
+              </div>
+
+              <div class="m-fields">
+                <div class="m-field">
+                  <label class="m-label" for="ms-name">Business name <span class="m-req" aria-hidden="true">*</span></label>
+                  <input
+                    id="ms-name"
+                    data-field="businessName"
+                    class="plain-input"
+                    [class.invalid]="!!fields()['businessName']"
+                    [attr.aria-invalid]="!!fields()['businessName']"
+                    type="text"
+                    autocomplete="organization"
+                    placeholder="e.g. Chinedu & Sons Building Materials"
+                    [ngModel]="businessName()"
+                    (ngModelChange)="businessName.set($event)"
+                  />
+                  @if (fields()['businessName']) {
+                    <p class="error-text">{{ fields()['businessName'] }}</p>
+                  }
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="ms-tagline">Tagline <span class="m-optional">Optional</span></label>
+                  <input
+                    id="ms-tagline"
+                    class="plain-input"
+                    type="text"
+                    placeholder="e.g. Dealers in all kinds of Plumbing & Electrical Fittings"
+                    [ngModel]="tagline()"
+                    (ngModelChange)="tagline.set($event)"
+                  />
+                  <p class="m-help">The short line under your business name, just like on your booklet.</p>
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="ms-address">Business address <span class="m-req" aria-hidden="true">*</span></label>
+                  <textarea
+                    id="ms-address"
+                    data-field="address"
+                    class="plain-input"
+                    [class.invalid]="!!fields()['address']"
+                    [attr.aria-invalid]="!!fields()['address']"
+                    rows="2"
+                    placeholder="e.g. 14 Market Road, Ariaria, Aba, Abia State"
+                    [ngModel]="address()"
+                    (ngModelChange)="address.set($event)"
+                  ></textarea>
+                  @if (fields()['address']) {
+                    <p class="error-text">{{ fields()['address'] }}</p>
+                  }
+                </div>
+
+                <div class="m-field">
+                  <span class="m-label">Phone numbers <span class="m-optional">WhatsApp</span></span>
+                  @for (phone of phones(); track $index; let i = $index) {
+                    <div class="m-phone-row">
+                      <input
+                        class="plain-input"
+                        [attr.data-field]="'phones.' + i"
+                        [class.invalid]="!!fields()['phones.' + i]"
+                        [attr.aria-invalid]="!!fields()['phones.' + i]"
+                        [attr.aria-label]="i === 0 ? 'Main WhatsApp phone number' : 'Additional phone number ' + (i + 1)"
+                        type="tel"
+                        inputmode="tel"
+                        [placeholder]="i === 0 ? 'e.g. 08031234567 (main WhatsApp)' : 'Another phone number'"
+                        [ngModel]="phone"
+                        (ngModelChange)="updatePhone(i, $event)"
+                      />
+                      @if (phones().length > 1) {
+                        <button type="button" class="m-remove-btn" aria-label="Remove phone number" (click)="removePhone(i)">
+                          <app-ui-icon name="trash" />
+                        </button>
+                      }
+                    </div>
+                    @if (fields()['phones.' + i]) {
+                      <p class="error-text">{{ fields()['phones.' + i] }}</p>
+                    }
+                  }
+                  <button type="button" class="m-add-btn" (click)="addPhone()">
+                    <span aria-hidden="true">＋</span> Add another phone number
+                  </button>
+                  <p class="m-help">The first number is used for the “Chat on WhatsApp” button on your receipts.</p>
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="ms-email">Business email <span class="m-optional">Optional</span></label>
+                  <input
+                    id="ms-email"
+                    data-field="email"
+                    class="plain-input"
+                    [class.invalid]="!!fields()['email']"
+                    [attr.aria-invalid]="!!fields()['email']"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="email"
+                    placeholder="e.g. sales@myshop.ng"
+                    [ngModel]="email()"
+                    (ngModelChange)="email.set($event)"
+                  />
+                  @if (fields()['email']) {
+                    <p class="error-text">{{ fields()['email'] }}</p>
+                  }
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="ms-rc">CAC RC number <span class="m-optional">Optional</span></label>
+                  <input
+                    id="ms-rc"
+                    class="plain-input"
+                    type="text"
+                    placeholder="e.g. RC-1234567"
+                    [ngModel]="rcNumber()"
+                    (ngModelChange)="rcNumber.set($event)"
+                  />
+                  <p class="m-help">CAC registration number — skip if your business isn’t registered.</p>
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="ms-currency">Currency</label>
+                  <select id="ms-currency" class="plain-input" [ngModel]="currencyCode()" (ngModelChange)="currencyCode.set($event)">
+                    @for (c of currencies; track c.code) {
+                      <option [value]="c.code">{{ c.symbol }} — {{ c.name }} ({{ c.code }})</option>
+                    }
+                  </select>
+                  <p class="m-help">Used on new invoices. Invoices you’ve already created keep their original currency.</p>
+                </div>
+              </div>
+            </section>
+          }
+
+          <!-- ================= STEP 2: LOGO & STAMP ================= -->
+          @case (2) {
+            <section class="m-card" aria-labelledby="m-logo-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="image" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-logo-title">Your logo</h2>
+                  <p>Appears at the top of your receipts. Photos from your phone are compressed automatically.</p>
+                </div>
+                @if (!canCustomBrand()) {
+                  <span class="badge badge-pro m-card-badge">STARTER+</span>
+                }
+              </div>
+
+              @if (canCustomBrand()) {
+                <div class="m-upload">
+                  <div class="m-upload-preview">
+                    @if (logoUrl()) {
+                      <img [src]="logoUrl()" alt="Business logo preview" />
+                    } @else {
+                      <div class="m-upload-empty">
+                        <app-ui-icon name="image" />
+                        <span>No logo yet</span>
+                      </div>
+                    }
+                  </div>
+                  <div class="m-upload-actions">
+                    <input #logoCamera type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden (change)="onFileSelected($event, 'logo')" />
+                    <input #logoGallery type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileSelected($event, 'logo')" />
+                    <button type="button" class="btn btn-primary btn-sm m-upload-btn" [disabled]="uploading() !== null" (click)="logoCamera.click()">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                        <circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2" />
+                      </svg>
+                      <span>{{ uploading() === 'logo' ? 'Uploading…' : 'Take photo' }}</span>
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm m-upload-btn" [disabled]="uploading() !== null" (click)="logoGallery.click()">
+                      <app-ui-icon name="image" />
+                      <span>Choose image</span>
+                    </button>
+                    @if (logoUrl()) {
+                      <button type="button" class="m-remove-link" (click)="removeImage('logo')">Remove logo</button>
+                    }
+                  </div>
+                </div>
+
+                @if (uploading() === 'logo') {
+                  <div class="m-progress" role="progressbar" [attr.aria-valuenow]="uploadProgress()" aria-valuemin="0" aria-valuemax="100" aria-label="Uploading logo">
+                    <div class="m-progress-head"><span>Uploading logo…</span><strong>{{ uploadProgress() }}%</strong></div>
+                    <div class="m-progress-track"><div class="m-progress-fill" [style.width.%]="uploadProgress() || 10"></div></div>
+                    <p class="m-help">Keep this page open until it finishes.</p>
+                  </div>
+                }
+                <p class="m-card-foot">Skip this and we’ll show a neat monogram with your initials.</p>
+              } @else {
+                <app-permission-denied
+                  [compact]="true"
+                  icon="🏪"
+                  title="Custom logo is a Starter feature"
+                  why="Uploading your own logo is part of the Starter plan and above. On Free, your receipts show a neat monogram with your business initials."
+                  stillWorks="Create invoices, share them on WhatsApp, email or link, and accept payments."
+                  [upgrade]="true"
+                  [showBack]="false"
+                />
+                @if (logoUrl()) {
+                  <div class="m-retained">
+                    <span class="m-retained-copy">Current logo kept from an earlier paid period</span>
+                    <button type="button" class="m-remove-link" (click)="removeImage('logo')">Remove logo</button>
+                  </div>
+                }
+              }
+            </section>
+
+            <section class="m-card" aria-labelledby="m-stamp-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="pen" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-stamp-title">Stamp or signature</h2>
+                  <p>Shown near the signature area on receipts. Photos are compressed automatically.</p>
+                </div>
+                @if (!canCustomBrand()) {
+                  <span class="badge badge-pro m-card-badge">STARTER+</span>
+                }
+              </div>
+
+              @if (canCustomBrand()) {
+                <div class="m-upload">
+                  <div class="m-upload-preview">
+                    @if (stampUrl()) {
+                      <img [src]="stampUrl()" alt="Stamp or signature preview" />
+                    } @else {
+                      <div class="m-upload-empty">
+                        <app-ui-icon name="pen" />
+                        <span>No stamp yet</span>
+                      </div>
+                    }
+                  </div>
+                  <div class="m-upload-actions">
+                    <input #stampCamera type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden (change)="onFileSelected($event, 'stamp')" />
+                    <input #stampGallery type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFileSelected($event, 'stamp')" />
+                    <button type="button" class="btn btn-primary btn-sm m-upload-btn" [disabled]="uploading() !== null" (click)="stampCamera.click()">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                        <circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2" />
+                      </svg>
+                      <span>{{ uploading() === 'stamp' ? 'Uploading…' : 'Take photo' }}</span>
+                    </button>
+                    <button type="button" class="btn btn-outline btn-sm m-upload-btn" [disabled]="uploading() !== null" (click)="stampGallery.click()">
+                      <app-ui-icon name="image" />
+                      <span>Choose image</span>
+                    </button>
+                    @if (stampUrl()) {
+                      <button type="button" class="m-remove-link" (click)="removeImage('stamp')">Remove stamp</button>
+                    }
+                  </div>
+                </div>
+
+                @if (uploading() === 'stamp') {
+                  <div class="m-progress" role="progressbar" [attr.aria-valuenow]="uploadProgress()" aria-valuemin="0" aria-valuemax="100" aria-label="Uploading stamp or signature">
+                    <div class="m-progress-head"><span>Uploading stamp or signature…</span><strong>{{ uploadProgress() }}%</strong></div>
+                    <div class="m-progress-track"><div class="m-progress-fill" [style.width.%]="uploadProgress() || 10"></div></div>
+                    <p class="m-help">Keep this page open until it finishes.</p>
+                  </div>
+                }
+                <p class="m-card-foot">Skip this and we’ll stamp paid receipts with your business name automatically.</p>
+              } @else {
+                <app-permission-denied
+                  [compact]="true"
+                  icon="✍️"
+                  title="Custom stamp or signature is a Starter feature"
+                  why="Uploading your own stamp or signature image is part of the Starter plan and above. On Free, paid receipts show an automatic “PAID — {{ businessName() || 'Your Business' }}” stamp and your typed digital signature."
+                  stillWorks="Automatic digital signature, invoices, sharing and payment tracking all work on Free."
+                  [upgrade]="true"
+                  [showBack]="false"
+                />
+                @if (stampUrl()) {
+                  <div class="m-retained">
+                    <span class="m-retained-copy">Current stamp kept from an earlier paid period</span>
+                    <button type="button" class="m-remove-link" (click)="removeImage('stamp')">Remove stamp</button>
+                  </div>
+                }
+              }
+            </section>
+          }
+
+          <!-- ================= STEP 3: TEMPLATE, BANK & ITEMS ================= -->
+          @case (3) {
+            <section class="m-card" aria-labelledby="m-designs-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="grid" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-designs-title">Pick your receipt style</h2>
+                  <p>Tap a design — the preview updates instantly. Pro &amp; Business designs can be previewed before you upgrade.</p>
+                </div>
+              </div>
+
+              @if (previewOnly()) {
+                <div class="m-notice m-notice-warn" role="status">
+                  <span class="m-notice-ico"><app-ui-icon name="lock" /></span>
+                  <div class="m-notice-copy">
+                    <strong>Preview only — {{ selectedLayout().name }} is a {{ requiredPlanLabel(selectedLayout().requiredPlan) }} design.</strong>
+                    <p>
+                      Preview it here as much as you like. Upgrade to {{ requiredPlanLabel(selectedLayout().requiredPlan) }} to save it and use it on real
+                      invoices — or pick an included design to keep saving.
+                    </p>
+                  </div>
+                  <div class="m-notice-actions">
+                    <a class="btn btn-primary btn-sm" routerLink="/upgrade">See plans</a>
+                    <button type="button" class="btn btn-outline btn-sm" (click)="useClassicLayout()">Use {{ classicFallback.short }}</button>
+                  </div>
+                </div>
+              } @else if (keepSavedLocked()) {
+                <div class="m-notice m-notice-info" role="status">
+                  <span class="m-notice-ico"><app-ui-icon name="shield" /></span>
+                  <div class="m-notice-copy">
+                    <strong>Your saved design {{ selectedLayout().name }} needs {{ requiredPlanLabel(selectedLayout().requiredPlan) }}.</strong>
+                    <p>
+                      New invoices will use {{ classicFallback.name }} for now so nothing breaks. Your saved choice is kept and comes back as soon as you upgrade.
+                    </p>
+                  </div>
+                  <div class="m-notice-actions">
+                    <a class="btn btn-primary btn-sm" routerLink="/upgrade">Upgrade to {{ requiredPlanLabel(selectedLayout().requiredPlan) }}</a>
+                  </div>
+                </div>
+              }
+
+              <div class="m-design-groups">
+                @for (group of layoutGroups(); track group.key) {
+                  <section class="m-design-group" [attr.aria-label]="group.label">
+                    <div class="m-group-head">
+                      <h3 class="m-group-title">{{ group.label }}</h3>
+                      <span class="m-count">{{ group.items.length }}</span>
+                    </div>
+                    <p class="m-help">{{ group.hint }}</p>
+                    <div class="m-design-list">
+                      @for (l of group.items; track l.id) {
+                        <button
+                          type="button"
+                          class="m-design"
+                          [class.is-active]="layoutStyle() === l.id"
+                          [class.is-locked]="l.locked"
+                          [class.is-previewing]="layoutStyle() === l.id && l.locked && l.id !== savedLayout()"
+                          [attr.aria-pressed]="layoutStyle() === l.id"
+                          [disabled]="saving()"
+                          (click)="selectLayout(l.id)"
+                        >
+                          <span class="thumb" [class]="'thumb thumb-' + l.id" aria-hidden="true">
+                            <i class="t-head"></i>
+                            <i class="t-line"></i>
+                            <i class="t-line short"></i>
+                            <i class="t-grid"></i>
+                            <i class="t-line short"></i>
+                          </span>
+                          <span class="m-design-body">
+                            <span class="m-design-top">
+                              <span class="m-design-name">{{ l.name }}</span>
+                              @if (l.badge) {
+                                <span class="layout-badge" [class.business]="l.badge === 'BUSINESS'">{{ l.badge }}</span>
+                              }
+                            </span>
+                            <span class="m-design-desc">{{ l.description }}</span>
+                            <span class="m-design-status" [class.is-locked]="l.locked" [class.is-included]="!l.locked">
+                              @if (l.locked) {
+                                <app-ui-icon name="lock" />
+                                {{ l.id === savedLayout() ? 'Saved · needs ' + requiredPlanLabel(l.requiredPlan) : 'Preview only' }}
+                              } @else if (l.badge) {
+                                <app-ui-icon name="check" /> Included in your plan
+                              } @else {
+                                <app-ui-icon name="check" /> Included
+                              }
+                            </span>
+                          </span>
+                          @if (layoutStyle() === l.id) {
+                            <span class="m-design-check" aria-hidden="true"><app-ui-icon name="check" /></span>
+                          }
+                        </button>
+                      }
+                    </div>
+                  </section>
+                }
+              </div>
+            </section>
+
+            <section class="m-card" aria-labelledby="m-style-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="palette" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-style-title">Brand style</h2>
+                  <p>Colour, layout and finishing touches for your receipts.</p>
+                </div>
+              </div>
+
+              <div class="m-field">
+                <span class="m-label">Brand colour</span>
+                <div class="m-swatches" role="group" aria-label="Brand colour">
+                  @for (c of colors; track c) {
+                    <button
+                      type="button"
+                      class="m-swatch"
+                      [class.is-active]="primaryColor() === c"
+                      [style.background]="c"
+                      [attr.aria-label]="'Colour ' + c"
+                      [attr.aria-pressed]="primaryColor() === c"
+                      (click)="primaryColor.set(c)"
+                    ></button>
+                  }
+                  <label class="m-color-custom">
+                    <input type="color" [ngModel]="primaryColor()" (ngModelChange)="primaryColor.set($event)" aria-label="Pick a custom colour" />
+                    <span>Custom</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="m-field">
+                <span class="m-label">Header alignment</span>
+                <div class="m-seg" role="group" aria-label="Header alignment">
+                  <button type="button" [class.is-active]="headerAlignment() === 'center'" [attr.aria-pressed]="headerAlignment() === 'center'" (click)="headerAlignment.set('center')">
+                    Centered
+                  </button>
+                  <button type="button" [class.is-active]="headerAlignment() === 'left'" [attr.aria-pressed]="headerAlignment() === 'left'" (click)="headerAlignment.set('left')">
+                    Left
+                  </button>
+                </div>
+              </div>
+
+              <div class="m-toggles">
+                <label class="m-toggle-row">
+                  <span class="m-toggle-copy">
+                    <strong>Ruled table lines</strong>
+                    <small>Like a classic booklet</small>
+                  </span>
+                  <input class="m-switch" type="checkbox" [ngModel]="showBorderGrid()" (ngModelChange)="showBorderGrid.set($event)" />
+                  <span class="m-switch-ui" aria-hidden="true"></span>
+                </label>
+                <label class="m-toggle-row">
+                  <span class="m-toggle-copy">
+                    <strong>Faint watermark</strong>
+                    <small>In the background of the receipt</small>
+                  </span>
+                  <input class="m-switch" type="checkbox" [ngModel]="showWatermark()" (ngModelChange)="showWatermark.set($event)" />
+                  <span class="m-switch-ui" aria-hidden="true"></span>
+                </label>
+              </div>
+            </section>
+
+            <section class="m-card" aria-labelledby="m-bank-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="card" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-bank-title">Bank account for payments</h2>
+                  <p>
+                    Details <strong>printed on unpaid invoices</strong> and shown on your payment link for manual bank transfers. Customers tap “I've sent
+                    payment” and you confirm the money in your bank app yourself.
+                  </p>
+                </div>
+                <span class="m-chip-soft m-card-badge">Manual transfers</span>
+              </div>
+
+              <div class="m-link-banner">
+                <span class="m-link-banner-ico"><app-ui-icon name="card" /></span>
+                <p>Want customers to pay instantly by card, transfer, USSD or QR?</p>
+                <a routerLink="/settings/account">Set up Get paid online →</a>
+              </div>
+
+              <div class="m-fields">
+                <div class="m-field">
+                  <label class="m-label" for="ms-bank">Bank</label>
+                  @if (banksLoading() && !banks().length) {
+                    <select id="ms-bank" class="plain-input" disabled aria-busy="true">
+                      <option>Loading banks…</option>
+                    </select>
+                  } @else if (useBankList()) {
+                    <select
+                      id="ms-bank"
+                      data-field="bankName"
+                      class="plain-input"
+                      [class.invalid]="!!fields()['bankName']"
+                      [attr.aria-invalid]="!!fields()['bankName']"
+                      [ngModel]="bankCode()"
+                      (ngModelChange)="onBankChange($event)"
+                    >
+                      <option value="">Choose your bank</option>
+                      @for (b of banks(); track b.code) {
+                        <option [value]="b.code">{{ b.name }}</option>
+                      }
+                    </select>
+                    @if (fields()['bankName']) {
+                      <p class="error-text">{{ fields()['bankName'] }}</p>
+                    } @else if (!bankCode() && bankName()) {
+                      <p class="m-help">Saved bank “{{ bankName() }}” — select it from the list to verify the account name with Paystack.</p>
+                    }
+                  } @else {
+                    <input
+                      id="ms-bank"
+                      data-field="bankName"
+                      class="plain-input"
+                      [class.invalid]="!!fields()['bankName']"
+                      [attr.aria-invalid]="!!fields()['bankName']"
+                      type="text"
+                      placeholder="e.g. Zenith Bank"
+                      [ngModel]="bankName()"
+                      (ngModelChange)="onManualBankNameChange($event)"
+                    />
+                    @if (fields()['bankName']) {
+                      <p class="error-text">{{ fields()['bankName'] }}</p>
+                    }
+                  }
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="ms-acct-no">Account number</label>
+                  <input
+                    id="ms-acct-no"
+                    data-field="accountNumber"
+                    class="plain-input"
+                    [class.invalid]="!!fields()['accountNumber']"
+                    [attr.aria-invalid]="!!fields()['accountNumber']"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="10"
+                    placeholder="10-digit account number"
+                    [ngModel]="accountNumber()"
+                    (ngModelChange)="onAccountNumberChange($event)"
+                  />
+                  @if (fields()['accountNumber']) {
+                    <p class="error-text">{{ fields()['accountNumber'] }}</p>
+                  }
+                </div>
+
+                <div class="m-field">
+                  <label class="m-label" for="ms-acct-name">Account name</label>
+                  @if (useBankList()) {
+                    <textarea
+                      id="ms-acct-name"
+                      data-field="accountName"
+                      class="plain-input account-name-readonly"
+                      [attr.rows]="accountName().length > 68 ? 3 : accountName().length > 34 ? 2 : 1"
+                      readonly
+                      aria-readonly="true"
+                      [class.invalid]="!!fields()['accountName'] || bankLookupState() === 'error'"
+                      [attr.aria-invalid]="!!fields()['accountName'] || bankLookupState() === 'error'"
+                      placeholder="Filled automatically with Paystack"
+                      [ngModel]="accountName()"
+                    ></textarea>
+                  } @else {
+                    <input
+                      id="ms-acct-name"
+                      data-field="accountName"
+                      class="plain-input"
+                      [class.invalid]="!!fields()['accountName']"
+                      [attr.aria-invalid]="!!fields()['accountName']"
+                      type="text"
+                      placeholder="e.g. Chinedu & Sons"
+                      [ngModel]="accountName()"
+                      (ngModelChange)="onManualAccountNameChange($event)"
+                    />
+                  }
+                  @if (fields()['accountName']) {
+                    <p class="error-text bank-error">
+                      {{ fields()['accountName'] }}
+                      @if (bankLookupState() === 'error') {
+                        <button type="button" class="link-btn" (click)="retryBankLookup()">Try again</button>
+                      }
+                    </p>
+                  }
+                  @if (bankLookupState() === 'loading') {
+                    <p class="bank-status bank-status-loading" role="status">
+                      <span class="lookup-spinner" aria-hidden="true"></span> Verifying account name with Paystack…
+                    </p>
+                  } @else if (bankLookupState() === 'verified') {
+                    <p class="bank-status bank-status-ok" role="status">✓ Account name verified with Paystack</p>
+                  } @else if (bankLookupState() === 'error' && !fields()['accountName']) {
+                    <p class="error-text bank-error" role="alert">
+                      {{ bankLookupError() }}
+                      <button type="button" class="link-btn" (click)="retryBankLookup()">Try again</button>
+                    </p>
+                  } @else if (useBankList() && !fields()['accountName']) {
+                    <p class="m-help">
+                      {{
+                        bankCode() && accountNumber().length < 10
+                          ? 'Enter the full 10-digit account number to verify the account name.'
+                          : 'Choose your bank and enter a 10-digit account number — Paystack fills the account name automatically.'
+                      }}
+                    </p>
+                  } @else if (!banksLoading()) {
+                    <p class="m-help">Bank lookup is unavailable right now — enter your bank details manually.</p>
+                  }
+                </div>
+              </div>
+            </section>
+
+            <section class="m-card" aria-labelledby="m-footer-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="message" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-footer-title">Footer note</h2>
+                  <p>A short closing line printed at the bottom of your receipts.</p>
+                </div>
+              </div>
+              <div class="m-field">
+                <label class="m-sr-only" for="ms-footer">Footer note</label>
+                <textarea id="ms-footer" class="plain-input" rows="2" [ngModel]="footerNote()" (ngModelChange)="footerNote.set($event)"></textarea>
+              </div>
+            </section>
+
+            <section class="m-card" aria-labelledby="m-items-title">
+              <div class="m-card-head">
+                <span class="m-head-ico"><app-ui-icon name="receipt" /></span>
+                <div class="m-card-titles">
+                  <h2 id="m-items-title">Frequently billed items &amp; services</h2>
+                  <p>Add products or services you bill often (e.g. Cement, Consultation, Haircut). Quick-pick chips appear in the invoice editor.</p>
+                </div>
+                <span class="m-chip-soft m-card-badge">Optional</span>
+              </div>
+
+              @if (savedItems().length) {
+                <div class="m-items">
+                  @for (item of savedItems(); track item.description; let i = $index) {
+                    <div class="m-item">
+                      <div class="m-item-copy">
+                        <strong>{{ item.description }}</strong>
+                        <span>{{ itemPriceLabel(item) }} ({{ symbols(currencyCode()) }})</span>
+                      </div>
+                      <button type="button" class="m-remove-btn" [attr.aria-label]="'Remove ' + item.description" (click)="removeSavedItem(i)">
+                        <app-ui-icon name="trash" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+
+              <div class="m-add-item">
+                <input
+                  class="plain-input"
+                  type="text"
+                  aria-label="Item or service"
+                  placeholder="Item or service, e.g. Cement or Plumbing repair"
+                  [ngModel]="newItemDescription()"
+                  (ngModelChange)="newItemDescription.set($event)"
+                />
+                <div class="m-add-item-row">
+                  <input
+                    class="plain-input"
+                    type="text"
+                    inputmode="decimal"
+                    aria-label="Item price"
+                    [placeholder]="'Price (' + symbols(currencyCode()) + ')'"
+                    [ngModel]="newItemPrice()"
+                    (ngModelChange)="newItemPrice.set($event)"
+                    (keyup.enter)="addSavedItem()"
+                  />
+                  <button type="button" class="btn btn-outline m-add-item-btn" (click)="addSavedItem()">＋ Add item</button>
+                </div>
+              </div>
+            </section>
+          }
+        }
+      </div>
+    }
+
+    <!-- ================= FLOATING ACTION DOCK ================= -->
+    @if (!loading() && !loadError()) {
+      <div class="m-dock-wrap">
+        <div class="m-dock" role="group" aria-label="Step actions">
+          @if (step() === 3 && previewOnly()) {
+            <p class="m-dock-note">Preview only — pick an included design or upgrade to save.</p>
+          }
+          <div class="m-dock-row">
+            @if (step() === 1) {
+              <button type="button" class="btn btn-ghost m-dock-skip" (click)="skip()">
+                <span class="m-skip-long">Skip for now</span><span class="m-skip-short">Skip</span>
+              </button>
+              <button type="button" class="btn btn-primary m-dock-primary" (click)="next()">
+                Next: Logo &amp; stamp <span aria-hidden="true">→</span>
+              </button>
+            } @else if (step() === 2) {
+              <button type="button" class="m-dock-icon" (click)="back()" aria-label="Back to business details" title="Back">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button type="button" class="btn btn-ghost m-dock-skip" (click)="skip()">
+                <span class="m-skip-long">Skip for now</span><span class="m-skip-short">Skip</span>
+              </button>
+              <button type="button" class="btn btn-primary m-dock-primary" (click)="next()">
+                Next: Template <span aria-hidden="true">→</span>
+              </button>
+            } @else {
+              <button type="button" class="m-dock-icon" (click)="back()" aria-label="Back to logo and stamp" title="Back">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M19 12H5M12 19l-7-7 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button type="button" class="btn btn-outline m-dock-save" [disabled]="saving() || previewOnly()" (click)="save(false)">
+                {{ saving() ? 'Saving…' : 'Save' }}
+              </button>
+              <button type="button" class="btn btn-primary m-dock-primary" [disabled]="saving() || previewOnly()" (click)="save(true)">
+                {{ saving() ? 'Saving…' : 'Save & finish ✓' }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>
