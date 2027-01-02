@@ -467,38 +467,141 @@
               <hr class="soft-hr" />
 
               <div>
-                <h2 class="h3">Bank account for payments <!-- <span class="muted">(manual transfers)</span> --></h2>
-                <!-- <p class="hint">
+                <h2 class="h3">Bank account for payments <span class="muted">(manual transfers)</span></h2>
+                <p class="hint">
                   These details are <strong>printed on unpaid invoices</strong> and shown on the payment link so customers can pay you by
                   manual bank transfer, then tap “I've sent payment” — you confirm the money in your bank app yourself.
-                </p> -->
-                <p class="hint">
-                  <strong>Get paid online</strong> is where you connect your business account so
-                  customers can pay instantly by card, bank transfer, USSD or QR and the receipt marks itself PAID.
-                  <a routerLink="/settings/account">Set up Get paid online →</a>
+                  Want customers to pay online instantly? <a routerLink="/settings/account">Set up Get paid online →</a>
                 </p>
-                <!-- <div class="form-grid mt-8">
-                  <div>
-                    <label class="field-label" for="ms-bank">Bank name</label>
-                    <input id="ms-bank" class="plain-input" type="text" placeholder="e.g. Zenith Bank" [ngModel]="bankName()" (ngModelChange)="bankName.set($event)" />
+
+                <div class="form-grid mt-8">
+                  <div class="bank-field">
+                    <label class="field-label" for="ms-bank">Bank</label>
+                    @if (banksLoading() && !banks().length) {
+                      <select id="ms-bank" class="plain-input" disabled aria-busy="true">
+                        <option>Loading banks…</option>
+                      </select>
+                    } @else if (useBankList()) {
+                      <select
+                        id="ms-bank"
+                        data-field="bankName"
+                        class="plain-input"
+                        [class.invalid]="!!fields()['bankName']"
+                        [attr.aria-invalid]="!!fields()['bankName']"
+                        [ngModel]="bankCode()"
+                        (ngModelChange)="onBankChange($event)"
+                      >
+                        <option value="">Choose your bank</option>
+                        @for (b of banks(); track b.code) {
+                          <option [value]="b.code">{{ b.name }}</option>
+                        }
+                      </select>
+                      @if (fields()['bankName']) {
+                        <p class="error-text">{{ fields()['bankName'] }}</p>
+                      } @else if (!bankCode() && bankName()) {
+                        <p class="hint">
+                          Saved bank “{{ bankName() }}” — select it from the list to verify the account name with Paystack.
+                        </p>
+                      }
+                    } @else {
+                      <input
+                        id="ms-bank"
+                        data-field="bankName"
+                        class="plain-input"
+                        [class.invalid]="!!fields()['bankName']"
+                        [attr.aria-invalid]="!!fields()['bankName']"
+                        type="text"
+                        placeholder="e.g. Zenith Bank"
+                        [ngModel]="bankName()"
+                        (ngModelChange)="onManualBankNameChange($event)"
+                      />
+                      @if (fields()['bankName']) {
+                        <p class="error-text">{{ fields()['bankName'] }}</p>
+                      }
+                    }
                   </div>
-                  <div>
-                    <label class="field-label" for="ms-acct-name">Account name</label>
-                    <input id="ms-acct-name" class="plain-input" type="text" placeholder="e.g. Chinedu & Sons" [ngModel]="accountName()" (ngModelChange)="accountName.set($event)" />
-                  </div>
+
                   <div>
                     <label class="field-label" for="ms-acct-no">Account number</label>
                     <input
                       id="ms-acct-no"
+                      data-field="accountNumber"
                       class="plain-input"
+                      [class.invalid]="!!fields()['accountNumber']"
+                      [attr.aria-invalid]="!!fields()['accountNumber']"
                       type="text"
                       inputmode="numeric"
-                      placeholder="e.g. 1012345678"
+                      autocomplete="off"
+                      maxlength="10"
+                      placeholder="10-digit account number"
                       [ngModel]="accountNumber()"
-                      (ngModelChange)="accountNumber.set($event)"
+                      (ngModelChange)="onAccountNumberChange($event)"
                     />
+                    @if (fields()['accountNumber']) {
+                      <p class="error-text">{{ fields()['accountNumber'] }}</p>
+                    }
                   </div>
-                </div> -->
+
+                  <div>
+                    <label class="field-label" for="ms-acct-name">Account name</label>
+                    @if (useBankList()) {
+                      <textarea
+                        id="ms-acct-name"
+                        data-field="accountName"
+                        class="plain-input account-name-readonly"
+                        [attr.rows]="accountName().length > 68 ? 3 : accountName().length > 34 ? 2 : 1"
+                        readonly
+                        aria-readonly="true"
+                        [class.invalid]="!!fields()['accountName'] || bankLookupState() === 'error'"
+                        [attr.aria-invalid]="!!fields()['accountName'] || bankLookupState() === 'error'"
+                        placeholder="Filled automatically with Paystack"
+                        [ngModel]="accountName()"
+                      ></textarea>
+                    } @else {
+                      <input
+                        id="ms-acct-name"
+                        data-field="accountName"
+                        class="plain-input"
+                        [class.invalid]="!!fields()['accountName']"
+                        [attr.aria-invalid]="!!fields()['accountName']"
+                        type="text"
+                        placeholder="e.g. Chinedu & Sons"
+                        [ngModel]="accountName()"
+                        (ngModelChange)="onManualAccountNameChange($event)"
+                      />
+                    }
+                    @if (fields()['accountName']) {
+                      <p class="error-text bank-error">
+                        {{ fields()['accountName'] }}
+                        @if (bankLookupState() === 'error') {
+                          <button type="button" class="link-btn" (click)="retryBankLookup()">Try again</button>
+                        }
+                      </p>
+                    }
+                    @if (bankLookupState() === 'loading') {
+                      <p class="bank-status bank-status-loading" role="status">
+                        <span class="lookup-spinner" aria-hidden="true"></span> Verifying account name with Paystack…
+                      </p>
+                    } @else if (bankLookupState() === 'verified') {
+                      <p class="bank-status bank-status-ok" role="status">✓ Account name verified with Paystack</p>
+                    } @else if (bankLookupState() === 'error' && !fields()['accountName']) {
+                      <p class="error-text bank-error" role="alert">
+                        {{ bankLookupError() }}
+                        <button type="button" class="link-btn" (click)="retryBankLookup()">Try again</button>
+                      </p>
+                    } @else if (useBankList() && !fields()['accountName']) {
+                      <p class="hint">
+                        {{
+                          bankCode() && accountNumber().length < 10
+                            ? 'Enter the full 10-digit account number to verify the account name.'
+                            : 'Choose your bank and enter a 10-digit account number — Paystack fills the account name automatically.'
+                        }}
+                      </p>
+                    } @else if (!banksLoading()) {
+                      <p class="hint">Bank lookup is unavailable right now — enter your bank details manually.</p>
+                    }
+                  </div>
+                </div>
               </div>
 
               <div>

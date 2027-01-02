@@ -271,6 +271,13 @@ export interface BankOption {
   code: string;
 }
 
+/** Paystack account-name lookup result for bank details forms. */
+export interface ResolvedBankAccount {
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+}
+
 /** Result of confirming an online payment (Paystack verify) on the public invoice. */
 export interface PublicPaymentResult {
   reference: string;

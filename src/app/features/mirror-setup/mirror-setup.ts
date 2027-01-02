@@ -24,7 +24,7 @@ import {
   requiredPlanLabel,
 } from '../../core/constants';
 import { BusinessPreset, PRESETS } from '../../core/business-presets';
-import { Business, LayoutStyle, SavedItem } from '../../core/models';
+import { BankOption, Business, LayoutStyle, SavedItem } from '../../core/models';
 import { previewSignature, resolveSignatureConfig } from '../../core/signature.utils';
 import { InvoiceRendererComponent, RenderableBusiness, RenderableDoc } from '../../shared/invoice-renderer/invoice-renderer';
 import { ErrorStateComponent } from '../../shared/error-state/error-state';
@@ -108,6 +108,15 @@ export class MirrorSetupPage implements OnInit {
   readonly bankName = signal('');
   readonly accountName = signal('');
   readonly accountNumber = signal('');
+  /** Paystack-backed bank picker + account-name lookup for printed invoice bank details. */
+  readonly banks = signal<BankOption[]>([]);
+  readonly banksLoading = signal(false);
+  readonly bankCode = signal('');
+  readonly bankLookupState = signal<'idle' | 'loading' | 'verified' | 'error'>('idle');
+  readonly bankLookupError = signal('');
+  /** True once the user changes bank/account number in this session (requires a verified lookup before saving). */
+  readonly bankDirty = signal(false);
+  private bankLookupSeq = 0;
   readonly footerNote = signal(FOOTER_DEFAULT);
 
   readonly savedItems = signal<SavedItem[]>([]);
@@ -116,6 +125,8 @@ export class MirrorSetupPage implements OnInit {
 
   readonly canCustomBrand = this.auth.canCustomBrand;
   readonly presetItemsCount = computed(() => this.savedItems().length);
+  /** Paystack bank list is available → use a bank select + automatic account-name lookup. */
+  readonly useBankList = computed(() => this.banks().length > 0);
 
   /** True when the signed-in plan (trial-aware effectivePlan) includes this design. */
   private layoutIncluded(layout: LayoutOption | null | undefined): boolean {
@@ -261,7 +272,156 @@ export class MirrorSetupPage implements OnInit {
     this.auth.registerBeforeSignOut(() => {
       if (this.formReady() && !this.savedOnce) this.drafts.writeMirrorDraft(this.formSnapshot());
     });
+    this.loadBanks();
     this.load();
+  }
+
+  /** Load Nigerian banks from Paystack (cached server-side) for the bank picker. */
+  private loadBanks(): void {
+    this.banksLoading.set(true);
+    this.businessService.getPaymentBanks().subscribe({
+      next: ({ banks, configured }) => {
+        this.banks.set(configured === false ? [] : banks || []);
+        this.banksLoading.set(false);
+        this.syncBankCodeFromName();
+      },
+      error: () => {
+        // Bank lookup unavailable → the form falls back to manual bank + account name entry.
+        this.banks.set([]);
+        this.banksLoading.set(false);
+      },
+    });
+  }
+
+  private normalizeBankName(value: string): string {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  /** Match a saved bank name (e.g. "Zenith Bank", "GTBank") to a Paystack bank code. */
+  private matchBankCode(name: string): string {
+    const raw = this.normalizeBankName(name);
+    if (!raw) return '';
+    const aliases: Record<string, string> = {
+      gtbank: 'guaranty trust bank',
+      gtb: 'guaranty trust bank',
+      'first bank': 'first bank of nigeria',
+      firstbank: 'first bank of nigeria',
+      'first bank of nigeria plc': 'first bank of nigeria',
+      uba: 'united bank for africa',
+      'uba plc': 'united bank for africa',
+      fcmb: 'first city monument bank',
+      'access bank plc': 'access bank',
+      'zenith bank plc': 'zenith bank',
+      'fidelity bank plc': 'fidelity bank',
+      'union bank': 'union bank of nigeria',
+      'stanbic ibtc': 'stanbic ibtc bank',
+      'stanbic ibtc bank plc': 'stanbic ibtc bank',
+    };
+    const target = aliases[raw] || raw;
+    const match = this.banks().find((b) => this.normalizeBankName(b.name) === target);
+    return match ? match.code : '';
+  }
+
+  /** When saved bank details load before the bank list (or from a draft), preselect the matching bank. */
+  private syncBankCodeFromName(): void {
+    if (!this.banks().length) return;
+    if (this.bankCode()) {
+      // Make sure an existing selection is still valid after the bank list loads.
+      if (this.banks().some((b) => b.code === this.bankCode())) return;
+      this.bankCode.set('');
+    }
+    if (!this.bankName().trim()) return;
+    this.bankCode.set(this.matchBankCode(this.bankName()));
+  }
+
+  private clearFieldErrors(...keys: string[]): void {
+    const current = this.fields();
+    if (!keys.some((key) => key in current)) return;
+    const next = { ...current };
+    for (const key of keys) delete next[key];
+    this.fields.set(next);
+  }
+
+  private resetBankLookup(clearName: boolean): void {
+    this.bankLookupSeq++;
+    this.bankLookupState.set('idle');
+    this.bankLookupError.set('');
+    if (clearName && this.useBankList()) this.accountName.set('');
+  }
+
+  onBankChange(code: string): void {
+    const selected = this.banks().find((b) => b.code === code);
+    this.bankCode.set(selected ? selected.code : '');
+    this.bankName.set(selected ? selected.name : '');
+    this.bankDirty.set(true);
+    this.clearFieldErrors('bankName', 'bankCode', 'accountNumber', 'accountName');
+    this.resetBankLookup(true);
+    this.maybeResolveBankAccount();
+  }
+
+  onAccountNumberChange(value: string): void {
+    const digits = String(value ?? '').replace(/\D/g, '').slice(0, 10);
+    this.accountNumber.set(digits);
+    this.bankDirty.set(true);
+    this.clearFieldErrors('accountNumber', 'accountName');
+    if (this.useBankList()) {
+      this.resetBankLookup(true);
+    }
+    this.maybeResolveBankAccount();
+  }
+
+  onManualBankNameChange(value: string): void {
+    this.bankName.set(value);
+    this.bankDirty.set(true);
+    this.clearFieldErrors('bankName');
+  }
+
+  onManualAccountNameChange(value: string): void {
+    this.accountName.set(value);
+    this.bankDirty.set(true);
+    this.clearFieldErrors('accountName');
+  }
+
+  retryBankLookup(): void {
+    this.clearFieldErrors('accountNumber', 'accountName');
+    this.resetBankLookup(true);
+    this.maybeResolveBankAccount();
+  }
+
+  /** Once bank + 10-digit account number are known, fill the account name from Paystack. */
+  private maybeResolveBankAccount(): void {
+    if (!this.useBankList()) return;
+    const code = this.bankCode().trim();
+    const number = this.accountNumber().trim();
+    if (!code || !/^\d{10}$/.test(number)) return;
+
+    const seq = ++this.bankLookupSeq;
+    this.bankLookupState.set('loading');
+    this.bankLookupError.set('');
+    this.businessService.resolveBankAccount({ bankCode: code, accountNumber: number }).subscribe({
+      next: (res) => {
+        if (seq !== this.bankLookupSeq) return;
+        this.accountName.set(res.accountName || '');
+        this.bankLookupState.set('verified');
+        this.error.set('');
+        this.clearFieldErrors('bankName', 'accountNumber', 'accountName');
+      },
+      error: (err) => {
+        if (seq !== this.bankLookupSeq) return;
+        const info = extractApiError(err);
+        this.accountName.set('');
+        this.bankLookupState.set('error');
+        this.bankLookupError.set(
+          info.fields?.['accountNumber'] ||
+            info.message ||
+            "We couldn't verify that account name with Paystack. Check the bank and account number and try again."
+        );
+      },
+    });
   }
 
   private formSnapshot(): any {
@@ -311,6 +471,10 @@ export class MirrorSetupPage implements OnInit {
           .map((i: any) => ({ description: i.description, defaultUnitPriceMinor: i.defaultUnitPriceMinor }))
       );
     }
+    this.bankDirty.set(false);
+    this.bankCode.set('');
+    this.resetBankLookup(false);
+    this.syncBankCodeFromName();
   }
 
   restoreMirrorDraft(): void {
@@ -353,6 +517,10 @@ export class MirrorSetupPage implements OnInit {
           this.bankName.set(t.bankDetails.bankName);
           this.accountName.set(t.bankDetails.accountName);
           this.accountNumber.set(t.bankDetails.accountNumber);
+          this.bankDirty.set(false);
+          this.bankCode.set('');
+          this.resetBankLookup(false);
+          this.syncBankCodeFromName();
           this.footerNote.set(t.footerNote);
           this.savedItems.set([...(business.savedItems || [])]);
         }
@@ -439,6 +607,10 @@ export class MirrorSetupPage implements OnInit {
     this.bankName.set(t.bankDetails.bankName);
     this.accountName.set(t.bankDetails.accountName);
     this.accountNumber.set(t.bankDetails.accountNumber);
+    this.bankDirty.set(false);
+    this.bankCode.set('');
+    this.resetBankLookup(false);
+    this.syncBankCodeFromName();
     this.footerNote.set(t.footerNote);
     this.savedItems.set(s.savedItems.map((i) => ({ ...i })));
     this.toast.success('Sample business loaded — edit anything you like');
@@ -623,6 +795,47 @@ export class MirrorSetupPage implements OnInit {
       // Point at the exact field that needs fixing.
       setTimeout(() => focusFirstInvalid(this.mirrorForm?.nativeElement, errs), 80);
       return null;
+    }
+
+    // Step 3 bank details: optional overall, but if any detail is present we require a complete,
+    // Paystack-verified account name (when the bank list is available) so printed invoices are right.
+    const savedBankName = this.bankName().trim();
+    const savedAccountName = this.accountName().trim();
+    const savedAccountNumber = this.accountNumber().trim();
+    const hasBankDetails = !!(savedBankName || savedAccountName || savedAccountNumber || this.bankCode());
+    if (hasBankDetails) {
+      const bankErrs: Record<string, string> = {};
+      if (this.useBankList()) {
+        if (!this.bankCode() && (this.bankDirty() || !savedBankName)) {
+          bankErrs['bankName'] = 'Choose your bank from the list';
+        }
+        if (!/^\d{10}$/.test(savedAccountNumber)) {
+          bankErrs['accountNumber'] = 'Enter a valid 10-digit account number';
+        }
+        if (this.bankDirty()) {
+          if (this.bankLookupState() === 'loading') {
+            bankErrs['accountName'] = 'Wait for Paystack to finish verifying the account name';
+          } else if (this.bankLookupState() !== 'verified' || !savedAccountName) {
+            bankErrs['accountName'] =
+              this.bankLookupError() || "We couldn't verify the account name with Paystack — check the bank and account number and try again.";
+          }
+        } else if (!savedAccountName) {
+          bankErrs['accountName'] = 'Choose your bank and enter the account number to verify the account name';
+        }
+      } else {
+        if (!savedBankName) bankErrs['bankName'] = 'Enter your bank name';
+        if (!savedAccountNumber) bankErrs['accountNumber'] = 'Enter your 10-digit account number';
+        else if (!/^\d{10}$/.test(savedAccountNumber)) bankErrs['accountNumber'] = 'Enter a valid 10-digit account number';
+        if (!savedAccountName) bankErrs['accountName'] = 'Enter the account name';
+      }
+      if (Object.keys(bankErrs).length) {
+        this.fields.set(bankErrs);
+        this.error.set(Object.values(bankErrs)[0]);
+        this.step.set(3);
+        this.mobileTab.set('form');
+        setTimeout(() => focusFirstInvalid(this.mirrorForm?.nativeElement, bankErrs), 80);
+        return null;
+      }
     }
     this.fields.set({});
     return {

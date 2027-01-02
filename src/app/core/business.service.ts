@@ -3,7 +3,7 @@ import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { API_BASE } from './config';
 import { AuthService } from './auth.service';
-import { BankOption, Business, PaymentAccountSummary, SignatureConfig, User } from './models';
+import { BankOption, Business, PaymentAccountSummary, ResolvedBankAccount, SignatureConfig, User } from './models';
 
 export interface BusinessPayload {
   businessName: string;
@@ -77,6 +77,11 @@ export class BusinessService {
 
   getPaymentBanks(): Observable<{ banks: BankOption[]; configured: boolean }> {
     return this.http.get<{ banks: BankOption[]; configured: boolean }>(`${API_BASE}/business/payment-account/banks`);
+  }
+
+  /** Resolve the account name with Paystack (name lookup only — does not connect a payout account). */
+  resolveBankAccount(payload: { bankCode: string; accountNumber: string }): Observable<ResolvedBankAccount> {
+    return this.http.post<ResolvedBankAccount>(`${API_BASE}/business/bank/resolve`, payload);
   }
 
   connectPaymentAccount(payload: { bankCode: string; accountNumber: string; bankName?: string }): Observable<PaymentAccountSummary> {
