@@ -1,3 +1,4 @@
+import { HELP_TUTORIAL, youtubePosterUrls, youtubeVideoId, youtubeWatchUrl } from '../features/help/help-tutorial';
 import { PricingTier } from './models';
 import { DEFAULT_OG_IMAGE, NOINDEX_ROBOTS, SeoConfig, SITE_NAME, SITE_URL } from './seo.service';
 
@@ -426,6 +427,31 @@ export function webPageNode(opts: {
   };
 }
 
+export function videoObjectNode(opts: {
+  name: string;
+  description: string;
+  watchUrl: string;
+  uploadDate?: string;
+  duration?: string;
+}): Record<string, unknown> | null {
+  const videoId = youtubeVideoId(opts.watchUrl);
+  if (!videoId) return null;
+  const watchUrl = youtubeWatchUrl(opts.watchUrl);
+  return {
+    '@type': 'VideoObject',
+    '@id': `${watchUrl}#video`,
+    name: opts.name,
+    description: opts.description,
+    thumbnailUrl: youtubePosterUrls(opts.watchUrl),
+    ...(opts.uploadDate ? { uploadDate: opts.uploadDate } : {}),
+    ...(opts.duration ? { duration: opts.duration } : {}),
+    embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
+    url: watchUrl,
+    publisher: { '@id': ORG_ID },
+    inLanguage: 'en-NG',
+  };
+}
+
 /* ------------------------------ Page SEO configs ------------------------------ */
 
 export function homeSeo(
@@ -499,7 +525,14 @@ export function aboutSeo(): SeoConfig {
 export function helpSeo(): SeoConfig {
   const title = 'Help & FAQ — Using Receipts.online';
   const description =
-    'Answers to common questions about Receipts.online: setting up receipt styles, sharing invoices on WhatsApp, recording payments, OTP codes, logos and plans.';
+    'Video tutorial and answers to common questions about Receipts.online: receipt styles, sharing invoices on WhatsApp, recording payments, logos and plans.';
+  const videoNode = videoObjectNode({
+    name: HELP_TUTORIAL.videoTitle,
+    description: HELP_TUTORIAL.description,
+    watchUrl: HELP_TUTORIAL.watchUrl,
+    uploadDate: HELP_TUTORIAL.uploadDate,
+    duration: HELP_TUTORIAL.durationIso,
+  });
   return {
     title,
     description,
@@ -516,6 +549,7 @@ export function helpSeo(): SeoConfig {
         { name: 'Help & FAQ', path: '/help' },
       ]),
       faqPageNode(HELP_FAQS, '/help'),
+      ...(videoNode ? [videoNode] : []),
     ],
   };
 }

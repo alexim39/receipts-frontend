@@ -3,16 +3,20 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { supportWhatsAppLink } from '../../core/share.utils';
 import { HELP_FAQS } from '../../core/seo-content';
+import { HELP_TUTORIAL } from './help-tutorial';
+import { HelpTutorialVideoComponent } from './tutorial-video/tutorial-video.component';
 
 @Component({
   selector: 'app-help',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, HelpTutorialVideoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page page-narrow">
       <h1 class="h2">Help &amp; FAQ</h1>
       <p class="muted">Short guides to get the most out of Receipts.online.</p>
+
+      <app-help-tutorial-video [video]="tutorialVideo" />
 
       @if (waLink()) {
         <a class="btn btn-whatsapp btn-block mt-12" [href]="waLink()" target="_blank" rel="noopener">
@@ -85,6 +89,7 @@ import { HELP_FAQS } from '../../core/seo-content';
 })
 export class HelpPage {
   readonly auth = inject(AuthService);
+  readonly tutorialVideo = HELP_TUTORIAL;
   readonly waLink = computed(() =>
     supportWhatsAppLink(this.auth.supportWhatsapp(), 'Hello Receipts.online support, I need help with my account.')
   );
